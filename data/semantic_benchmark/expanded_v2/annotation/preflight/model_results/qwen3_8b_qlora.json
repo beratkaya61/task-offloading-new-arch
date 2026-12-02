@@ -1,0 +1,180 @@
+{
+  "model": "qwen3_8b_qlora",
+  "status": "human_development_evaluation",
+  "data_contract": {
+    "training_rows": 4311,
+    "validation_rows": 59,
+    "validation_devices": 32,
+    "training_fingerprint": "50bea387b2ae10f6b3d398978f79dc63085d525ab8bee7e42fd43155e1075db9",
+    "validation_fingerprint": "d11afa760041b2c7dc2ad832857490450e96c3f2d953a7f7f45ed463f1d0521a",
+    "training_label_status": "machine_construction_with_sampled_human_audit",
+    "human_audited_training_rows": 32,
+    "validation_label_status": "double_human_with_referee_resolution",
+    "evaluation_labels_used_for_training": false,
+    "test_data_used": false
+  },
+  "training": {
+    "model_id": "Qwen/Qwen3-8B",
+    "adapter": "LoRA",
+    "load_decision": {
+      "requested": "auto",
+      "selected": "4bit",
+      "reason": "FP16 Qwen3-8B base weights plus training activations exceed the detected 8.0 GiB device; using QLoRA"
+    },
+    "dataset": "semantic_expanded_v2_candidate",
+    "label_status": "construction_labels_pending_human_adjudication",
+    "training_rows": 4311,
+    "epochs_requested": 2,
+    "epochs_completed": 2,
+    "training_complete": true,
+    "training_contract": {
+      "training_rows": 4311,
+      "validation_rows": 59,
+      "validation_devices": 32,
+      "training_fingerprint": "50bea387b2ae10f6b3d398978f79dc63085d525ab8bee7e42fd43155e1075db9",
+      "validation_fingerprint": "d11afa760041b2c7dc2ad832857490450e96c3f2d953a7f7f45ed463f1d0521a",
+      "training_label_status": "machine_construction_with_sampled_human_audit",
+      "human_audited_training_rows": 32,
+      "validation_label_status": "double_human_with_referee_resolution",
+      "evaluation_labels_used_for_training": false,
+      "test_data_used": false
+    },
+    "model_revision": null,
+    "optimizer_updates": 1078,
+    "micro_steps": 8622,
+    "max_length": 320,
+    "gradient_accumulation": 8,
+    "learning_rate": 0.0002,
+    "seed": 20261202,
+    "optimizer": "paged_adamw_8bit",
+    "kbit_preparation": "light",
+    "elapsed_seconds": 6959.104802999995,
+    "peak_vram_gib": 6.391925811767578,
+    "final_recent_loss": 0.0005354038771656633,
+    "evaluation_labels_used_for_training": false
+  },
+  "adapter_artifact": {
+    "path": "models/adapters/Qwen3-8B_semantic_expanded_v2_4bit_preflight_full_20261202",
+    "weights_committed": false,
+    "files": {
+      "adapter_config.json": {
+        "sha256": "0d7550fad096b69a8084d1413d92dea7e3ee7c8bd5a28664aac86a6060f2c618",
+        "bytes": 1191
+      },
+      "adapter_model.safetensors": {
+        "sha256": "c4118470ed0ee883c3499d9b6cf955b0afea07760d3959dcd9351e6c1be2eeda",
+        "bytes": 30709192
+      },
+      "label_codec.json": {
+        "sha256": "baec39237a99027b767a1901f029d6c76e68617acc1dbe76d7eee47ef3b3fbef",
+        "bytes": 4145
+      },
+      "tokenizer_config.json": {
+        "sha256": "bd667337917f3d3de225e9407258aa66fea87985bbed9cfb84d00adea253034a",
+        "bytes": 723
+      },
+      "tokenizer.json": {
+        "sha256": "be75606093db2094d7cd20f3c2f385c212750648bd6ea4fb2bf507a6a4c55506",
+        "bytes": 11422650
+      },
+      "chat_template.jinja": {
+        "sha256": "51fa65c79bb57f058dc7ef8734884bd325fe9d45bb03a61bfef59785d3bc2da9",
+        "bytes": 4256
+      }
+    }
+  },
+  "metrics": {
+    "model_name": "qwen3_8b_qlora",
+    "reference_claim": "double_human_with_referee_resolution",
+    "task_count": 59,
+    "schema_validity": 1.0,
+    "exact_record_accuracy": 0.864406779661017,
+    "exact_field_accuracy": 0.9830508474576272,
+    "micro_f1": 0.9830508474576272,
+    "macro_f1_across_fields": 0.9482183494180398,
+    "fields": {
+      "domain": {
+        "exact_semantic_accuracy": 0.8983050847457628,
+        "macro_f1": 0.8838253250017956,
+        "reference_class_count": 8
+      },
+      "latency": {
+        "exact_semantic_accuracy": 0.9830508474576272,
+        "macro_f1": 0.9650793650793651,
+        "reference_class_count": 6
+      },
+      "privacy": {
+        "exact_semantic_accuracy": 1.0,
+        "macro_f1": 1.0,
+        "reference_class_count": 3
+      },
+      "execution_policy": {
+        "exact_semantic_accuracy": 1.0,
+        "macro_f1": 1.0,
+        "reference_class_count": 5
+      },
+      "reliability": {
+        "exact_semantic_accuracy": 1.0,
+        "macro_f1": 1.0,
+        "reference_class_count": 4
+      },
+      "accuracy": {
+        "exact_semantic_accuracy": 1.0,
+        "macro_f1": 1.0,
+        "reference_class_count": 4
+      },
+      "energy_priority": {
+        "exact_semantic_accuracy": 0.9830508474576272,
+        "macro_f1": 0.7368421052631579,
+        "reference_class_count": 4
+      },
+      "divisibility": {
+        "exact_semantic_accuracy": 1.0,
+        "macro_f1": 1.0,
+        "reference_class_count": 2
+      }
+    },
+    "abstention": {
+      "accuracy": 0.9957627118644068,
+      "positive_reference_count": 288,
+      "precision": 0.9965277777777778,
+      "recall": 0.9965277777777778,
+      "f1": 0.9965277777777778
+    },
+    "critical_privacy": {
+      "positive_reference_count": 9,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+    },
+    "critical_latency": {
+      "positive_reference_count": 7,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+    },
+    "calibration": {
+      "sample_count": 472,
+      "brier": 0.0967796610169492,
+      "ece_10_bin": 0.2830508474576272
+    },
+    "evidence_grounding_rate": 1.0,
+    "inference_latency_ms": {
+      "mean": 7500.786005084746,
+      "median": 7440.6172,
+      "p95": 8195.29206,
+      "total": 442546.3743
+    },
+    "cost": {
+      "input_tokens": null,
+      "output_tokens": null,
+      "monetary_cost_usd": 0.0,
+      "note": "local QLoRA inference; token counts and hardware energy not measured"
+    }
+  },
+  "unparsable_outputs": 0,
+  "out_of_vocabulary_fields": 0,
+  "confidence_status": "constant_uncalibrated_0.7",
+  "device": "Quadro RTX 4000",
+  "elapsed_seconds": 485.2204214000376
+}

@@ -1,88 +1,113 @@
-# Ev bilgisayarında hızlı devam notu
+# Ev bilgisayarında devam — 02.12.2026
 
-Bu dosya 20.11.2026 tarihli commit anındaki taşınabilir durumu kaydeder. Ayrıntılı
-bilimsel devir notu `chat_histories/20_11_2026_chat.md`, iyileştirme kuralları
-`docs/EXPLORATORY_IMPROVEMENT_PROTOCOL_V1.md` içindedir.
+Güncel iş Expanded-v2 insan etiketleme denemesi ve aynı eğitim verisiyle model
+karşılaştırmasıdır. Eski yayın çekirdeği tamamlandı; PPO deneylerini yeniden
+başlatmak şu anki işin parçası değildir. İlerleme `task.md` içindedir.
 
-## Commit ile taşınan önemli durum
+## Yapılanlar
 
-- Faz-5 semantic benchmark ve PPO-v1 kodu/raporları önceki `bcf1920` commit'indedir.
-- NEP quantile profili üretildi ve commit'e alındı.
-- Bağımsız paraphrase seti hazır: 200 adaydan 188 kabul, 12 ret. Metinler makine
-  üretimidir; etiketler değişmezlik varsayımıyla aktarılmıştır, insan etiketi değildir.
-- Qwen2.5-1.5B 4-shot sonuçları ve ham insan-60 tahminleri commit'e alındı.
-- E5 gradual-unfreezing ve Qwen kısa label-code iyileştirme adayları hazırdır.
-- Son doğrulama: `243 passed`.
+- A/B pilotunda kişi başı 40 görev tamamlandı. Ayrı üçüncü hakemin düzeltilmiş
+  kararı 17 alan farkını çözdü. Ham teslimler
+  `data/semantic_benchmark/expanded_v2/annotation/submissions/` altındadır.
+- Sonraki küçük denemede kişi başı 96 görev tamamlandı: 64 değerlendirme metni ve
+  eğitim verisinden 32 denetim örneği. Bu, 96 yeni eğitim örneği anlamına gelmez.
+  768 alan kararının 761'i aynıydı; kalan 7 farkı ayrı hakem çözdü.
+- İki kişinin de doğal bulmadığı 5 değerlendirme metni dışlandı. Model ölçümü
+  için 59 metin / 32 cihaz kaldı. Bu son bağımsız test değildir.
+- Dört öğrenen yöntemin ortak eğitimi 4.311 metindir. Etiketler veri seti
+  oluşturulurken üretildi; 32 örnek insan tarafından denetlendi. Eğitim setinin
+  tamamı insan etiketli diye sunulmaz.
+- Eski eğitimsiz Qwen 0/4/8-shot sonuçları ayrı koşuldur. Bu karşılaştırmada
+  Qwen3-8B göreve özel QLoRA eğitimi alır.
 
-## Git dışında kalanlar
+## Sonuçların ve teslimlerin yeri
 
-Git'e model ağırlıkları, ham trace'ler, PPO checkpoint'leri, loglar ve ara/smoke
-çıktıları girmez.
+Kök: `data/semantic_benchmark/expanded_v2/annotation/preflight/`.
 
-- Semantic/LLM deneyleri için model ilk çalıştırmada
-  `models/huggingface/` altına indirilir. İnternet veya aynı cache'in kopyası gerekir.
-- PPO/trace deneyleri için şu arşivler beklenir:
-  - `D:\task_offloading_datasets\uci\TATDescriptionDataset.zip`
-  - `D:\task_offloading_datasets\bupt\Edge-Computing-Dataset-04e664fab9cdb2a58d04ebc615cd74405e6062e2.zip`
-  - `D:\task_offloading_datasets\eua\eua-dataset-61238e00a6f01019c8a6ba1619675337a879a3d4.zip`
-- NEP'nin 55 GB açılmış CSV'leri yalnız quantile profilini yeniden üretmek için
-  gerekir. Normal `--nep` PPO çalışması commit'teki aggregate profili kullanır.
-- `artifacts/` Git dışında olduğundan ev bilgisayarında önce PPO training komutu,
-  sonra `--eval-only-from` komutları çalıştırılmalıdır.
+| İçerik | Alt yol |
+|---|---|
+| Özgün A/B ve hakem teslimleri | `submissions/` |
+| Birleştirilmiş 96 kayıt | `adjudication/preflight_reference.v1.jsonl` |
+| Ortak veri sözleşmesi | `model_input_manifest.v1.json` |
+| Sonuç tablosu | `model_results/comparison.preflight.v1.csv` |
+| Ayrıntılar ve belirsizlik aralıkları | `model_results/comparison.preflight.v1.json` |
+| Hata örnekleri | `model_results/error_analysis.preflight.v1.json` |
+| İnsan / inşa etiketi farkları | `model_results/reference_construction_audit.preflight.v1.json` |
+| Eski 1.924 / yeni 4.311 eğitim verisi ek denemesi | `model_results/data_ablation/results.v1.json` |
+| Sürümler ve giriş uzunlukları | `model_results/runtime_environment.v1.json`, `input_token_audit.v1.json` |
 
-## Kurulum
+Açıklamalı rapor: `phase_reports/SEMANTIC_PREFLIGHT_RESULTS_2026_12_02.md`.
+Sonuçları okumak için GPU, model ağırlığı veya yeniden eğitim gerekmez.
+
+## Son ölçümün kısa karşılığı
+
+TF-IDF %94,60; frozen E5 %87,62; fine-tuned E5 %96,06; Qwen QLoRA %94,82
+Macro-F1 aldı. Bütün alanları doğru görev sayıları sırasıyla 54, 41, 56 ve
+51 / 59'dur. Qwen'in tam göreve özel eğitimi tamamlandı; belirgin üstünlük
+kanıtı çıkmadı. Şimdi büyük etiketleme yerine ortak hataları ve insan/inşa
+etiketi sınırlarını incelemek öneriliyor. Yeni büyük etiketleme başlatılmadı.
+
+## Evde ilk adımlar
+
+1. Commit GitHub'a gönderildikten sonra `git pull origin main` ile al. Bilgisayarda
+   çalışan süreçler Git ile taşınmaz.
+2. Yukarıdaki tabloyu, raporu ve `task.md` dosyasını oku.
+3. Yeni büyük etiketleme açmadan önce kalan hataları ve bu küçük doğrulamanın
+   sınırlarını değerlendir. Tamamlanan 96 görev korunur; aynı görevler için
+   yeniden A/B etiketlemesi istenmez.
+
+Mevcut Python ortamı çalışıyorsa paketleri yeniden kurma. Yeni ortam gerekiyorsa
+`requirements-dev.txt` kullanılır. Quadro'da toplu paket kurulumu CUDA'lı torch'u
+CPU sürümüyle değiştirebildiğinden çalışan ortam korunur.
+
+## CPU ile tabloyu yeniden üretme ve veri denetimi
+
+Koordinatöre özel körleme anahtarı Git'e konmaz. Hazırlama komutu anahtarı ve yerel
+HTML formlarını sabit seçimlerden yeniden üretir; yeni etiketleme başlatmaz,
+insan teslimlerini değiştirmez ve ZIP üretmez.
 
 ```powershell
-git pull origin main
-py -3.11 -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
-.\.venv\Scripts\python.exe -m pytest -q
+$env:PYTHONPATH='src'
+.\.venv\Scripts\python.exe scripts\prepare_expansion_v2_annotation.py
+.\.venv\Scripts\python.exe scripts\summarize_preflight_models.py
+.\.venv\Scripts\python.exe -m pytest -q tests/phase_5/test_preflight_data.py tests/phase_5/test_pilot_adjudication_form.py tests/phase_5/test_pilot_followup.py
 ```
 
-## Sıradaki komutlar
+Anahtar SHA-256:
+`d18edf4b2d67ad9485b753562c676b16b6cc91904e13c4522ccb1a3f244d5761`.
+Anahtar ve inşa etiketleri etiketleyicilere verilmez. Sonuçları yalnız okumak
+isteyenin anahtarı üretmesi de gerekmez.
 
-Mevcut bilgisayardaki arka plan süreci Git ile taşınmaz. Sonucu ayrıca push
-edilmemişse ev bilgisayarında buradan devam edilir:
+## Git dışında kalanlar ve Qwen'i yeniden çalıştırma
 
-```powershell
-# 1) Kalan mevcut Qwen değerlendirmeleri
-$env:LLM_SETS="independent_paraphrase"
-.\.venv\Scripts\python.exe scripts\run_llm_baseline.py
+Model ağırlıkları, loglar, sanal ortam ve HTML çıktıları Git dışında kalır.
+Git'teki tahminler ve ölçümler sonuçları incelemeye yeterlidir.
 
-$env:LLM_SUBSET="200"
-$env:LLM_SETS="compositional600_paraphrase"
-.\.venv\Scripts\python.exe scripts\run_llm_baseline.py
-Remove-Item Env:LLM_SUBSET -ErrorAction SilentlyContinue
-Remove-Item Env:LLM_SETS -ErrorAction SilentlyContinue
+- Taban model cache'i: `models/huggingface/`.
+- Yeni tam adaptör: `models/adapters/Qwen3-8B_semantic_expanded_v2_4bit_preflight_full_20261202/`.
+- Eski `models/adapters/Qwen3-8B_semantic_expanded_v2_4bit/` yalnız 16 örneklik
+  teknik denemedir; yeni adaptörün yerine kullanılamaz.
+- Tam adaptör dosyalarının boyutları, SHA-256 özetleri ve eğitim sayıları
+  `model_results/qwen3_8b_qlora.json` içindedir. Başka GPU'lu bilgisayarda aynı
+  eğitilmiş modeli kullanmak gerekirse adaptör dizini ayrıca taşınır. Adaptör
+  taban modelin yerini tutmaz. Evde GPU yoksa Qwen komutları çalıştırılmaz.
 
-# 2) Ön kayıtlı v3.2 calibration ve semantic özet
-.\.venv\Scripts\python.exe scripts\run_semantic_benchmark_v3.py
-.\.venv\Scripts\python.exe scripts\summarize_semantic_v3.py
+Eğitim sözleşmesi: `QWEN_INPUT_MANIFEST` ortak manifest yolu, `QWEN_EPOCHS=2`,
+`QWEN_TRAIN_LIMIT=0`, `QWEN_MAX_STEPS=0`, `QWEN_MAX_LENGTH=320`,
+`QWEN_LOAD_MODE=auto`, `QWEN_GRAD_ACCUM=8`, `QWEN_LR=2e-4`,
+`QWEN_SEED=20261202`, `QWEN_OPTIMIZER=paged_adamw_8bit`, `QWEN_KBIT_PREP=light`.
+CPU thread sınırları `OMP_NUM_THREADS=8`, `MKL_NUM_THREADS=8` idi.
+Tekrar üretimde `QWEN_RUN_TAG` için farklı ad seçilir; betik
+`scripts/train_qwen_lora.py` dosyasıdır. Ölçüm:
+`scripts/evaluate_qwen_preflight.py --adapter <adaptör-dizini>`.
+Ölçüm betiği sabit `model_results/` dizinine yazar; tekrar çalıştırmadan önce
+sonuçları koruyan ayrı bir çalışma kopyası kullanılır. Evde devam etmek için
+tekrar eğitim gerekmez.
 
-# 3) Yalnız development üzerinde exploratory iyileştirme seçimi
-$env:IMPROVEMENT_MODE="e5"
-.\.venv\Scripts\python.exe scripts\run_semantic_improvement_dev.py
-$env:IMPROVEMENT_MODE="llm"
-.\.venv\Scripts\python.exe scripts\run_semantic_improvement_dev.py
-Remove-Item Env:IMPROVEMENT_MODE -ErrorAction SilentlyContinue
-
-# 4) NEP PPO training ve kilitli değerlendirmeler
-.\.venv\Scripts\python.exe scripts\run_offloading_experiment.py --nep --tag v2_nep --beliefs reference
-.\.venv\Scripts\python.exe scripts\run_offloading_experiment.py --nep --tag v2_nep_eval --eval-only-from v2_nep
-.\.venv\Scripts\python.exe scripts\run_offloading_experiment.py --nep --pool compositional_subset200 --tag v2_nep_sub200 --eval-only-from v2_nep
-.\.venv\Scripts\python.exe scripts\run_offloading_experiment.py --nep --pool independent --tag v2_nep_indep --eval-only-from v2_nep
-.\.venv\Scripts\python.exe scripts\run_offloading_experiment.py --nep --preview-noise 0.5 --conditions ppo_semantic,ppo_no_semantic --tag v2_nep_noise
-.\.venv\Scripts\python.exe scripts\summarize_offloading_results.py artifacts\offloading_experiment\results_v2_nep_eval.json --output phase_reports\OFFLOADING_RESULTS_V2.md
-
-# 5) Tez yöntem bölümünü senkron tut
-.\.venv\Scripts\python.exe scripts\build_thesis_method_chapter.py
-.\.venv\Scripts\python.exe -m pytest -q
-```
-
-## Değişmez araştırma kuralları
-
-- Makine/AI etiketi insan etiketi olarak sunulmaz.
-- Test etiketleri training, prompt, threshold veya hyperparameter seçmek için kullanılmaz.
-- Mevcut preregistration v2 sonuçları ile sonuçlardan sonra başlayan exploratory
-  improvement sonuçları ayrı raporlanır.
-- Smoke, log, model cache, ham veri ve eski/sızıntılı robustness dosyaları commit edilmez.
+Qwen taban modelinin bu koşudaki tek yerel snapshot sürümü
+`b968826d9c46dd6066d109eabc6255188de91218`, E5 sürümü
+`0e60b8d9d2166d80387f86e3b48ec9ced55f4d15` idi. Qwen eğitim metadatasında
+`model_revision` alanı boş döndüğü için sürüm bilgisi, çevrimdışı önbellek
+referansından ayrıca kaydedildi; yöntem `runtime_environment.v1.json` içinde
+açıkça belirtilir. Başka GPU'lu makinede tekrar üretirken aynı taban sürümü
+kullanılır.

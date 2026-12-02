@@ -1,0 +1,60 @@
+{
+  "plan_version": "1.0.0",
+  "created_on": "2026-12-02",
+  "seed": 20261202,
+  "purpose": "early_human_validation_and_training_label_audit",
+  "tasks_per_annotator": 96,
+  "role_counts": {
+    "validation_reference": 64,
+    "training_audit": 32
+  },
+  "wording_counts": {
+    "canonical": 48,
+    "natural": 48
+  },
+  "validation_device_count": 32,
+  "training_audit_device_count": 16,
+  "selection_uses_model_predictions_or_label_values": false,
+  "test_tasks_included": false,
+  "subset_of_existing_main_annotation": true,
+  "reuse_completed_labels_in_main_annotation": true,
+  "pilot_reference": "data/semantic_benchmark/expanded_v2/annotation/adjudication/pilot_reference.v1.jsonl",
+  "pilot_reference_sha256": "6d1b1e236ce1bf5711543628d4fa0b08f1d4029f06599bc48426ab299666fe9d",
+  "pilot_referee_file": "data/semantic_benchmark/expanded_v2/annotation/submissions/adjudicator_1.pilot.revision_2.jsonl",
+  "pilot_referee_sha256": "0830f3cf64572ac949dd862e8342f0439ab8c743276032c49ff5e14bfb0cd76e",
+  "source_tasks_sha256": "d3924dca429abdd0000974b7b27f047090f2560afb8c4df94e69de097cb975f8",
+  "source_coordinator_key_sha256": "d18edf4b2d67ad9485b753562c676b16b6cc91904e13c4522ccb1a3f244d5761",
+  "guide": "docs/ETIKETLEYICI_KILAVUZ_KARTI_V2.md",
+  "guide_sha256": "fef11d056ad343a259fc02e38968850cef25e5742ce7b8d131debef3f9e711c6",
+  "guide_revision": "2026-12-02-pilot-clarification",
+  "protocol_version": "2.0.0",
+  "packets": {
+    "annotator_a": {
+      "packet": "data/semantic_benchmark/expanded_v2/annotation/preflight/packets/annotator_a.preflight.jsonl",
+      "packet_sha256": "03caaf325c4e786978727fdc96b4bb1a2d50d0499e1e0051a648003bbc4a7b6d",
+      "form": "artifacts/semantic_annotation/expanded_v2/annotator_a/preflight.html",
+      "expected_submission_filename": "annotator_a.expanded_v2.preflight.jsonl"
+    },
+    "annotator_b": {
+      "packet": "data/semantic_benchmark/expanded_v2/annotation/preflight/packets/annotator_b.preflight.jsonl",
+      "packet_sha256": "d966f86b97aed11768dd76a96cf1edc6a5adc828b3263faa6c35c3d00ee405ed",
+      "form": "artifacts/semantic_annotation/expanded_v2/annotator_b/preflight.html",
+      "expected_submission_filename": "annotator_b.expanded_v2.preflight.jsonl"
+    }
+  },
+  "comparison_contract": {
+    "all_supervised_methods_use_same_training_texts_and_labels": true,
+    "training_audit_labels_are_not_evaluation_labels": true,
+    "human_validation_labels_never_enter_training": true,
+    "qwen_qlora_required_before_supervised_comparison_is_complete": true,
+    "prompt_only_qwen_is_a_separate_track": true,
+    "validation_is_exploratory_not_final_test_evidence": true,
+    "construction_labels_remain_explicitly_machine_labels": true
+  },
+  "pilot_limitations": {
+    "raw_inter_annotator_agreement_unchanged": true,
+    "adjudication_does_not_mean_kappa_quality_gate_passed": true,
+    "referee_rationales_provided": false,
+    "pilot_naturalness_not_adjudicated": true
+  }
+}

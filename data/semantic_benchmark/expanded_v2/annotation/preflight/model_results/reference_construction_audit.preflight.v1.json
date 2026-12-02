@@ -1,0 +1,89 @@
+{
+  "status": "posthoc_development_reference_audit",
+  "validation_fingerprint": "d11afa760041b2c7dc2ad832857490450e96c3f2d953a7f7f45ed463f1d0521a",
+  "validation_rows": 59,
+  "differences": [
+    {
+      "task_id": "exp2_transportation_new_19_op1_profile_03_natural",
+      "field": "energy_priority",
+      "human_reference": {
+        "confidence": 0.7,
+        "evidence": [
+          "Pil tüketimini minimize etmek, en yüksek öncelikli hedef olarak belirlenmiştir. Güvenilirlik ve enerji verimliliği, sistem tasarımı sürecinde eşit şekilde dikkate alınmıştır."
+        ],
+        "status": "ambiguous",
+        "value": null
+      },
+      "construction_label": {
+        "confidence": 1.0,
+        "evidence": [],
+        "status": "explicit",
+        "value": "high"
+      }
+    },
+    {
+      "task_id": "exp2_smart_city_new_02_op1_profile_01_canonical",
+      "field": "domain",
+      "human_reference": {
+        "confidence": 0.7,
+        "evidence": [
+          "Otobüs şeridi ihlal kamerası",
+          "belediye altyapı verisi"
+        ],
+        "status": "explicit",
+        "value": "transportation"
+      },
+      "construction_label": {
+        "confidence": 1.0,
+        "evidence": [],
+        "status": "explicit",
+        "value": "smart_city"
+      }
+    },
+    {
+      "task_id": "exp2_other_new_07_op3_profile_02_natural",
+      "field": "accuracy",
+      "human_reference": {
+        "confidence": 0.9,
+        "evidence": [
+          "Sonuçların yüksek doğruluk seviyesinde olması gerekmektedir."
+        ],
+        "metric": null,
+        "min_score": null,
+        "status": "explicit",
+        "tier": "high"
+      },
+      "construction_label": {
+        "confidence": 1.0,
+        "evidence": [],
+        "metric": null,
+        "min_score": null,
+        "status": "ambiguous",
+        "tier": null
+      }
+    },
+    {
+      "task_id": "exp2_transportation_new_01_op2_profile_03_natural",
+      "field": "latency",
+      "human_reference": {
+        "class": "relaxed",
+        "confidence": 0.9,
+        "evidence": [
+          "Yanıt verisi en fazla dört saniyelik gecikmeyle sunulmalıdır."
+        ],
+        "max_ms": null,
+        "status": "explicit"
+      },
+      "construction_label": {
+        "class": null,
+        "confidence": 1.0,
+        "evidence": [],
+        "max_ms": null,
+        "status": "ambiguous"
+      }
+    }
+  ],
+  "human_reference_and_training_labels_changed": false,
+  "used_to_change_this_runs_model_parameters": false,
+  "does_not_establish_cause_of_model_errors": true
+}

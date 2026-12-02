@@ -1,0 +1,91 @@
+{
+  "audits": {
+    "annotator_a/pilot": {
+      "records": 40,
+      "issues": []
+    },
+    "annotator_b/pilot": {
+      "records": 40,
+      "issues": []
+    }
+  },
+  "sessions": {
+    "pilot": {
+      "task_count": 40,
+      "exact_record_agreement": 0.65,
+      "field_kappa": {
+        "domain": {
+          "status_kappa": 0.0,
+          "status_percent": 0.975,
+          "value_kappa": 0.823396,
+          "value_n": 39,
+          "exact_semantic_agreement": 0.825
+        },
+        "latency": {
+          "status_kappa": 1.0,
+          "status_percent": 1.0,
+          "value_kappa": 1.0,
+          "value_n": 11,
+          "exact_semantic_agreement": 1.0
+        },
+        "privacy": {
+          "status_kappa": 0.772404,
+          "status_percent": 0.9,
+          "value_kappa": 1.0,
+          "value_n": 10,
+          "exact_semantic_agreement": 0.9
+        },
+        "reliability": {
+          "status_kappa": 1.0,
+          "status_percent": 1.0,
+          "value_kappa": 0.591195,
+          "value_n": 13,
+          "exact_semantic_agreement": 0.95
+        },
+        "accuracy": {
+          "status_kappa": 1.0,
+          "status_percent": 1.0,
+          "value_kappa": 0.0,
+          "value_n": 14,
+          "exact_semantic_agreement": 0.925
+        },
+        "energy_priority": {
+          "status_kappa": 1.0,
+          "status_percent": 1.0,
+          "value_kappa": 1.0,
+          "value_n": 9,
+          "exact_semantic_agreement": 1.0
+        },
+        "divisibility": {
+          "status_kappa": 0.947368,
+          "status_percent": 0.975,
+          "value_kappa": null,
+          "value_n": 15,
+          "exact_semantic_agreement": 0.975
+        },
+        "execution_policy": {
+          "status_kappa": 1.0,
+          "status_percent": 1.0,
+          "mean_allowed_target_jaccard": 1.0,
+          "exact_semantic_agreement": 1.0
+        }
+      },
+      "naturalness_percent_agreement": 0.45,
+      "naturalness_counts": {
+        "annotator_a": {
+          "acceptable": 24,
+          "natural": 16
+        },
+        "annotator_b": {
+          "natural": 23,
+          "acceptable": 16,
+          "unnatural": 1
+        }
+      },
+      "both_unnatural": []
+    }
+  },
+  "kappa_minimum": 0.7,
+  "intra_annotator_consistency": {},
+  "human_vs_construction_training_audit": {}
+}

@@ -1,0 +1,13 @@
+{
+  "training_fingerprint": "50bea387b2ae10f6b3d398978f79dc63085d525ab8bee7e42fd43155e1075db9",
+  "training_rows": 4311,
+  "qwen_full_prompt_answer_max_tokens": 315,
+  "qwen_limit": 320,
+  "qwen_truncated_examples": 0,
+  "e5_input_max_tokens": 111,
+  "e5_finetune_limit": 128,
+  "e5_truncated_examples": 0,
+  "audit_uses_only_training_texts": true,
+  "learned_targets": "eight status/class signatures",
+  "numeric_values": "shared deterministic extraction from visible text for every method"
+}

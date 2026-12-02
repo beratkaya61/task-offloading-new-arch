@@ -1,5 +1,11 @@
 # Devam Notları — İki Makineli Çalışma (27.11.2026)
 
+> **02.12.2026 güncellemesi:** A/B pilotu, 96 görevlik küçük deneme ve ayrı insan
+> hakem kararları tamamlandı. Güncel devir notu `docs/HOME_PC_RESUME.md`, ilerleme
+> `task.md` içindedir. Aşağıdaki 27 Kasım listesi tarihsel durumdur; etiketleme
+> başlangıç talimatı olarak uygulanmaz. Güncel veri seti 6.539 metin, ortak
+> eğitim 4.311 metin, küçük insan referanslı ölçüm 59 metin / 32 cihazdır.
+
 | Makine | Donanım | Ne için |
 |---|---|---|
 | **Quadro makinesi** | Quadro RTX 4000, 8 GB | Qwen3-8B inference ve QLoRA eğitimi, fine-tuned E5 ve GPU gerektiren her şey |

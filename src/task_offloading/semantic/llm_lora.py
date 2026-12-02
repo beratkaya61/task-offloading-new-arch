@@ -23,6 +23,29 @@ LORA_SYSTEM_PROMPT = (
 )
 
 
+def sft_messages(text: str) -> list[dict[str, str]]:
+    """Use exactly the same prompt at supervised training and adapter inference."""
+    return [
+        {"role": "system", "content": LORA_SYSTEM_PROMPT},
+        {"role": "user", "content": f"Metin: {text}"},
+    ]
+
+
+def accumulation_divisor(index: int, count: int, accumulation: int) -> int:
+    """Average each full or final partial accumulation group correctly."""
+    if accumulation < 1 or not 0 <= index < count:
+        raise ValueError("invalid gradient accumulation bounds")
+    start = index // accumulation * accumulation
+    return min(accumulation, count - start)
+
+
+class SupervisedLlmBaseline(FewShotLlmBaseline):
+    """Parse adapters with their SFT prompt, rather than a few-shot vocabulary."""
+
+    def _messages(self, text: str) -> list[dict[str, str]]:
+        return sft_messages(text)
+
+
 @dataclass(frozen=True)
 class LoadDecision:
     requested: LoadMode
@@ -73,10 +96,7 @@ class SemanticSftDataset(Dataset[dict[str, torch.Tensor]]):
         self._rows: list[dict[str, torch.Tensor]] = []
         for task, annotation in zip(tasks, annotations, strict=True):
             user_text = visible_text(task)
-            prompt_messages = [
-                {"role": "system", "content": LORA_SYSTEM_PROMPT},
-                {"role": "user", "content": f"Metin: {user_text}"},
-            ]
+            prompt_messages = sft_messages(user_text)
             answer = json.dumps(
                 codec._encoded_example(
                     {
@@ -118,6 +138,8 @@ class SemanticSftDataset(Dataset[dict[str, torch.Tensor]]):
                     f"example {task.get('task_id')} needs {len(full_ids)} tokens; "
                     f"max_length={max_length} would truncate the assistant target"
                 )
+            if full_ids[: len(prompt_ids)] != prompt_ids:
+                raise ValueError("SFT prompt tokens are not a prefix of the answer")
             prompt_length = min(len(prompt_ids), len(full_ids))
             labels = [-100] * prompt_length + full_ids[prompt_length:]
             if all(value == -100 for value in labels):
@@ -144,9 +166,7 @@ def _compact_annotation(
     from task_offloading.semantic.benchmark import ANNOTATION_FIELDS
 
     del codec
-    return {
-        field: semantic_signature(annotation, field) for field in ANNOTATION_FIELDS
-    }
+    return {field: semantic_signature(annotation, field) for field in ANNOTATION_FIELDS}
 
 
 def make_collator(pad_token_id: int) -> Any:
@@ -167,9 +187,7 @@ def make_collator(pad_token_id: int) -> Any:
                 )
             )
             result["attention_mask"].append(
-                torch.nn.functional.pad(
-                    row["attention_mask"], (0, padding), value=0
-                )
+                torch.nn.functional.pad(row["attention_mask"], (0, padding), value=0)
             )
             result["labels"].append(
                 torch.nn.functional.pad(row["labels"], (0, padding), value=-100)

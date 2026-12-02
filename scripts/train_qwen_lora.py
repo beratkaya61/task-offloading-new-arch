@@ -12,7 +12,7 @@ from __future__ import annotations
 import os
 import time
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 import torch
 from torch.utils.data import DataLoader
@@ -21,14 +21,16 @@ from task_offloading.semantic import load_jsonl
 from task_offloading.semantic.experiment import write_json_atomic
 from task_offloading.semantic.llm import FewShotLlmBaseline
 from task_offloading.semantic.llm_lora import (
+    LoadMode,
     SemanticSftDataset,
+    accumulation_divisor,
     make_collator,
     resolve_load_mode,
 )
 
 ROOT = Path(__file__).resolve().parents[1]
-DATA = ROOT / "data" / "semantic_benchmark" / os.environ.get(
-    "QWEN_DATASET", "expanded_v2"
+DATA = (
+    ROOT / "data" / "semantic_benchmark" / os.environ.get("QWEN_DATASET", "expanded_v2")
 )
 CACHE = ROOT / "models" / "huggingface"
 OUTPUT = ROOT / "models" / "adapters"
@@ -39,6 +41,12 @@ os.environ.setdefault("HF_XET_CACHE", str(CACHE / "xet"))
 
 
 def _training_rows(limit: int) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    if os.environ.get("QWEN_INPUT_MANIFEST"):
+        from task_offloading.semantic.preflight_data import load_preflight_data
+
+        shared = load_preflight_data(ROOT, Path(os.environ["QWEN_INPUT_MANIFEST"]))
+        stop = limit or len(shared.train_tasks)
+        return shared.train_tasks[:stop], shared.train_labels[:stop]
     tasks = {
         row["task_id"]: row
         for row in load_jsonl(DATA / "candidates.tasks.jsonl")
@@ -67,9 +75,10 @@ def main() -> None:
 
     if not torch.cuda.is_available():
         raise RuntimeError("Qwen3-8B LoRA training requires CUDA")
-    requested = os.environ.get("QWEN_LOAD_MODE", "auto")
+    requested = cast(LoadMode, os.environ.get("QWEN_LOAD_MODE", "auto"))
     decision = resolve_load_mode(
-        requested, torch.cuda.get_device_properties(0).total_memory  # type: ignore[arg-type]
+        requested,
+        torch.cuda.get_device_properties(0).total_memory,
     )
     print(
         f"model={MODEL_ID} requested={decision.requested} "
@@ -89,6 +98,21 @@ def main() -> None:
         raise ValueError("QWEN_KBIT_PREP must be light or peft")
     torch.manual_seed(seed)
     tasks, annotations = _training_rows(limit)
+    contract: dict[str, Any] = {}
+    if os.environ.get("QWEN_INPUT_MANIFEST"):
+        from task_offloading.semantic.preflight_data import load_preflight_data
+
+        contract = load_preflight_data(
+            ROOT, Path(os.environ["QWEN_INPUT_MANIFEST"])
+        ).metadata
+    run_tag = os.environ.get("QWEN_RUN_TAG", "")
+    adapter_name = f"Qwen3-8B_semantic_{DATA.name}_{decision.selected}"
+    if run_tag:
+        if not all(character.isalnum() or character in "_-" for character in run_tag):
+            raise ValueError("invalid QWEN_RUN_TAG")
+        adapter_name += f"_{run_tag}"
+    adapter_path = OUTPUT / adapter_name
+    adapter_path.mkdir(parents=True, exist_ok=True)
     tokenizer = AutoTokenizer.from_pretrained(MODEL_ID, cache_dir=CACHE)
     if tokenizer.pad_token_id is None:
         tokenizer.pad_token = tokenizer.eos_token
@@ -99,6 +123,14 @@ def main() -> None:
         label_encoding="codes",
     )
     codec.prepare_label_space(annotations)
+    write_json_atomic(
+        adapter_path / "label_codec.json",
+        {
+            "vocabulary": codec._vocabulary,
+            "codebook": codec._codebook,
+            "training_contract": contract,
+        },
+    )
     dataset = SemanticSftDataset(
         tasks=tasks,
         annotations=annotations,
@@ -170,22 +202,42 @@ def main() -> None:
     micro_step = 0
     losses: list[float] = []
     stop = False
+    epochs_completed = 0
     for epoch in range(epochs):
-        for batch in loader:
+        for batch_index, batch in enumerate(loader):
             micro_step += 1
             batch = {key: value.to("cuda") for key, value in batch.items()}
-            loss = model(**batch).loss / gradient_accumulation
+            divisor = accumulation_divisor(
+                batch_index, len(loader), gradient_accumulation
+            )
+            loss = model(**batch).loss / divisor
             if not torch.isfinite(loss):
                 raise FloatingPointError(
                     f"non-finite loss at micro step {micro_step}; lower QWEN_LR"
                 )
             loss.backward()
-            losses.append(float(loss.detach()) * gradient_accumulation)
-            if micro_step % gradient_accumulation == 0:
+            losses.append(float(loss.detach()) * divisor)
+            if (batch_index + 1) % gradient_accumulation == 0 or batch_index + 1 == len(
+                loader
+            ):
                 torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
                 optimizer.step()
                 optimizer.zero_grad(set_to_none=True)
                 update_step += 1
+                if update_step % 10 == 0:
+                    write_json_atomic(
+                        adapter_path / "training_progress.json",
+                        {
+                            "epoch": epoch + 1,
+                            "epochs_requested": epochs,
+                            "examples_this_epoch": batch_index + 1,
+                            "training_rows": len(dataset),
+                            "optimizer_updates": update_step,
+                            "micro_steps": micro_step,
+                            "elapsed_seconds": time.perf_counter() - started,
+                            "recent_loss": sum(losses[-divisor:]) / divisor,
+                        },
+                    )
                 print(
                     f"epoch={epoch + 1} update={update_step} "
                     f"loss={sum(losses[-gradient_accumulation:]) / gradient_accumulation:.4f} "
@@ -195,11 +247,22 @@ def main() -> None:
                 if max_steps and update_step >= max_steps:
                     stop = True
                     break
+        if batch_index + 1 == len(loader):
+            epochs_completed += 1
+        # Keep one rolling recovery checkpoint, not a separate copy per epoch.
+        model.save_pretrained(adapter_path, save_embedding_layers=False)
+        tokenizer.save_pretrained(adapter_path)
+        write_json_atomic(
+            adapter_path / "checkpoint_status.json",
+            {
+                "epochs_completed": epochs_completed,
+                "training_complete": False,
+                "optimizer_updates": update_step,
+                "micro_steps": micro_step,
+            },
+        )
         if stop:
             break
-    adapter_name = f"Qwen3-8B_semantic_{DATA.name}_{decision.selected}"
-    adapter_path = OUTPUT / adapter_name
-    adapter_path.mkdir(parents=True, exist_ok=True)
     model.save_pretrained(adapter_path, save_embedding_layers=False)
     tokenizer.save_pretrained(adapter_path)
     metadata = {
@@ -214,6 +277,10 @@ def main() -> None:
         "label_status": "construction_labels_pending_human_adjudication",
         "training_rows": len(dataset),
         "epochs_requested": epochs,
+        "epochs_completed": epochs_completed,
+        "training_complete": epochs_completed == epochs and not limit and not max_steps,
+        "training_contract": contract,
+        "model_revision": getattr(model.config, "_commit_hash", None),
         "optimizer_updates": update_step,
         "micro_steps": micro_step,
         "max_length": max_length,
@@ -233,6 +300,15 @@ def main() -> None:
         "evaluation_labels_used_for_training": False,
     }
     write_json_atomic(adapter_path / "training_metadata.json", metadata)
+    write_json_atomic(
+        adapter_path / "checkpoint_status.json",
+        {
+            "epochs_completed": epochs_completed,
+            "training_complete": metadata["training_complete"],
+            "optimizer_updates": update_step,
+            "micro_steps": micro_step,
+        },
+    )
     print(f"saved adapter={adapter_path}", flush=True)
 
 

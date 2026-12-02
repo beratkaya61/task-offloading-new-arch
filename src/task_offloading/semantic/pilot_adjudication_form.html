@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pilot hakem karar formu</title>
+<style>
+body{font-family:Segoe UI,Arial,sans-serif;background:#f3f5f7;color:#17202b;margin:0;line-height:1.6}
+main{max-width:1100px;margin:24px auto;padding:0 22px 100px}
+header,article{background:white;border:1px solid #dce2e8;border-radius:10px;padding:24px;margin:20px 0}
+h1{font-size:26px;margin-top:0}h2{font-size:20px;margin-top:0}
+.task{font-size:17px;border-left:4px solid #2370b4;padding-left:16px}
+table{border-collapse:collapse;width:100%;margin-top:16px}th,td{border:1px solid #dce2e8;padding:12px;text-align:left;vertical-align:top}
+thead{background:#eaf1f8}thead th:first-child{width:20%}thead th:not(:first-child){width:40%}
+.evidence{font-size:14px;color:#4d5966}.decision{background:#f3f8ff}.selected{background:#e5f5e9;box-shadow:inset 0 0 0 2px #278143}
+select,textarea{font:inherit;border:1px solid #9daab8;border-radius:5px;padding:8px;box-sizing:border-box}
+select{max-width:100%;margin:6px 0}textarea{width:100%;resize:vertical}.note-label{display:block;font-size:14px;margin-top:8px}
+.toolbar{position:sticky;top:0;z-index:2;background:#fff;border-bottom:2px solid #cbd8e5;padding:12px;display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+button{font:inherit;border:0;border-radius:5px;background:#1663a6;color:white;padding:10px 18px;cursor:pointer}button:disabled{background:#8b98a5;cursor:default}
+#save-status{font-size:14px;color:#475569}#error{color:#9b1c1c}
+@media(max-width:650px){main{padding:0 8px 80px}header,article{padding:12px}td,th{padding:7px;font-size:14px}}
+@media print{.toolbar{display:none}body{background:white}article{break-inside:avoid}}
+</style>
+</head>
+<body><main>
+<header>
+<h1>Pilot hakem karar formu</h1>
+<p>Her görevde metni ve A/B cevaplarını okuyun. Farklı olan her alanın altında <b>“A’nın cevabı doğru”</b> veya <b>“B’nin cevabı doğru”</b> seçin. İki cevap da uygun değilse ya da karar veremiyorsanız bunu ayrıca işaretleyin.</p>
+<p>Kararları verecek kişi, ilk iki etiketleyiciden ayrı insan hakemdir. Hiçbir cevap önceden seçili gelmez. İsterseniz kararınıza kısa bir gerekçe ekleyebilirsiniz.</p>
+<p>Seçimler bu tarayıcıda otomatik saklanır. Bitince <b>“Hakem kararlarını JSONL indir”</b> düğmesine basın. İndirilen dosya koordinatöre teslim edilir; A/B’nin özgün cevapları değiştirilmez.</p>
+</header>
+<div class="toolbar">
+<strong id="progress" aria-live="polite"></strong>
+<button id="download" type="button" disabled>Hakem kararlarını JSONL indir</button>
+<span id="save-status" aria-live="polite"></span>
+<span id="error" role="alert"></span>
+</div>
+__ADJUDICATION_CARDS__
+</main>
+<script type="application/json" id="adjudication-payload">__ADJUDICATION_PAYLOAD__</script>
+<script id="adjudication-logic">
+"use strict";
+const payload = JSON.parse(document.getElementById("adjudication-payload").textContent);
+const storageKey = "mec-pilot-adjudication-v1:" + payload.form_sha256;
+const choices = ["annotator_a", "annotator_b", "neither", "unresolved"];
+const progress = document.getElementById("progress");
+const download = document.getElementById("download");
+const saveStatus = document.getElementById("save-status");
+const error = document.getElementById("error");
+function choiceFor(item) { return document.getElementById("decision-" + item.index).value; }
+function noteFor(item) { return document.getElementById("note-" + item.index).value.trim(); }
+function updateProgress() {
+  let count = 0;
+  payload.items.forEach(function(item) {
+    const choice = choiceFor(item);
+    if (choices.indexOf(choice) !== -1) count += 1;
+    document.getElementById("answer-a-" + item.index).classList.toggle("selected", choice === "annotator_a");
+    document.getElementById("answer-b-" + item.index).classList.toggle("selected", choice === "annotator_b");
+  });
+  progress.textContent = count + " / " + payload.items.length + " alan değerlendirildi";
+  download.disabled = count !== payload.items.length;
+}
+function saveDraft() {
+  const draft = payload.items.map(function(item) {
+    return {task_id:item.task_id, field:item.field, decision:choiceFor(item), rationale:noteFor(item)};
+  });
+  try {
+    localStorage.setItem(storageKey, JSON.stringify(draft));
+    saveStatus.textContent = "Seçimler tarayıcıya kaydedildi.";
+  } catch (_) {
+    saveStatus.textContent = "Tarayıcı taslağı saklayamıyor. Bitince JSONL dosyasını indirin.";
+  }
+  error.textContent = "";
+  updateProgress();
+}
+function restoreDraft() {
+  try {
+    const draft = JSON.parse(localStorage.getItem(storageKey) || "[]");
+    if (!Array.isArray(draft)) return;
+    const byKey = {};
+    draft.forEach(function(row) { byKey[row.task_id + ":" + row.field] = row; });
+    payload.items.forEach(function(item) {
+      const row = byKey[item.task_id + ":" + item.field];
+      if (!row) return;
+      if (choices.indexOf(row.decision) !== -1) {
+        document.getElementById("decision-" + item.index).value = row.decision;
+      }
+      if (typeof row.rationale === "string") {
+        document.getElementById("note-" + item.index).value = row.rationale;
+      }
+    });
+  } catch (_) { saveStatus.textContent = "Kayıtlı taslak okunamadı; seçimleri kontrol edin."; }
+}
+function buildSubmission() {
+  const now = new Date().toISOString();
+  return payload.items.map(function(item) {
+    const choice = choiceFor(item);
+    if (choices.indexOf(choice) === -1) throw new Error("Her alan için bir karar seçin.");
+    const chosen = choice === "annotator_a" ? item.left : choice === "annotator_b" ? item.right : null;
+    return {
+      record_version:"1.0.0", record_type:payload.session + "_adjudication_decision",
+      protocol_version:payload.protocol_version, session:payload.session, adjudicator_id:"adjudicator_1",
+      task_id:item.task_id, task_content_sha256:item.task_content_sha256, field:item.field,
+      decision:choice, rationale:noteFor(item),
+      selected_annotation:chosen === null ? null : JSON.parse(JSON.stringify(chosen)),
+      source_sha256:payload.source_sha256, form_sha256:payload.form_sha256,
+      submitted_at_utc:now, label_status:"human_adjudication_decisions_pending_validation"
+    };
+  });
+}
+function downloadSubmission() {
+  try {
+    const rows = buildSubmission();
+    const content = rows.map(function(row) { return JSON.stringify(row); }).join("\n") + "\n";
+    const url = URL.createObjectURL(new Blob([content], {type:"application/x-ndjson;charset=utf-8"}));
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = "adjudicator_1.expanded_v2." + payload.session + ".jsonl";
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+    setTimeout(function() { URL.revokeObjectURL(url); }, 1000);
+    saveStatus.textContent = "Hakem dosyası indirildi. Bu dosyayı koordinatöre iletin.";
+  } catch (problem) { error.textContent = problem.message; }
+}
+payload.items.forEach(function(item) {
+  document.getElementById("decision-" + item.index).addEventListener("change", saveDraft);
+  document.getElementById("note-" + item.index).addEventListener("input", saveDraft);
+});
+download.addEventListener("click", downloadSubmission);
+restoreDraft();
+updateProgress();
+</script>
+</body></html>

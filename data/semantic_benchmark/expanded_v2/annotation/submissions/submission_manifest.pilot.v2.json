@@ -1,0 +1,114 @@
+{
+  "manifest_version": "1.0.0",
+  "recorded_on": "2026-12-02",
+  "protocol_version": "2.0.0",
+  "session": "pilot",
+  "label_status": "independent_double_human_unadjudicated",
+  "participant_provenance": {
+    "confirmation_source": "user_statement_in_conversation",
+    "two_distinct_people_confirmed": true,
+    "independent_completion_without_seeing_each_others_answers_confirmed": true,
+    "qualified_participants_reported_by_user": true,
+    "qualification_details_collected": false
+  },
+  "original_bytes_preserved": true,
+  "submissions": {
+    "annotator_a": {
+      "path": "data/semantic_benchmark/expanded_v2/annotation/submissions/annotator_a.pilot.jsonl",
+      "source_filename": "annotator_a.expanded_v2.pilot.jsonl",
+      "sha256": "b358ef7e392f7f207953afc56c77387fe588c1d62a2255b590239a5360ad08b3",
+      "record_count": 40,
+      "packet_sha256": "9c9da729adec420df50b1c9b44cfba1c74210f3868686c1abf18988da34db3c5",
+      "validation_issues": []
+    },
+    "annotator_b": {
+      "path": "data/semantic_benchmark/expanded_v2/annotation/submissions/annotator_b.pilot.jsonl",
+      "source_filename": "annotator_b.expanded_v2.pilot.jsonl",
+      "sha256": "1cf01af6db2b2c1bb7c77bb7215df7b724a0708624e2a05bb25d4c0505ab0e5a",
+      "record_count": 40,
+      "packet_sha256": "6954a72528445b81a1ed7c6f226381be4b5585b608c8d1dd2b5f37e5ac5c3f99",
+      "validation_issues": []
+    }
+  },
+  "analysis": {
+    "agreement_report": "data/semantic_benchmark/expanded_v2/annotation/reports/agreement_report.json",
+    "disagreements_file": "data/semantic_benchmark/expanded_v2/annotation/reports/disagreements.pilot.jsonl",
+    "task_count": 40,
+    "exact_record_agreement": 0.65,
+    "tasks_with_disagreements": 14,
+    "field_disagreements": 17,
+    "review_status": "pilot_referee_choices_applied"
+  },
+  "adjudication": {
+    "user_is_one_of_the_two_annotators": true,
+    "separate_human_adjudicator": "confirmed_by_user",
+    "confirmation_source": "user_statement_in_conversation",
+    "no_final_adjudicated_labels_created": false,
+    "decision_file": {
+      "path": "data/semantic_benchmark/expanded_v2/annotation/submissions/adjudicator_1.pilot.revision_2.jsonl",
+      "source_filename": "adjudicator_1.expanded_v2.pilot.jsonl",
+      "revision": 2,
+      "sha256": "0830f3cf64572ac949dd862e8342f0439ab8c743276032c49ff5e14bfb0cd76e",
+      "record_count": 17,
+      "decision_counts": {
+        "annotator_b": 17
+      },
+      "source_binding_validation_issues": [],
+      "all_pilot_disagreements_covered": true,
+      "rows_without_rationale": 17,
+      "raw_bytes_preserved": true
+    },
+    "status": "pilot_semantic_reference_created_main_benchmark_pending",
+    "decision_history": [
+      {
+        "path": "data/semantic_benchmark/expanded_v2/annotation/submissions/adjudicator_1.pilot.jsonl",
+        "source_filename": "adjudicator_1.expanded_v2.pilot.jsonl",
+        "sha256": "1dd03cc1978ab5271376fc2d297a562852f01e40499b4d21878cab9f1cca8be1",
+        "record_count": 17,
+        "decision_counts": {
+          "annotator_a": 4,
+          "annotator_b": 13
+        },
+        "source_binding_validation_issues": [],
+        "all_pilot_disagreements_covered": true,
+        "rows_without_rationale": 17,
+        "raw_bytes_preserved": true,
+        "revision": 1
+      }
+    ],
+    "changes_in_current_revision": [
+      {
+        "task_id": "v2p_0008",
+        "field": "privacy",
+        "previous_decision": "annotator_a",
+        "current_decision": "annotator_b"
+      },
+      {
+        "task_id": "v2p_0024",
+        "field": "privacy",
+        "previous_decision": "annotator_a",
+        "current_decision": "annotator_b"
+      },
+      {
+        "task_id": "v2p_0027",
+        "field": "privacy",
+        "previous_decision": "annotator_a",
+        "current_decision": "annotator_b"
+      },
+      {
+        "task_id": "v2p_0039",
+        "field": "privacy",
+        "previous_decision": "annotator_a",
+        "current_decision": "annotator_b"
+      }
+    ],
+    "independence_confirmation_source": "user_statement_in_conversation",
+    "pilot_reference": {
+      "path": "data/semantic_benchmark/expanded_v2/annotation/adjudication/pilot_reference.v1.jsonl",
+      "sha256": "6d1b1e236ce1bf5711543628d4fa0b08f1d4029f06599bc48426ab299666fe9d",
+      "record_count": 40,
+      "source_referee_sha256": "0830f3cf64572ac949dd862e8342f0439ab8c743276032c49ff5e14bfb0cd76e",
+      "status": "pilot_only_semantic_reference_not_final_benchmark"
+    }
+  }
+}

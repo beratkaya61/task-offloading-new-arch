@@ -35,6 +35,30 @@ Doğru ya da yanlış "beklenen" bir cevap yoktur; bizim için önemli olan sizi
 
 ## Metin doğallığı (yeni soru)
 
+### Pilot sonrası açıklamalar — 02.12.2026
+
+Bu açıklamalar yeni küçük değerlendirme paketinde ve sonraki görevlerde kullanılır.
+Tamamlanan pilot cevapları değiştirilmez. JSON kayıt protokolü `2.0.0` kalır;
+kılavuzun bu tarihli sürümü yeni paket planında dosya özetiyle kaydedilir.
+
+- **Cihazın kişisel olması, verinin kişisel olduğu anlamına gelmez.** “Kişisel
+  cihaz verisi” tek başına bir gizlilik sınıfı belirtmez. Metinde ayrıca veri
+  sınıfı verilmemişse **Belirtilmemiş** seçilir. “Kişisel veri” veya “hassas
+  veri” açıkça yazıyorsa **Hassas**; “kısıtlı veri” yazıyorsa **Kısıtlı** seçilir.
+  “Veri kamuya açıktır” ifadesi **Kamuya açık** demektir; cihazın kişisel olması
+  bununla tek başına çelişmez.
+- **Başarı oranının sınıfı:** %95 → Standart; %99,5 → Yüksek;
+  %99,9 ve üzeri → Görev-kritik. İsteklerin tamamlanması ile sonucun doğru
+  çıkması farklı şeylerdir.
+- **F1 0,95 ve F1 0,97 → Yüksek doğruluk.** Bu sayılar tek başına “Kritik”
+  demek değildir. Kritik doğruluk için yanlış sonucun ciddi zarar vereceği gibi
+  açık bir ifade aranır. Sayıyı ve F1 ölçütünü ayrıca kaydedin.
+- **Sektörde cihazın adı kadar yaptığı hizmeti de okuyun.** Her robot endüstri,
+  her giyilebilir cihaz sağlık değildir. Klinik kullanım belirtilmeyen kişisel
+  uygulama tüketici alanında olabilir. Metnin izin vermediği kesinliği üretmeyin.
+
+### Doğallık değerlendirmesi
+
 Etiketlerden bağımsız olarak, metnin gerçek bir kullanıcının ya da kurumun yazabileceği bir görev açıklaması olup olmadığını değerlendirin:
 
 - **Doğal:** Böyle bir görev açıklaması gerçekte yazılabilir.

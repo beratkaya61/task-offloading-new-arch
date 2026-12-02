@@ -1,0 +1,852 @@
+{
+  "session": "preflight",
+  "audits": {
+    "annotator_a": {
+      "path": "data/semantic_benchmark/expanded_v2/annotation/preflight/submissions/annotator_a.preflight.jsonl",
+      "source_filename": "annotator_a.expanded_v2.preflight.jsonl",
+      "sha256": "2ed46b653bfe17c756a5a0c7eb8f3ca5ba544da9ca7d74ef74a0b9147e6bec30",
+      "bytes": 142869,
+      "record_count": 96,
+      "packet_sha256": "03caaf325c4e786978727fdc96b4bb1a2d50d0499e1e0051a648003bbc4a7b6d",
+      "validation_issues": []
+    },
+    "annotator_b": {
+      "path": "data/semantic_benchmark/expanded_v2/annotation/preflight/submissions/annotator_b.preflight.jsonl",
+      "source_filename": "annotator_b.expanded_v2.preflight.jsonl",
+      "sha256": "a56e5d0b9eecef6726ff0fd30f7f5387b258118f4f7b08ed27db4fc70f1ef8a7",
+      "bytes": 142785,
+      "record_count": 96,
+      "packet_sha256": "d966f86b97aed11768dd76a96cf1edc6a5adc828b3263faa6c35c3d00ee405ed",
+      "validation_issues": []
+    }
+  },
+  "agreement": {
+    "left_annotator": "annotator_a",
+    "right_annotator": "annotator_b",
+    "task_count": 96,
+    "exact_record_agreement": 0.927083,
+    "exact_field_agreement": 0.990885,
+    "fields": [
+      {
+        "field": "domain",
+        "exact_semantic_agreement": 0.947917,
+        "status": {
+          "sample_size": 96,
+          "percent_agreement": 1.0,
+          "kappa": null,
+          "kappa_kind": "cohen_kappa"
+        },
+        "value": {
+          "sample_size": 96,
+          "percent_agreement": 0.947917,
+          "kappa": 0.940343,
+          "kappa_kind": "cohen_kappa"
+        }
+      },
+      {
+        "field": "latency",
+        "exact_semantic_agreement": 1.0,
+        "status": {
+          "sample_size": 96,
+          "percent_agreement": 1.0,
+          "kappa": 1.0,
+          "kappa_kind": "cohen_kappa"
+        },
+        "value": {
+          "sample_size": 27,
+          "percent_agreement": 1.0,
+          "kappa": 1.0,
+          "kappa_kind": "quadratic_weighted_kappa"
+        }
+      },
+      {
+        "field": "privacy",
+        "exact_semantic_agreement": 1.0,
+        "status": {
+          "sample_size": 96,
+          "percent_agreement": 1.0,
+          "kappa": 1.0,
+          "kappa_kind": "cohen_kappa"
+        },
+        "value": {
+          "sample_size": 24,
+          "percent_agreement": 1.0,
+          "kappa": 1.0,
+          "kappa_kind": "cohen_kappa"
+        }
+      },
+      {
+        "field": "reliability",
+        "exact_semantic_agreement": 0.989583,
+        "status": {
+          "sample_size": 96,
+          "percent_agreement": 1.0,
+          "kappa": 1.0,
+          "kappa_kind": "cohen_kappa"
+        },
+        "value": {
+          "sample_size": 32,
+          "percent_agreement": 0.96875,
+          "kappa": 0.957895,
+          "kappa_kind": "quadratic_weighted_kappa"
+        }
+      },
+      {
+        "field": "accuracy",
+        "exact_semantic_agreement": 1.0,
+        "status": {
+          "sample_size": 96,
+          "percent_agreement": 1.0,
+          "kappa": 1.0,
+          "kappa_kind": "cohen_kappa"
+        },
+        "value": {
+          "sample_size": 29,
+          "percent_agreement": 1.0,
+          "kappa": null,
+          "kappa_kind": "quadratic_weighted_kappa"
+        }
+      },
+      {
+        "field": "energy_priority",
+        "exact_semantic_agreement": 0.989583,
+        "status": {
+          "sample_size": 96,
+          "percent_agreement": 0.989583,
+          "kappa": 0.977961,
+          "kappa_kind": "cohen_kappa"
+        },
+        "value": {
+          "sample_size": 35,
+          "percent_agreement": 1.0,
+          "kappa": 1.0,
+          "kappa_kind": "quadratic_weighted_kappa"
+        }
+      },
+      {
+        "field": "divisibility",
+        "exact_semantic_agreement": 1.0,
+        "status": {
+          "sample_size": 96,
+          "percent_agreement": 1.0,
+          "kappa": 1.0,
+          "kappa_kind": "cohen_kappa"
+        },
+        "value": {
+          "sample_size": 26,
+          "percent_agreement": 1.0,
+          "kappa": null,
+          "kappa_kind": "cohen_kappa"
+        }
+      }
+    ],
+    "execution_policy": {
+      "exact_semantic_agreement": 1.0,
+      "status": {
+        "sample_size": 96,
+        "percent_agreement": 1.0,
+        "kappa": 1.0,
+        "kappa_kind": "cohen_kappa"
+      },
+      "targets": [
+        [
+          "device",
+          {
+            "sample_size": 96,
+            "percent_agreement": 1.0,
+            "kappa": 1.0,
+            "kappa_kind": "cohen_kappa"
+          }
+        ],
+        [
+          "edge",
+          {
+            "sample_size": 96,
+            "percent_agreement": 1.0,
+            "kappa": 1.0,
+            "kappa_kind": "cohen_kappa"
+          }
+        ],
+        [
+          "cloud",
+          {
+            "sample_size": 96,
+            "percent_agreement": 1.0,
+            "kappa": 1.0,
+            "kappa_kind": "cohen_kappa"
+          }
+        ]
+      ],
+      "mean_allowed_target_jaccard": 1.0
+    }
+  },
+  "by_role": {
+    "validation_reference": {
+      "left_annotator": "annotator_a",
+      "right_annotator": "annotator_b",
+      "task_count": 64,
+      "exact_record_agreement": 0.96875,
+      "exact_field_agreement": 0.996094,
+      "fields": [
+        {
+          "field": "domain",
+          "exact_semantic_agreement": 0.984375,
+          "status": {
+            "sample_size": 64,
+            "percent_agreement": 1.0,
+            "kappa": null,
+            "kappa_kind": "cohen_kappa"
+          },
+          "value": {
+            "sample_size": 64,
+            "percent_agreement": 0.984375,
+            "kappa": 0.982103,
+            "kappa_kind": "cohen_kappa"
+          }
+        },
+        {
+          "field": "latency",
+          "exact_semantic_agreement": 1.0,
+          "status": {
+            "sample_size": 64,
+            "percent_agreement": 1.0,
+            "kappa": 1.0,
+            "kappa_kind": "cohen_kappa"
+          },
+          "value": {
+            "sample_size": 21,
+            "percent_agreement": 1.0,
+            "kappa": 1.0,
+            "kappa_kind": "quadratic_weighted_kappa"
+          }
+        },
+        {
+          "field": "privacy",
+          "exact_semantic_agreement": 1.0,
+          "status": {
+            "sample_size": 64,
+            "percent_agreement": 1.0,
+            "kappa": 1.0,
+            "kappa_kind": "cohen_kappa"
+          },
+          "value": {
+            "sample_size": 16,
+            "percent_agreement": 1.0,
+            "kappa": 1.0,
+            "kappa_kind": "cohen_kappa"
+          }
+        },
+        {
+          "field": "reliability",
+          "exact_semantic_agreement": 1.0,
+          "status": {
+            "sample_size": 64,
+            "percent_agreement": 1.0,
+            "kappa": 1.0,
+            "kappa_kind": "cohen_kappa"
+          },
+          "value": {
+            "sample_size": 20,
+            "percent_agreement": 1.0,
+            "kappa": 1.0,
+            "kappa_kind": "quadratic_weighted_kappa"
+          }
+        },
+        {
+          "field": "accuracy",
+          "exact_semantic_agreement": 1.0,
+          "status": {
+            "sample_size": 64,
+            "percent_agreement": 1.0,
+            "kappa": 1.0,
+            "kappa_kind": "cohen_kappa"
+          },
+          "value": {
+            "sample_size": 17,
+            "percent_agreement": 1.0,
+            "kappa": null,
+            "kappa_kind": "quadratic_weighted_kappa"
+          }
+        },
+        {
+          "field": "energy_priority",
+          "exact_semantic_agreement": 0.984375,
+          "status": {
+            "sample_size": 64,
+            "percent_agreement": 0.984375,
+            "kappa": 0.967078,
+            "kappa_kind": "cohen_kappa"
+          },
+          "value": {
+            "sample_size": 23,
+            "percent_agreement": 1.0,
+            "kappa": 1.0,
+            "kappa_kind": "quadratic_weighted_kappa"
+          }
+        },
+        {
+          "field": "divisibility",
+          "exact_semantic_agreement": 1.0,
+          "status": {
+            "sample_size": 64,
+            "percent_agreement": 1.0,
+            "kappa": 1.0,
+            "kappa_kind": "cohen_kappa"
+          },
+          "value": {
+            "sample_size": 18,
+            "percent_agreement": 1.0,
+            "kappa": null,
+            "kappa_kind": "cohen_kappa"
+          }
+        }
+      ],
+      "execution_policy": {
+        "exact_semantic_agreement": 1.0,
+        "status": {
+          "sample_size": 64,
+          "percent_agreement": 1.0,
+          "kappa": 1.0,
+          "kappa_kind": "cohen_kappa"
+        },
+        "targets": [
+          [
+            "device",
+            {
+              "sample_size": 64,
+              "percent_agreement": 1.0,
+              "kappa": 1.0,
+              "kappa_kind": "cohen_kappa"
+            }
+          ],
+          [
+            "edge",
+            {
+              "sample_size": 64,
+              "percent_agreement": 1.0,
+              "kappa": 1.0,
+              "kappa_kind": "cohen_kappa"
+            }
+          ],
+          [
+            "cloud",
+            {
+              "sample_size": 64,
+              "percent_agreement": 1.0,
+              "kappa": 1.0,
+              "kappa_kind": "cohen_kappa"
+            }
+          ]
+        ],
+        "mean_allowed_target_jaccard": 1.0
+      }
+    },
+    "training_audit": {
+      "left_annotator": "annotator_a",
+      "right_annotator": "annotator_b",
+      "task_count": 32,
+      "exact_record_agreement": 0.84375,
+      "exact_field_agreement": 0.980469,
+      "fields": [
+        {
+          "field": "domain",
+          "exact_semantic_agreement": 0.875,
+          "status": {
+            "sample_size": 32,
+            "percent_agreement": 1.0,
+            "kappa": null,
+            "kappa_kind": "cohen_kappa"
+          },
+          "value": {
+            "sample_size": 32,
+            "percent_agreement": 0.875,
+            "kappa": 0.857143,
+            "kappa_kind": "cohen_kappa"
+          }
+        },
+        {
+          "field": "latency",
+          "exact_semantic_agreement": 1.0,
+          "status": {
+            "sample_size": 32,
+            "percent_agreement": 1.0,
+            "kappa": 1.0,
+            "kappa_kind": "cohen_kappa"
+          },
+          "value": {
+            "sample_size": 6,
+            "percent_agreement": 1.0,
+            "kappa": 1.0,
+            "kappa_kind": "quadratic_weighted_kappa"
+          }
+        },
+        {
+          "field": "privacy",
+          "exact_semantic_agreement": 1.0,
+          "status": {
+            "sample_size": 32,
+            "percent_agreement": 1.0,
+            "kappa": 1.0,
+            "kappa_kind": "cohen_kappa"
+          },
+          "value": {
+            "sample_size": 8,
+            "percent_agreement": 1.0,
+            "kappa": 1.0,
+            "kappa_kind": "cohen_kappa"
+          }
+        },
+        {
+          "field": "reliability",
+          "exact_semantic_agreement": 0.96875,
+          "status": {
+            "sample_size": 32,
+            "percent_agreement": 1.0,
+            "kappa": 1.0,
+            "kappa_kind": "cohen_kappa"
+          },
+          "value": {
+            "sample_size": 12,
+            "percent_agreement": 0.916667,
+            "kappa": 0.0,
+            "kappa_kind": "quadratic_weighted_kappa"
+          }
+        },
+        {
+          "field": "accuracy",
+          "exact_semantic_agreement": 1.0,
+          "status": {
+            "sample_size": 32,
+            "percent_agreement": 1.0,
+            "kappa": 1.0,
+            "kappa_kind": "cohen_kappa"
+          },
+          "value": {
+            "sample_size": 12,
+            "percent_agreement": 1.0,
+            "kappa": null,
+            "kappa_kind": "quadratic_weighted_kappa"
+          }
+        },
+        {
+          "field": "energy_priority",
+          "exact_semantic_agreement": 1.0,
+          "status": {
+            "sample_size": 32,
+            "percent_agreement": 1.0,
+            "kappa": 1.0,
+            "kappa_kind": "cohen_kappa"
+          },
+          "value": {
+            "sample_size": 12,
+            "percent_agreement": 1.0,
+            "kappa": 1.0,
+            "kappa_kind": "quadratic_weighted_kappa"
+          }
+        },
+        {
+          "field": "divisibility",
+          "exact_semantic_agreement": 1.0,
+          "status": {
+            "sample_size": 32,
+            "percent_agreement": 1.0,
+            "kappa": 1.0,
+            "kappa_kind": "cohen_kappa"
+          },
+          "value": {
+            "sample_size": 8,
+            "percent_agreement": 1.0,
+            "kappa": null,
+            "kappa_kind": "cohen_kappa"
+          }
+        }
+      ],
+      "execution_policy": {
+        "exact_semantic_agreement": 1.0,
+        "status": {
+          "sample_size": 32,
+          "percent_agreement": 1.0,
+          "kappa": 1.0,
+          "kappa_kind": "cohen_kappa"
+        },
+        "targets": [
+          [
+            "device",
+            {
+              "sample_size": 32,
+              "percent_agreement": 1.0,
+              "kappa": 1.0,
+              "kappa_kind": "cohen_kappa"
+            }
+          ],
+          [
+            "edge",
+            {
+              "sample_size": 32,
+              "percent_agreement": 1.0,
+              "kappa": 1.0,
+              "kappa_kind": "cohen_kappa"
+            }
+          ],
+          [
+            "cloud",
+            {
+              "sample_size": 32,
+              "percent_agreement": 1.0,
+              "kappa": 1.0,
+              "kappa_kind": "cohen_kappa"
+            }
+          ]
+        ],
+        "mean_allowed_target_jaccard": 1.0
+      }
+    }
+  },
+  "source_plan_sha256": "1f4fb36f0add9645ba536df88b1a287b0e33b46c02354cfea48b45d0eb6d1805",
+  "naturalness": {
+    "percent_agreement": 0.9791666666666666,
+    "counts": {
+      "annotator_a": {
+        "natural": 55,
+        "acceptable": 36,
+        "unnatural": 5
+      },
+      "annotator_b": {
+        "natural": 53,
+        "acceptable": 38,
+        "unnatural": 5
+      }
+    },
+    "both_unnatural": [
+      "v2x_0666",
+      "v2x_0083",
+      "v2x_0042",
+      "v2x_0198",
+      "v2x_0851"
+    ]
+  },
+  "training_audit_vs_machine_construction": {
+    "annotator_a": {
+      "left_annotator": "annotator_a",
+      "right_annotator": "machine_construction",
+      "task_count": 32,
+      "exact_record_agreement": 1.0,
+      "exact_field_agreement": 1.0,
+      "fields": [
+        {
+          "field": "domain",
+          "exact_semantic_agreement": 1.0,
+          "status": {
+            "sample_size": 32,
+            "percent_agreement": 1.0,
+            "kappa": null,
+            "kappa_kind": "cohen_kappa"
+          },
+          "value": {
+            "sample_size": 32,
+            "percent_agreement": 1.0,
+            "kappa": 1.0,
+            "kappa_kind": "cohen_kappa"
+          }
+        },
+        {
+          "field": "latency",
+          "exact_semantic_agreement": 1.0,
+          "status": {
+            "sample_size": 32,
+            "percent_agreement": 1.0,
+            "kappa": 1.0,
+            "kappa_kind": "cohen_kappa"
+          },
+          "value": {
+            "sample_size": 6,
+            "percent_agreement": 1.0,
+            "kappa": 1.0,
+            "kappa_kind": "quadratic_weighted_kappa"
+          }
+        },
+        {
+          "field": "privacy",
+          "exact_semantic_agreement": 1.0,
+          "status": {
+            "sample_size": 32,
+            "percent_agreement": 1.0,
+            "kappa": 1.0,
+            "kappa_kind": "cohen_kappa"
+          },
+          "value": {
+            "sample_size": 8,
+            "percent_agreement": 1.0,
+            "kappa": 1.0,
+            "kappa_kind": "cohen_kappa"
+          }
+        },
+        {
+          "field": "reliability",
+          "exact_semantic_agreement": 1.0,
+          "status": {
+            "sample_size": 32,
+            "percent_agreement": 1.0,
+            "kappa": 1.0,
+            "kappa_kind": "cohen_kappa"
+          },
+          "value": {
+            "sample_size": 12,
+            "percent_agreement": 1.0,
+            "kappa": null,
+            "kappa_kind": "quadratic_weighted_kappa"
+          }
+        },
+        {
+          "field": "accuracy",
+          "exact_semantic_agreement": 1.0,
+          "status": {
+            "sample_size": 32,
+            "percent_agreement": 1.0,
+            "kappa": 1.0,
+            "kappa_kind": "cohen_kappa"
+          },
+          "value": {
+            "sample_size": 12,
+            "percent_agreement": 1.0,
+            "kappa": null,
+            "kappa_kind": "quadratic_weighted_kappa"
+          }
+        },
+        {
+          "field": "energy_priority",
+          "exact_semantic_agreement": 1.0,
+          "status": {
+            "sample_size": 32,
+            "percent_agreement": 1.0,
+            "kappa": 1.0,
+            "kappa_kind": "cohen_kappa"
+          },
+          "value": {
+            "sample_size": 12,
+            "percent_agreement": 1.0,
+            "kappa": 1.0,
+            "kappa_kind": "quadratic_weighted_kappa"
+          }
+        },
+        {
+          "field": "divisibility",
+          "exact_semantic_agreement": 1.0,
+          "status": {
+            "sample_size": 32,
+            "percent_agreement": 1.0,
+            "kappa": 1.0,
+            "kappa_kind": "cohen_kappa"
+          },
+          "value": {
+            "sample_size": 8,
+            "percent_agreement": 1.0,
+            "kappa": null,
+            "kappa_kind": "cohen_kappa"
+          }
+        }
+      ],
+      "execution_policy": {
+        "exact_semantic_agreement": 1.0,
+        "status": {
+          "sample_size": 32,
+          "percent_agreement": 1.0,
+          "kappa": 1.0,
+          "kappa_kind": "cohen_kappa"
+        },
+        "targets": [
+          [
+            "device",
+            {
+              "sample_size": 32,
+              "percent_agreement": 1.0,
+              "kappa": 1.0,
+              "kappa_kind": "cohen_kappa"
+            }
+          ],
+          [
+            "edge",
+            {
+              "sample_size": 32,
+              "percent_agreement": 1.0,
+              "kappa": 1.0,
+              "kappa_kind": "cohen_kappa"
+            }
+          ],
+          [
+            "cloud",
+            {
+              "sample_size": 32,
+              "percent_agreement": 1.0,
+              "kappa": 1.0,
+              "kappa_kind": "cohen_kappa"
+            }
+          ]
+        ],
+        "mean_allowed_target_jaccard": 1.0
+      }
+    },
+    "annotator_b": {
+      "left_annotator": "annotator_b",
+      "right_annotator": "machine_construction",
+      "task_count": 32,
+      "exact_record_agreement": 0.84375,
+      "exact_field_agreement": 0.980469,
+      "fields": [
+        {
+          "field": "domain",
+          "exact_semantic_agreement": 0.875,
+          "status": {
+            "sample_size": 32,
+            "percent_agreement": 1.0,
+            "kappa": null,
+            "kappa_kind": "cohen_kappa"
+          },
+          "value": {
+            "sample_size": 32,
+            "percent_agreement": 0.875,
+            "kappa": 0.857143,
+            "kappa_kind": "cohen_kappa"
+          }
+        },
+        {
+          "field": "latency",
+          "exact_semantic_agreement": 1.0,
+          "status": {
+            "sample_size": 32,
+            "percent_agreement": 1.0,
+            "kappa": 1.0,
+            "kappa_kind": "cohen_kappa"
+          },
+          "value": {
+            "sample_size": 6,
+            "percent_agreement": 1.0,
+            "kappa": 1.0,
+            "kappa_kind": "quadratic_weighted_kappa"
+          }
+        },
+        {
+          "field": "privacy",
+          "exact_semantic_agreement": 1.0,
+          "status": {
+            "sample_size": 32,
+            "percent_agreement": 1.0,
+            "kappa": 1.0,
+            "kappa_kind": "cohen_kappa"
+          },
+          "value": {
+            "sample_size": 8,
+            "percent_agreement": 1.0,
+            "kappa": 1.0,
+            "kappa_kind": "cohen_kappa"
+          }
+        },
+        {
+          "field": "reliability",
+          "exact_semantic_agreement": 0.96875,
+          "status": {
+            "sample_size": 32,
+            "percent_agreement": 1.0,
+            "kappa": 1.0,
+            "kappa_kind": "cohen_kappa"
+          },
+          "value": {
+            "sample_size": 12,
+            "percent_agreement": 0.916667,
+            "kappa": 0.0,
+            "kappa_kind": "quadratic_weighted_kappa"
+          }
+        },
+        {
+          "field": "accuracy",
+          "exact_semantic_agreement": 1.0,
+          "status": {
+            "sample_size": 32,
+            "percent_agreement": 1.0,
+            "kappa": 1.0,
+            "kappa_kind": "cohen_kappa"
+          },
+          "value": {
+            "sample_size": 12,
+            "percent_agreement": 1.0,
+            "kappa": null,
+            "kappa_kind": "quadratic_weighted_kappa"
+          }
+        },
+        {
+          "field": "energy_priority",
+          "exact_semantic_agreement": 1.0,
+          "status": {
+            "sample_size": 32,
+            "percent_agreement": 1.0,
+            "kappa": 1.0,
+            "kappa_kind": "cohen_kappa"
+          },
+          "value": {
+            "sample_size": 12,
+            "percent_agreement": 1.0,
+            "kappa": 1.0,
+            "kappa_kind": "quadratic_weighted_kappa"
+          }
+        },
+        {
+          "field": "divisibility",
+          "exact_semantic_agreement": 1.0,
+          "status": {
+            "sample_size": 32,
+            "percent_agreement": 1.0,
+            "kappa": 1.0,
+            "kappa_kind": "cohen_kappa"
+          },
+          "value": {
+            "sample_size": 8,
+            "percent_agreement": 1.0,
+            "kappa": null,
+            "kappa_kind": "cohen_kappa"
+          }
+        }
+      ],
+      "execution_policy": {
+        "exact_semantic_agreement": 1.0,
+        "status": {
+          "sample_size": 32,
+          "percent_agreement": 1.0,
+          "kappa": 1.0,
+          "kappa_kind": "cohen_kappa"
+        },
+        "targets": [
+          [
+            "device",
+            {
+              "sample_size": 32,
+              "percent_agreement": 1.0,
+              "kappa": 1.0,
+              "kappa_kind": "cohen_kappa"
+            }
+          ],
+          [
+            "edge",
+            {
+              "sample_size": 32,
+              "percent_agreement": 1.0,
+              "kappa": 1.0,
+              "kappa_kind": "cohen_kappa"
+            }
+          ],
+          [
+            "cloud",
+            {
+              "sample_size": 32,
+              "percent_agreement": 1.0,
+              "kappa": 1.0,
+              "kappa_kind": "cohen_kappa"
+            }
+          ]
+        ],
+        "mean_allowed_target_jaccard": 1.0
+      }
+    }
+  },
+  "field_disagreement_count": 7,
+  "tasks_with_disagreements": 7
+}

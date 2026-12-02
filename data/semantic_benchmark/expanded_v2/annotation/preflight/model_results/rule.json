@@ -1,0 +1,110 @@
+{
+  "model": "rule",
+  "status": "human_development_evaluation",
+  "data_contract": {
+    "training_rows": 4311,
+    "validation_rows": 59,
+    "validation_devices": 32,
+    "training_fingerprint": "50bea387b2ae10f6b3d398978f79dc63085d525ab8bee7e42fd43155e1075db9",
+    "validation_fingerprint": "d11afa760041b2c7dc2ad832857490450e96c3f2d953a7f7f45ed463f1d0521a",
+    "training_label_status": "machine_construction_with_sampled_human_audit",
+    "human_audited_training_rows": 32,
+    "validation_label_status": "double_human_with_referee_resolution",
+    "evaluation_labels_used_for_training": false,
+    "test_data_used": false
+  },
+  "metrics": {
+    "model_name": "rule",
+    "reference_claim": "double_human_with_referee_resolution",
+    "task_count": 59,
+    "schema_validity": 1.0,
+    "exact_record_accuracy": 0.576271186440678,
+    "exact_field_accuracy": 0.9194915254237288,
+    "micro_f1": 0.9194915254237288,
+    "macro_f1_across_fields": 0.8452406826902803,
+    "fields": {
+      "domain": {
+        "exact_semantic_accuracy": 0.9491525423728814,
+        "macro_f1": 0.9483094519859225,
+        "reference_class_count": 8
+      },
+      "latency": {
+        "exact_semantic_accuracy": 0.9661016949152542,
+        "macro_f1": 0.931111111111111,
+        "reference_class_count": 6
+      },
+      "privacy": {
+        "exact_semantic_accuracy": 0.8983050847457628,
+        "macro_f1": 0.8009456264775414,
+        "reference_class_count": 3
+      },
+      "execution_policy": {
+        "exact_semantic_accuracy": 0.8135593220338984,
+        "macro_f1": 0.7334939759036144,
+        "reference_class_count": 5
+      },
+      "reliability": {
+        "exact_semantic_accuracy": 0.9661016949152542,
+        "macro_f1": 0.9017857142857143,
+        "reference_class_count": 4
+      },
+      "accuracy": {
+        "exact_semantic_accuracy": 0.9830508474576272,
+        "macro_f1": 0.9285714285714286,
+        "reference_class_count": 4
+      },
+      "energy_priority": {
+        "exact_semantic_accuracy": 0.847457627118644,
+        "macro_f1": 0.6071020925808497,
+        "reference_class_count": 4
+      },
+      "divisibility": {
+        "exact_semantic_accuracy": 0.9322033898305084,
+        "macro_f1": 0.9106060606060606,
+        "reference_class_count": 2
+      }
+    },
+    "abstention": {
+      "accuracy": 0.9364406779661016,
+      "positive_reference_count": 288,
+      "precision": 0.9082278481012658,
+      "recall": 0.9965277777777778,
+      "f1": 0.9503311258278145
+    },
+    "critical_privacy": {
+      "positive_reference_count": 9,
+      "precision": 1.0,
+      "recall": 0.6666666666666666,
+      "f1": 0.8
+    },
+    "critical_latency": {
+      "positive_reference_count": 7,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+    },
+    "calibration": {
+      "sample_count": 472,
+      "brier": 0.10779661016949155,
+      "ece_10_bin": 0.18474576271186438
+    },
+    "evidence_grounding_rate": 1.0,
+    "inference_latency_ms": {
+      "mean": 0.22230677966101695,
+      "median": 0.2243,
+      "p95": 0.31557999999999986,
+      "total": 13.1161
+    },
+    "cost": {
+      "input_tokens": null,
+      "output_tokens": null,
+      "monetary_cost_usd": 0.0,
+      "note": "local non-LLM baseline; tokenizer cost is not applicable"
+    }
+  },
+  "fit_seconds": 3.7999125197529793e-06,
+  "device": "cpu",
+  "seed": 20261202,
+  "model_role": "fixed_reference",
+  "fine_tuned_e5_epochs": null
+}

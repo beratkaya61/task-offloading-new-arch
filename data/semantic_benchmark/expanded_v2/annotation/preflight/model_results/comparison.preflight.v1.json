@@ -1,0 +1,1022 @@
+{
+  "status": "complete_supervised_development_comparison",
+  "missing_supervised_methods": [],
+  "data_contract": {
+    "training_rows": 4311,
+    "validation_rows": 59,
+    "validation_devices": 32,
+    "training_fingerprint": "50bea387b2ae10f6b3d398978f79dc63085d525ab8bee7e42fd43155e1075db9",
+    "validation_fingerprint": "d11afa760041b2c7dc2ad832857490450e96c3f2d953a7f7f45ed463f1d0521a",
+    "training_label_status": "machine_construction_with_sampled_human_audit",
+    "human_audited_training_rows": 32,
+    "validation_label_status": "double_human_with_referee_resolution",
+    "evaluation_labels_used_for_training": false,
+    "test_data_used": false
+  },
+  "methods": {
+    "constant": {
+      "model": "constant",
+      "status": "human_development_evaluation",
+      "data_contract": {
+        "training_rows": 4311,
+        "validation_rows": 59,
+        "validation_devices": 32,
+        "training_fingerprint": "50bea387b2ae10f6b3d398978f79dc63085d525ab8bee7e42fd43155e1075db9",
+        "validation_fingerprint": "d11afa760041b2c7dc2ad832857490450e96c3f2d953a7f7f45ed463f1d0521a",
+        "training_label_status": "machine_construction_with_sampled_human_audit",
+        "human_audited_training_rows": 32,
+        "validation_label_status": "double_human_with_referee_resolution",
+        "evaluation_labels_used_for_training": false,
+        "test_data_used": false
+      },
+      "metrics": {
+        "model_name": "constant",
+        "reference_claim": "double_human_with_referee_resolution",
+        "task_count": 59,
+        "schema_validity": 1.0,
+        "exact_record_accuracy": 0.0,
+        "exact_field_accuracy": 0.6038135593220338,
+        "micro_f1": 0.6038135593220338,
+        "macro_f1_across_fields": 0.2012677326599921,
+        "fields": {
+          "domain": {
+            "exact_semantic_accuracy": 0.13559322033898305,
+            "macro_f1": 0.029850746268656716,
+            "reference_class_count": 8
+          },
+          "latency": {
+            "exact_semantic_accuracy": 0.6271186440677966,
+            "macro_f1": 0.12847222222222224,
+            "reference_class_count": 6
+          },
+          "privacy": {
+            "exact_semantic_accuracy": 0.7457627118644068,
+            "macro_f1": 0.284789644012945,
+            "reference_class_count": 3
+          },
+          "execution_policy": {
+            "exact_semantic_accuracy": 0.6101694915254238,
+            "macro_f1": 0.15157894736842106,
+            "reference_class_count": 5
+          },
+          "reliability": {
+            "exact_semantic_accuracy": 0.711864406779661,
+            "macro_f1": 0.2079207920792079,
+            "reference_class_count": 4
+          },
+          "accuracy": {
+            "exact_semantic_accuracy": 0.6610169491525424,
+            "macro_f1": 0.1989795918367347,
+            "reference_class_count": 4
+          },
+          "energy_priority": {
+            "exact_semantic_accuracy": 0.6271186440677966,
+            "macro_f1": 0.19270833333333334,
+            "reference_class_count": 4
+          },
+          "divisibility": {
+            "exact_semantic_accuracy": 0.711864406779661,
+            "macro_f1": 0.4158415841584158,
+            "reference_class_count": 2
+          }
+        },
+        "abstention": {
+          "accuracy": 0.7351694915254238,
+          "positive_reference_count": 288,
+          "precision": 0.6973365617433414,
+          "recall": 1.0,
+          "f1": 0.8216833095577746
+        },
+        "critical_privacy": {
+          "positive_reference_count": 9,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0
+        },
+        "critical_latency": {
+          "positive_reference_count": 7,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0
+        },
+        "calibration": {
+          "sample_count": 472,
+          "brier": 0.20936467978276072,
+          "ece_10_bin": 0.0377453813461031
+        },
+        "evidence_grounding_rate": 1.0,
+        "inference_latency_ms": {
+          "mean": 0.02846949152542373,
+          "median": 0.0244,
+          "p95": 0.04618999999999998,
+          "total": 1.6797
+        },
+        "cost": {
+          "input_tokens": null,
+          "output_tokens": null,
+          "monetary_cost_usd": 0.0,
+          "note": "local non-LLM baseline; tokenizer cost is not applicable"
+        }
+      },
+      "fit_seconds": 0.07296269992366433,
+      "device": "cpu",
+      "seed": 20261202,
+      "model_role": "fixed_reference",
+      "fine_tuned_e5_epochs": null
+    },
+    "rule": {
+      "model": "rule",
+      "status": "human_development_evaluation",
+      "data_contract": {
+        "training_rows": 4311,
+        "validation_rows": 59,
+        "validation_devices": 32,
+        "training_fingerprint": "50bea387b2ae10f6b3d398978f79dc63085d525ab8bee7e42fd43155e1075db9",
+        "validation_fingerprint": "d11afa760041b2c7dc2ad832857490450e96c3f2d953a7f7f45ed463f1d0521a",
+        "training_label_status": "machine_construction_with_sampled_human_audit",
+        "human_audited_training_rows": 32,
+        "validation_label_status": "double_human_with_referee_resolution",
+        "evaluation_labels_used_for_training": false,
+        "test_data_used": false
+      },
+      "metrics": {
+        "model_name": "rule",
+        "reference_claim": "double_human_with_referee_resolution",
+        "task_count": 59,
+        "schema_validity": 1.0,
+        "exact_record_accuracy": 0.576271186440678,
+        "exact_field_accuracy": 0.9194915254237288,
+        "micro_f1": 0.9194915254237288,
+        "macro_f1_across_fields": 0.8452406826902803,
+        "fields": {
+          "domain": {
+            "exact_semantic_accuracy": 0.9491525423728814,
+            "macro_f1": 0.9483094519859225,
+            "reference_class_count": 8
+          },
+          "latency": {
+            "exact_semantic_accuracy": 0.9661016949152542,
+            "macro_f1": 0.931111111111111,
+            "reference_class_count": 6
+          },
+          "privacy": {
+            "exact_semantic_accuracy": 0.8983050847457628,
+            "macro_f1": 0.8009456264775414,
+            "reference_class_count": 3
+          },
+          "execution_policy": {
+            "exact_semantic_accuracy": 0.8135593220338984,
+            "macro_f1": 0.7334939759036144,
+            "reference_class_count": 5
+          },
+          "reliability": {
+            "exact_semantic_accuracy": 0.9661016949152542,
+            "macro_f1": 0.9017857142857143,
+            "reference_class_count": 4
+          },
+          "accuracy": {
+            "exact_semantic_accuracy": 0.9830508474576272,
+            "macro_f1": 0.9285714285714286,
+            "reference_class_count": 4
+          },
+          "energy_priority": {
+            "exact_semantic_accuracy": 0.847457627118644,
+            "macro_f1": 0.6071020925808497,
+            "reference_class_count": 4
+          },
+          "divisibility": {
+            "exact_semantic_accuracy": 0.9322033898305084,
+            "macro_f1": 0.9106060606060606,
+            "reference_class_count": 2
+          }
+        },
+        "abstention": {
+          "accuracy": 0.9364406779661016,
+          "positive_reference_count": 288,
+          "precision": 0.9082278481012658,
+          "recall": 0.9965277777777778,
+          "f1": 0.9503311258278145
+        },
+        "critical_privacy": {
+          "positive_reference_count": 9,
+          "precision": 1.0,
+          "recall": 0.6666666666666666,
+          "f1": 0.8
+        },
+        "critical_latency": {
+          "positive_reference_count": 7,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        },
+        "calibration": {
+          "sample_count": 472,
+          "brier": 0.10779661016949155,
+          "ece_10_bin": 0.18474576271186438
+        },
+        "evidence_grounding_rate": 1.0,
+        "inference_latency_ms": {
+          "mean": 0.22230677966101695,
+          "median": 0.2243,
+          "p95": 0.31557999999999986,
+          "total": 13.1161
+        },
+        "cost": {
+          "input_tokens": null,
+          "output_tokens": null,
+          "monetary_cost_usd": 0.0,
+          "note": "local non-LLM baseline; tokenizer cost is not applicable"
+        }
+      },
+      "fit_seconds": 3.7999125197529793e-06,
+      "device": "cpu",
+      "seed": 20261202,
+      "model_role": "fixed_reference",
+      "fine_tuned_e5_epochs": null
+    },
+    "tfidf": {
+      "model": "tfidf",
+      "status": "human_development_evaluation",
+      "data_contract": {
+        "training_rows": 4311,
+        "validation_rows": 59,
+        "validation_devices": 32,
+        "training_fingerprint": "50bea387b2ae10f6b3d398978f79dc63085d525ab8bee7e42fd43155e1075db9",
+        "validation_fingerprint": "d11afa760041b2c7dc2ad832857490450e96c3f2d953a7f7f45ed463f1d0521a",
+        "training_label_status": "machine_construction_with_sampled_human_audit",
+        "human_audited_training_rows": 32,
+        "validation_label_status": "double_human_with_referee_resolution",
+        "evaluation_labels_used_for_training": false,
+        "test_data_used": false
+      },
+      "metrics": {
+        "model_name": "tfidf",
+        "reference_claim": "double_human_with_referee_resolution",
+        "task_count": 59,
+        "schema_validity": 1.0,
+        "exact_record_accuracy": 0.9152542372881356,
+        "exact_field_accuracy": 0.989406779661017,
+        "micro_f1": 0.989406779661017,
+        "macro_f1_across_fields": 0.9460358097355002,
+        "fields": {
+          "domain": {
+            "exact_semantic_accuracy": 0.9830508474576272,
+            "macro_f1": 0.9830316742081449,
+            "reference_class_count": 8
+          },
+          "latency": {
+            "exact_semantic_accuracy": 0.9491525423728814,
+            "macro_f1": 0.8484126984126985,
+            "reference_class_count": 6
+          },
+          "privacy": {
+            "exact_semantic_accuracy": 1.0,
+            "macro_f1": 1.0,
+            "reference_class_count": 3
+          },
+          "execution_policy": {
+            "exact_semantic_accuracy": 1.0,
+            "macro_f1": 1.0,
+            "reference_class_count": 5
+          },
+          "reliability": {
+            "exact_semantic_accuracy": 1.0,
+            "macro_f1": 1.0,
+            "reference_class_count": 4
+          },
+          "accuracy": {
+            "exact_semantic_accuracy": 1.0,
+            "macro_f1": 1.0,
+            "reference_class_count": 4
+          },
+          "energy_priority": {
+            "exact_semantic_accuracy": 0.9830508474576272,
+            "macro_f1": 0.7368421052631579,
+            "reference_class_count": 4
+          },
+          "divisibility": {
+            "exact_semantic_accuracy": 1.0,
+            "macro_f1": 1.0,
+            "reference_class_count": 2
+          }
+        },
+        "abstention": {
+          "accuracy": 0.9957627118644068,
+          "positive_reference_count": 288,
+          "precision": 0.9965277777777778,
+          "recall": 0.9965277777777778,
+          "f1": 0.9965277777777778
+        },
+        "critical_privacy": {
+          "positive_reference_count": 9,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        },
+        "critical_latency": {
+          "positive_reference_count": 7,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        },
+        "calibration": {
+          "sample_count": 472,
+          "brier": 0.042771110979484495,
+          "ece_10_bin": 0.13925683742554149
+        },
+        "evidence_grounding_rate": 1.0,
+        "inference_latency_ms": {
+          "mean": 2.7014677966101694,
+          "median": 2.7021,
+          "p95": 3.0550699999999993,
+          "total": 159.3866
+        },
+        "cost": {
+          "input_tokens": null,
+          "output_tokens": null,
+          "monetary_cost_usd": 0.0,
+          "note": "local non-LLM baseline; tokenizer cost is not applicable"
+        }
+      },
+      "fit_seconds": 9.689081800053827,
+      "device": "cpu",
+      "seed": 20261202,
+      "model_role": "supervised",
+      "fine_tuned_e5_epochs": null
+    },
+    "e5_frozen": {
+      "model": "e5_frozen",
+      "status": "human_development_evaluation",
+      "data_contract": {
+        "training_rows": 4311,
+        "validation_rows": 59,
+        "validation_devices": 32,
+        "training_fingerprint": "50bea387b2ae10f6b3d398978f79dc63085d525ab8bee7e42fd43155e1075db9",
+        "validation_fingerprint": "d11afa760041b2c7dc2ad832857490450e96c3f2d953a7f7f45ed463f1d0521a",
+        "training_label_status": "machine_construction_with_sampled_human_audit",
+        "human_audited_training_rows": 32,
+        "validation_label_status": "double_human_with_referee_resolution",
+        "evaluation_labels_used_for_training": false,
+        "test_data_used": false
+      },
+      "metrics": {
+        "model_name": "e5_frozen",
+        "reference_claim": "double_human_with_referee_resolution",
+        "task_count": 59,
+        "schema_validity": 1.0,
+        "exact_record_accuracy": 0.6949152542372882,
+        "exact_field_accuracy": 0.9576271186440678,
+        "micro_f1": 0.9576271186440678,
+        "macro_f1_across_fields": 0.8762054971548624,
+        "fields": {
+          "domain": {
+            "exact_semantic_accuracy": 0.9830508474576272,
+            "macro_f1": 0.9830316742081449,
+            "reference_class_count": 8
+          },
+          "latency": {
+            "exact_semantic_accuracy": 0.9152542372881356,
+            "macro_f1": 0.805877085877086,
+            "reference_class_count": 6
+          },
+          "privacy": {
+            "exact_semantic_accuracy": 0.9152542372881356,
+            "macro_f1": 0.8659969735020444,
+            "reference_class_count": 3
+          },
+          "execution_policy": {
+            "exact_semantic_accuracy": 0.9830508474576272,
+            "macro_f1": 0.9759197324414716,
+            "reference_class_count": 5
+          },
+          "reliability": {
+            "exact_semantic_accuracy": 0.8983050847457628,
+            "macro_f1": 0.7134049773755656,
+            "reference_class_count": 4
+          },
+          "accuracy": {
+            "exact_semantic_accuracy": 0.9830508474576272,
+            "macro_f1": 0.9285714285714286,
+            "reference_class_count": 4
+          },
+          "energy_priority": {
+            "exact_semantic_accuracy": 0.9830508474576272,
+            "macro_f1": 0.7368421052631579,
+            "reference_class_count": 4
+          },
+          "divisibility": {
+            "exact_semantic_accuracy": 1.0,
+            "macro_f1": 1.0,
+            "reference_class_count": 2
+          }
+        },
+        "abstention": {
+          "accuracy": 0.9788135593220338,
+          "positive_reference_count": 288,
+          "precision": 0.9826388888888888,
+          "recall": 0.9826388888888888,
+          "f1": 0.9826388888888888
+        },
+        "critical_privacy": {
+          "positive_reference_count": 9,
+          "precision": 1.0,
+          "recall": 0.8888888888888888,
+          "f1": 0.9411764705882353
+        },
+        "critical_latency": {
+          "positive_reference_count": 7,
+          "precision": 0.75,
+          "recall": 0.8571428571428571,
+          "f1": 0.8
+        },
+        "calibration": {
+          "sample_count": 472,
+          "brier": 0.12057971726414736,
+          "ece_10_bin": 0.2699550351527017
+        },
+        "evidence_grounding_rate": 1.0,
+        "inference_latency_ms": {
+          "mean": 31.223903389830507,
+          "median": 30.7727,
+          "p95": 35.910630000000005,
+          "total": 1842.2103
+        },
+        "cost": {
+          "input_tokens": null,
+          "output_tokens": null,
+          "monetary_cost_usd": 0.0,
+          "note": "local non-LLM baseline; tokenizer cost is not applicable"
+        }
+      },
+      "fit_seconds": 42.53254819998983,
+      "device": "cpu",
+      "seed": 20261202,
+      "model_role": "supervised",
+      "fine_tuned_e5_epochs": null
+    },
+    "e5_finetuned": {
+      "model": "e5_finetuned",
+      "status": "human_development_evaluation",
+      "data_contract": {
+        "training_rows": 4311,
+        "validation_rows": 59,
+        "validation_devices": 32,
+        "training_fingerprint": "50bea387b2ae10f6b3d398978f79dc63085d525ab8bee7e42fd43155e1075db9",
+        "validation_fingerprint": "d11afa760041b2c7dc2ad832857490450e96c3f2d953a7f7f45ed463f1d0521a",
+        "training_label_status": "machine_construction_with_sampled_human_audit",
+        "human_audited_training_rows": 32,
+        "validation_label_status": "double_human_with_referee_resolution",
+        "evaluation_labels_used_for_training": false,
+        "test_data_used": false
+      },
+      "metrics": {
+        "model_name": "e5_finetuned",
+        "reference_claim": "double_human_with_referee_resolution",
+        "task_count": 59,
+        "schema_validity": 1.0,
+        "exact_record_accuracy": 0.9491525423728814,
+        "exact_field_accuracy": 0.9936440677966102,
+        "micro_f1": 0.9936440677966102,
+        "macro_f1_across_fields": 0.9606191430688334,
+        "fields": {
+          "domain": {
+            "exact_semantic_accuracy": 0.9830508474576272,
+            "macro_f1": 0.9830316742081449,
+            "reference_class_count": 8
+          },
+          "latency": {
+            "exact_semantic_accuracy": 0.9830508474576272,
+            "macro_f1": 0.9650793650793651,
+            "reference_class_count": 6
+          },
+          "privacy": {
+            "exact_semantic_accuracy": 1.0,
+            "macro_f1": 1.0,
+            "reference_class_count": 3
+          },
+          "execution_policy": {
+            "exact_semantic_accuracy": 1.0,
+            "macro_f1": 1.0,
+            "reference_class_count": 5
+          },
+          "reliability": {
+            "exact_semantic_accuracy": 1.0,
+            "macro_f1": 1.0,
+            "reference_class_count": 4
+          },
+          "accuracy": {
+            "exact_semantic_accuracy": 1.0,
+            "macro_f1": 1.0,
+            "reference_class_count": 4
+          },
+          "energy_priority": {
+            "exact_semantic_accuracy": 0.9830508474576272,
+            "macro_f1": 0.7368421052631579,
+            "reference_class_count": 4
+          },
+          "divisibility": {
+            "exact_semantic_accuracy": 1.0,
+            "macro_f1": 1.0,
+            "reference_class_count": 2
+          }
+        },
+        "abstention": {
+          "accuracy": 0.9957627118644068,
+          "positive_reference_count": 288,
+          "precision": 0.9965277777777778,
+          "recall": 0.9965277777777778,
+          "f1": 0.9965277777777778
+        },
+        "critical_privacy": {
+          "positive_reference_count": 9,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        },
+        "critical_latency": {
+          "positive_reference_count": 7,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        },
+        "calibration": {
+          "sample_count": 472,
+          "brier": 0.17271184845187332,
+          "ece_10_bin": 0.3710859785077431
+        },
+        "evidence_grounding_rate": 1.0,
+        "inference_latency_ms": {
+          "mean": 29.61493898305085,
+          "median": 28.4249,
+          "p95": 33.839,
+          "total": 1747.2814
+        },
+        "cost": {
+          "input_tokens": null,
+          "output_tokens": null,
+          "monetary_cost_usd": 0.0,
+          "note": "local non-LLM baseline; tokenizer cost is not applicable"
+        }
+      },
+      "fit_seconds": 1567.5115514999488,
+      "device": "cpu",
+      "seed": 20261202,
+      "model_role": "supervised",
+      "fine_tuned_e5_epochs": 4
+    },
+    "qwen3_8b_qlora": {
+      "model": "qwen3_8b_qlora",
+      "status": "human_development_evaluation",
+      "data_contract": {
+        "training_rows": 4311,
+        "validation_rows": 59,
+        "validation_devices": 32,
+        "training_fingerprint": "50bea387b2ae10f6b3d398978f79dc63085d525ab8bee7e42fd43155e1075db9",
+        "validation_fingerprint": "d11afa760041b2c7dc2ad832857490450e96c3f2d953a7f7f45ed463f1d0521a",
+        "training_label_status": "machine_construction_with_sampled_human_audit",
+        "human_audited_training_rows": 32,
+        "validation_label_status": "double_human_with_referee_resolution",
+        "evaluation_labels_used_for_training": false,
+        "test_data_used": false
+      },
+      "training": {
+        "model_id": "Qwen/Qwen3-8B",
+        "adapter": "LoRA",
+        "load_decision": {
+          "requested": "auto",
+          "selected": "4bit",
+          "reason": "FP16 Qwen3-8B base weights plus training activations exceed the detected 8.0 GiB device; using QLoRA"
+        },
+        "dataset": "semantic_expanded_v2_candidate",
+        "label_status": "construction_labels_pending_human_adjudication",
+        "training_rows": 4311,
+        "epochs_requested": 2,
+        "epochs_completed": 2,
+        "training_complete": true,
+        "training_contract": {
+          "training_rows": 4311,
+          "validation_rows": 59,
+          "validation_devices": 32,
+          "training_fingerprint": "50bea387b2ae10f6b3d398978f79dc63085d525ab8bee7e42fd43155e1075db9",
+          "validation_fingerprint": "d11afa760041b2c7dc2ad832857490450e96c3f2d953a7f7f45ed463f1d0521a",
+          "training_label_status": "machine_construction_with_sampled_human_audit",
+          "human_audited_training_rows": 32,
+          "validation_label_status": "double_human_with_referee_resolution",
+          "evaluation_labels_used_for_training": false,
+          "test_data_used": false
+        },
+        "model_revision": null,
+        "optimizer_updates": 1078,
+        "micro_steps": 8622,
+        "max_length": 320,
+        "gradient_accumulation": 8,
+        "learning_rate": 0.0002,
+        "seed": 20261202,
+        "optimizer": "paged_adamw_8bit",
+        "kbit_preparation": "light",
+        "elapsed_seconds": 6959.104802999995,
+        "peak_vram_gib": 6.391925811767578,
+        "final_recent_loss": 0.0005354038771656633,
+        "evaluation_labels_used_for_training": false
+      },
+      "adapter_artifact": {
+        "path": "models/adapters/Qwen3-8B_semantic_expanded_v2_4bit_preflight_full_20261202",
+        "weights_committed": false,
+        "files": {
+          "adapter_config.json": {
+            "sha256": "0d7550fad096b69a8084d1413d92dea7e3ee7c8bd5a28664aac86a6060f2c618",
+            "bytes": 1191
+          },
+          "adapter_model.safetensors": {
+            "sha256": "c4118470ed0ee883c3499d9b6cf955b0afea07760d3959dcd9351e6c1be2eeda",
+            "bytes": 30709192
+          },
+          "label_codec.json": {
+            "sha256": "baec39237a99027b767a1901f029d6c76e68617acc1dbe76d7eee47ef3b3fbef",
+            "bytes": 4145
+          },
+          "tokenizer_config.json": {
+            "sha256": "bd667337917f3d3de225e9407258aa66fea87985bbed9cfb84d00adea253034a",
+            "bytes": 723
+          },
+          "tokenizer.json": {
+            "sha256": "be75606093db2094d7cd20f3c2f385c212750648bd6ea4fb2bf507a6a4c55506",
+            "bytes": 11422650
+          },
+          "chat_template.jinja": {
+            "sha256": "51fa65c79bb57f058dc7ef8734884bd325fe9d45bb03a61bfef59785d3bc2da9",
+            "bytes": 4256
+          }
+        }
+      },
+      "metrics": {
+        "model_name": "qwen3_8b_qlora",
+        "reference_claim": "double_human_with_referee_resolution",
+        "task_count": 59,
+        "schema_validity": 1.0,
+        "exact_record_accuracy": 0.864406779661017,
+        "exact_field_accuracy": 0.9830508474576272,
+        "micro_f1": 0.9830508474576272,
+        "macro_f1_across_fields": 0.9482183494180398,
+        "fields": {
+          "domain": {
+            "exact_semantic_accuracy": 0.8983050847457628,
+            "macro_f1": 0.8838253250017956,
+            "reference_class_count": 8
+          },
+          "latency": {
+            "exact_semantic_accuracy": 0.9830508474576272,
+            "macro_f1": 0.9650793650793651,
+            "reference_class_count": 6
+          },
+          "privacy": {
+            "exact_semantic_accuracy": 1.0,
+            "macro_f1": 1.0,
+            "reference_class_count": 3
+          },
+          "execution_policy": {
+            "exact_semantic_accuracy": 1.0,
+            "macro_f1": 1.0,
+            "reference_class_count": 5
+          },
+          "reliability": {
+            "exact_semantic_accuracy": 1.0,
+            "macro_f1": 1.0,
+            "reference_class_count": 4
+          },
+          "accuracy": {
+            "exact_semantic_accuracy": 1.0,
+            "macro_f1": 1.0,
+            "reference_class_count": 4
+          },
+          "energy_priority": {
+            "exact_semantic_accuracy": 0.9830508474576272,
+            "macro_f1": 0.7368421052631579,
+            "reference_class_count": 4
+          },
+          "divisibility": {
+            "exact_semantic_accuracy": 1.0,
+            "macro_f1": 1.0,
+            "reference_class_count": 2
+          }
+        },
+        "abstention": {
+          "accuracy": 0.9957627118644068,
+          "positive_reference_count": 288,
+          "precision": 0.9965277777777778,
+          "recall": 0.9965277777777778,
+          "f1": 0.9965277777777778
+        },
+        "critical_privacy": {
+          "positive_reference_count": 9,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        },
+        "critical_latency": {
+          "positive_reference_count": 7,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        },
+        "calibration": {
+          "sample_count": 472,
+          "brier": 0.0967796610169492,
+          "ece_10_bin": 0.2830508474576272
+        },
+        "evidence_grounding_rate": 1.0,
+        "inference_latency_ms": {
+          "mean": 7500.786005084746,
+          "median": 7440.6172,
+          "p95": 8195.29206,
+          "total": 442546.3743
+        },
+        "cost": {
+          "input_tokens": null,
+          "output_tokens": null,
+          "monetary_cost_usd": 0.0,
+          "note": "local QLoRA inference; token counts and hardware energy not measured"
+        }
+      },
+      "unparsable_outputs": 0,
+      "out_of_vocabulary_fields": 0,
+      "confidence_status": "constant_uncalibrated_0.7",
+      "device": "Quadro RTX 4000",
+      "elapsed_seconds": 485.2204214000376
+    }
+  },
+  "bootstrap_intervals": {
+    "constant": {
+      "exact_record_accuracy": {
+        "value": 0.0,
+        "ci95": [
+          0.0,
+          0.0
+        ],
+        "diff_vs_baseline": {
+          "value": -0.9152542372881356,
+          "ci95": [
+            -0.9838709677419355,
+            -0.8135593220338984
+          ],
+          "p_value_two_sided": 0.0
+        }
+      },
+      "exact_field_accuracy": {
+        "value": 0.6038135593220338,
+        "ci95": [
+          0.5545288009404389,
+          0.6540215773809523
+        ],
+        "diff_vs_baseline": {
+          "value": -0.38559322033898313,
+          "ci95": [
+            -0.43541834677419355,
+            -0.33540178571428575
+          ],
+          "p_value_two_sided": 0.0
+        }
+      },
+      "macro_f1_across_fields": {
+        "value": 0.2012677326599921,
+        "ci95": [
+          0.19383937403026524,
+          0.23680298694351104
+        ],
+        "diff_vs_baseline": {
+          "value": -0.7447680770755081,
+          "ci95": [
+            -0.7842316797196811,
+            -0.6963670839942439
+          ],
+          "p_value_two_sided": 0.0
+        }
+      }
+    },
+    "rule": {
+      "exact_record_accuracy": {
+        "value": 0.576271186440678,
+        "ci95": [
+          0.5,
+          0.6551724137931034
+        ],
+        "diff_vs_baseline": {
+          "value": -0.3389830508474576,
+          "ci95": [
+            -0.44067796610169485,
+            -0.2295081967213115
+          ],
+          "p_value_two_sided": 0.0
+        }
+      },
+      "exact_field_accuracy": {
+        "value": 0.9194915254237288,
+        "ci95": [
+          0.8971774193548387,
+          0.9385964912280702
+        ],
+        "diff_vs_baseline": {
+          "value": -0.06991525423728817,
+          "ci95": [
+            -0.09375,
+            -0.04999007936507942
+          ],
+          "p_value_two_sided": 0.0
+        }
+      },
+      "macro_f1_across_fields": {
+        "value": 0.8452406826902803,
+        "ci95": [
+          0.8005345614204655,
+          0.8964416806196609
+        ],
+        "diff_vs_baseline": {
+          "value": -0.10079512704521987,
+          "ci95": [
+            -0.1613400867326822,
+            -0.05652900587125522
+          ],
+          "p_value_two_sided": 0.0
+        }
+      }
+    },
+    "tfidf": {
+      "exact_record_accuracy": {
+        "value": 0.9152542372881356,
+        "ci95": [
+          0.8135593220338984,
+          0.9838709677419355
+        ]
+      },
+      "exact_field_accuracy": {
+        "value": 0.989406779661017,
+        "ci95": [
+          0.9766949152542372,
+          0.9979838709677419
+        ]
+      },
+      "macro_f1_across_fields": {
+        "value": 0.9460358097355002,
+        "ci95": [
+          0.9165888347763349,
+          0.9965665030632136
+        ]
+      }
+    },
+    "e5_frozen": {
+      "exact_record_accuracy": {
+        "value": 0.6949152542372882,
+        "ci95": [
+          0.5613514719000892,
+          0.8135593220338984
+        ],
+        "diff_vs_baseline": {
+          "value": -0.22033898305084743,
+          "ci95": [
+            -0.3509762308998302,
+            -0.11106060606060604
+          ],
+          "p_value_two_sided": 0.0
+        }
+      },
+      "exact_field_accuracy": {
+        "value": 0.9576271186440678,
+        "ci95": [
+          0.9364406779661016,
+          0.9762931034482759
+        ],
+        "diff_vs_baseline": {
+          "value": -0.03177966101694918,
+          "ci95": [
+            -0.048387096774193505,
+            -0.016949152542372947
+          ],
+          "p_value_two_sided": 0.0
+        }
+      },
+      "macro_f1_across_fields": {
+        "value": 0.8762054971548624,
+        "ci95": [
+          0.8152431855114199,
+          0.9379944977220622
+        ],
+        "diff_vs_baseline": {
+          "value": -0.06983031258063777,
+          "ci95": [
+            -0.13010774035108427,
+            -0.03651544680169889
+          ],
+          "p_value_two_sided": 0.0
+        }
+      }
+    },
+    "e5_finetuned": {
+      "exact_record_accuracy": {
+        "value": 0.9491525423728814,
+        "ci95": [
+          0.8928571428571429,
+          1.0
+        ],
+        "diff_vs_baseline": {
+          "value": 0.03389830508474578,
+          "ci95": [
+            0.0,
+            0.10526315789473684
+          ],
+          "p_value_two_sided": 0.756
+        }
+      },
+      "exact_field_accuracy": {
+        "value": 0.9936440677966102,
+        "ci95": [
+          0.9866071428571429,
+          1.0
+        ],
+        "diff_vs_baseline": {
+          "value": 0.004237288135593209,
+          "ci95": [
+            0.0,
+            0.013157894736842146
+          ],
+          "p_value_two_sided": 0.756
+        }
+      },
+      "macro_f1_across_fields": {
+        "value": 0.9606191430688336,
+        "ci95": [
+          0.9463979275422291,
+          1.0
+        ],
+        "diff_vs_baseline": {
+          "value": 0.014583333333333393,
+          "ci95": [
+            0.0,
+            0.04069662793347012
+          ],
+          "p_value_two_sided": 0.756
+        }
+      }
+    },
+    "qwen3_8b_qlora": {
+      "exact_record_accuracy": {
+        "value": 0.864406779661017,
+        "ci95": [
+          0.7498940677966102,
+          0.9649274047186933
+        ],
+        "diff_vs_baseline": {
+          "value": -0.05084745762711862,
+          "ci95": [
+            -0.1251008064516129,
+            0.0
+          ],
+          "p_value_two_sided": 0.256
+        }
+      },
+      "exact_field_accuracy": {
+        "value": 0.9830508474576272,
+        "ci95": [
+          0.9687367584745763,
+          0.9956159255898367
+        ],
+        "diff_vs_baseline": {
+          "value": -0.006355932203389814,
+          "ci95": [
+            -0.015637600806451612,
+            0.0
+          ],
+          "p_value_two_sided": 0.256
+        }
+      },
+      "macro_f1_across_fields": {
+        "value": 0.9482183494180398,
+        "ci95": [
+          0.9305416060504741,
+          0.9893673941355642
+        ],
+        "diff_vs_baseline": {
+          "value": 0.002182539682539675,
+          "ci95": [
+            -0.018749999999999933,
+            0.024848890692640707
+          ],
+          "p_value_two_sided": 0.918
+        }
+      }
+    }
+  },
+  "bootstrap_unit": "device_group",
+  "bootstrap_resamples": 1000,
+  "not_final_test_evidence": true,
+  "prompt_only_qwen_is_not_in_this_supervised_table": true,
+  "training_seed": 20261202,
+  "training_seed_repetitions": 1,
+  "validation_text_views": {
+    "canonical": 32,
+    "natural": 27
+  },
+  "validation_is_synthetic_text_with_human_labels": true,
+  "numeric_extraction_is_shared_deterministic_parser": true,
+  "intervals_include_training_seed_variance": false,
+  "compute_budgets_and_inference_hardware_differ_by_method": true
+}

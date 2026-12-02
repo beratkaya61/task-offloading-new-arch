@@ -11,6 +11,54 @@ Bu dosya günlük ilerleme listesidir. Bilimsel kurallar için `TODO_ANTIGRAVITY
 - Raw data, model checkpoint ve büyük deney çıktıları Git’e eklenmez.
 - Kullanıcı istemeden commit atılmaz.
 
+## 02.12.2026 — Pilot hakem kararı ve küçük model denemesi
+
+- [x] Bağımsız A/B pilot teslimlerini doğrula ve özgün dosyaları koru: kişi başı
+  40 görev; alan uyumu 303/320, tam görev uyumu 26/40. Ham uyum raporu değişmedi.
+- [x] Ayrı insan hakemin ikinci teslimini kaynak dosyalara bağla: 17 alan farkı
+  çözüldü. 40 kayıtlık semantik pilot referansı ayrı üretildi; gerekçelerin
+  verilmediği ve doğallığın hakemle çözülmediği sınırlamaları korundu.
+- [x] Pilot sonrası gizlilik/sayısal sınıf açıklamalarını kılavuza ekle.
+- [x] Mevcut ana paketten küçük deneme hazırla: kişi başı 96 görev; 64 validation
+  (32 cihazın hepsi), 32 train denetimi; 48 kalıp ve 48 doğal ifade. Test kaydı yok.
+  İki kişiye aynı görevler farklı sırada gösterilir; tamamlananlar ana pakette
+  yeniden kullanılacaktır. Bu, pilotun kappa kapısının geçtiği iddiası değildir.
+- [x] Küçük paketin A/B teslimlerini kaydet ve doğrula: kişi başı 96 görev;
+  768 alan kararının 761'i aynı, 89 görevde bütün alanlar aynı. Ham dosyalar korundu.
+- [x] İki kişinin de doğal değil dediği 5 doğal validation ifadesini model
+  değerlendirmesi için dışlama listesine al. Uygun validation metni 59 kaldı;
+  32 cihazın tamamı ve 32 train denetimi korunuyor. Ham metinler silinmedi.
+- [x] Yedi görevdeki yedi alan farkını ayrı hakemle çöz: 5 sektör, 1 güvenilirlik,
+  1 enerji önceliği. Hakem 6 alanda A'yı, 1 alanda B'yi seçti. Özgün teslim
+  `annotation/preflight/submissions/adjudicator_1.preflight.jsonl` içinde saklandı.
+- [x] Kaynak özetlerine bağlı 96 kayıtlık küçük deneme referansını oluştur;
+  değerlendirmeye uygun 59 validation ve 32 train denetimini ayrı rollerle bağla.
+  32 denetim kaydındaki semantik hedefler inşa etiketleriyle aynı; bu sonuç
+  4.311 eğitim kaydının tamamının insan doğrulaması olduğu anlamına gelmez.
+- [x] Ortak model girdisi manifestini TF-IDF/E5 ve Qwen eğitim/ölçüm kodlarına bağla.
+  Tek loader 4.311 train, 59 insan referanslı validation ve 32 cihazı checksum ve
+  split denetimiyle bağlar. Qwen SFT ve inference prompt'u aynı; son eksik
+  gradient-accumulation grubu da eğitime katılır. Smoke adaptörleri tabloya giremez.
+- [x] Eğitim metinlerinin kesilmediğini doğrula: Qwen tam prompt+cevap en fazla
+  315/320 token; E5 girişleri en fazla 111/128 token. Ortak loader/QLoRA kontrolleri
+  için toplam 37 odak test, Ruff ve 11 kaynak dosyanın strict mypy kontrolü geçti.
+- [x] Tam Qwen QLoRA eğitimini tamamla: 4.311 satır × 2 epoch, 8.622 örnek geçişi,
+  1.078 optimizer güncellemesi; seed 20261202, rank 8, lr 2e-4. Süre yaklaşık
+  116 dakika, tepe ayrılan GPU belleği 6,39 GiB. Tam adaptör ayrı dizinde saklandı;
+  bütün modellerin eğitimi ve 59 görevlik insan referanslı ölçümü tamamlandı.
+- [x] Dört yöntemi aynı 4.311 eğitim / 59 insan referanslı validation satırında
+  karşılaştır: Macro-F1 TF-IDF %94,60; frozen E5 %87,62; fine-tuned E5 %96,06;
+  Qwen QLoRA %94,82. Qwen'in TF-IDF'e belirgin üstünlüğü gösterilemedi. Tek seed,
+  32 cihaz üzerinden bootstrap; bu sonuçlar nihai test değildir. Qwen prompt-only
+  ayrı koşuldur. Kaydedilen tahminlerden puanlar doğrulandı.
+- [x] İnsan/inşa etiketlerinin 4 alan farkını ve yöntemlerin ortak hatalarını
+  sonradan incele; etiketleri değiştirme. Büyük etiketleme yerine önce hedefli
+  kılavuz/veri incelemesi önerildi. Açıklamalı rapor:
+  `phase_reports/SEMANTIC_PREFLIGHT_RESULTS_2026_12_02.md`; evde devam:
+  `docs/HOME_PC_RESUME.md`.
+- [ ] Ortak sınır durumları incelendikten sonra küçük bağımsız testin ve ancak
+  gerekirse büyük etiketlemenin kapsamını belirle. Yeni form başlatılmadı.
+
 ## Faz 0 — Denetim ve araştırma
 
 - [x] Eski `task.md` ve TODO denetlendi.

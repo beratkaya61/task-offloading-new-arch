@@ -1,0 +1,519 @@
+{
+  "status": "supplementary_exploratory_development_ablation",
+  "validation_fingerprint": "d11afa760041b2c7dc2ad832857490450e96c3f2d953a7f7f45ed463f1d0521a",
+  "validation_rows": 59,
+  "training_rows": [
+    1924,
+    4311
+  ],
+  "historical_tasks_sha256": "6ee1188b5d68f2fb4e357764ec6cefe5599137b47fce5c37fd70ce44461e4912",
+  "historical_labels_sha256": "a38e1e027a6dc3aeaee316535176bff7b49d118579bc2842bc0097f09180d434",
+  "methods": {
+    "tfidf": {
+      "D1924": {
+        "model_name": "tfidf_D1924",
+        "reference_claim": "double_human_with_referee_resolution",
+        "task_count": 59,
+        "schema_validity": 1.0,
+        "exact_record_accuracy": 0.8813559322033898,
+        "exact_field_accuracy": 0.9830508474576272,
+        "micro_f1": 0.9830508474576272,
+        "macro_f1_across_fields": 0.9483555184858324,
+        "fields": {
+          "domain": {
+            "exact_semantic_accuracy": 0.9830508474576272,
+            "macro_f1": 0.9830316742081449,
+            "reference_class_count": 8
+          },
+          "latency": {
+            "exact_semantic_accuracy": 0.9830508474576272,
+            "macro_f1": 0.9866666666666667,
+            "reference_class_count": 6
+          },
+          "privacy": {
+            "exact_semantic_accuracy": 0.9830508474576272,
+            "macro_f1": 0.9659516513449097,
+            "reference_class_count": 3
+          },
+          "execution_policy": {
+            "exact_semantic_accuracy": 0.9830508474576272,
+            "macro_f1": 0.9790784557907845,
+            "reference_class_count": 5
+          },
+          "reliability": {
+            "exact_semantic_accuracy": 0.9661016949152542,
+            "macro_f1": 0.9464829013021784,
+            "reference_class_count": 4
+          },
+          "accuracy": {
+            "exact_semantic_accuracy": 1.0,
+            "macro_f1": 1.0,
+            "reference_class_count": 4
+          },
+          "energy_priority": {
+            "exact_semantic_accuracy": 0.9830508474576272,
+            "macro_f1": 0.7466666666666667,
+            "reference_class_count": 4
+          },
+          "divisibility": {
+            "exact_semantic_accuracy": 0.9830508474576272,
+            "macro_f1": 0.9789661319073084,
+            "reference_class_count": 2
+          }
+        },
+        "abstention": {
+          "accuracy": 0.989406779661017,
+          "positive_reference_count": 288,
+          "precision": 0.9862542955326461,
+          "recall": 0.9965277777777778,
+          "f1": 0.9913644214162349
+        },
+        "critical_privacy": {
+          "positive_reference_count": 9,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        },
+        "critical_latency": {
+          "positive_reference_count": 7,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        },
+        "calibration": {
+          "sample_count": 472,
+          "brier": 0.08433007154882682,
+          "ece_10_bin": 0.22035809058062072
+        },
+        "evidence_grounding_rate": 1.0,
+        "inference_latency_ms": {
+          "mean": 2.384440677966102,
+          "median": 2.3715,
+          "p95": 2.71974,
+          "total": 140.68200000000002
+        },
+        "cost": {
+          "input_tokens": null,
+          "output_tokens": null,
+          "monetary_cost_usd": 0.0,
+          "note": "local non-LLM baseline; tokenizer cost is not applicable"
+        }
+      },
+      "D4311": {
+        "model_name": "tfidf",
+        "reference_claim": "double_human_with_referee_resolution",
+        "task_count": 59,
+        "schema_validity": 1.0,
+        "exact_record_accuracy": 0.9152542372881356,
+        "exact_field_accuracy": 0.989406779661017,
+        "micro_f1": 0.989406779661017,
+        "macro_f1_across_fields": 0.9460358097355002,
+        "fields": {
+          "domain": {
+            "exact_semantic_accuracy": 0.9830508474576272,
+            "macro_f1": 0.9830316742081449,
+            "reference_class_count": 8
+          },
+          "latency": {
+            "exact_semantic_accuracy": 0.9491525423728814,
+            "macro_f1": 0.8484126984126985,
+            "reference_class_count": 6
+          },
+          "privacy": {
+            "exact_semantic_accuracy": 1.0,
+            "macro_f1": 1.0,
+            "reference_class_count": 3
+          },
+          "execution_policy": {
+            "exact_semantic_accuracy": 1.0,
+            "macro_f1": 1.0,
+            "reference_class_count": 5
+          },
+          "reliability": {
+            "exact_semantic_accuracy": 1.0,
+            "macro_f1": 1.0,
+            "reference_class_count": 4
+          },
+          "accuracy": {
+            "exact_semantic_accuracy": 1.0,
+            "macro_f1": 1.0,
+            "reference_class_count": 4
+          },
+          "energy_priority": {
+            "exact_semantic_accuracy": 0.9830508474576272,
+            "macro_f1": 0.7368421052631579,
+            "reference_class_count": 4
+          },
+          "divisibility": {
+            "exact_semantic_accuracy": 1.0,
+            "macro_f1": 1.0,
+            "reference_class_count": 2
+          }
+        },
+        "abstention": {
+          "accuracy": 0.9957627118644068,
+          "positive_reference_count": 288,
+          "precision": 0.9965277777777778,
+          "recall": 0.9965277777777778,
+          "f1": 0.9965277777777778
+        },
+        "critical_privacy": {
+          "positive_reference_count": 9,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        },
+        "critical_latency": {
+          "positive_reference_count": 7,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        },
+        "calibration": {
+          "sample_count": 472,
+          "brier": 0.042771110979484495,
+          "ece_10_bin": 0.13925683742554149
+        },
+        "evidence_grounding_rate": 1.0,
+        "inference_latency_ms": {
+          "mean": 2.7014677966101694,
+          "median": 2.7021,
+          "p95": 3.0550699999999993,
+          "total": 159.3866
+        },
+        "cost": {
+          "input_tokens": null,
+          "output_tokens": null,
+          "monetary_cost_usd": 0.0,
+          "note": "local non-LLM baseline; tokenizer cost is not applicable"
+        }
+      },
+      "paired_device_bootstrap": {
+        "D1924": {
+          "exact_record_accuracy": {
+            "value": 0.8813559322033898,
+            "ci95": [
+              0.7931034482758621,
+              0.95
+            ]
+          },
+          "exact_field_accuracy": {
+            "value": 0.9830508474576272,
+            "ci95": [
+              0.9703281936597614,
+              0.99375
+            ]
+          },
+          "macro_f1_across_fields": {
+            "value": 0.9483555184858323,
+            "ci95": [
+              0.9249196466351426,
+              0.9916174338635382
+            ]
+          }
+        },
+        "D4311": {
+          "exact_record_accuracy": {
+            "value": 0.9152542372881356,
+            "ci95": [
+              0.8135593220338984,
+              0.9838709677419355
+            ],
+            "diff_vs_baseline": {
+              "value": 0.03389830508474578,
+              "ci95": [
+                -0.06666666666666665,
+                0.12296264855687586
+              ],
+              "p_value_two_sided": 0.522
+            }
+          },
+          "exact_field_accuracy": {
+            "value": 0.989406779661017,
+            "ci95": [
+              0.9766949152542372,
+              0.9979838709677419
+            ],
+            "diff_vs_baseline": {
+              "value": 0.006355932203389814,
+              "ci95": [
+                -0.006355932203389816,
+                0.01852430555555563
+              ],
+              "p_value_two_sided": 0.35
+            }
+          },
+          "macro_f1_across_fields": {
+            "value": 0.9460358097355002,
+            "ci95": [
+              0.9165888347763349,
+              0.9965665030632136
+            ],
+            "diff_vs_baseline": {
+              "value": -0.002319708750332161,
+              "ci95": [
+                -0.029200388147157745,
+                0.02840352336678538
+              ],
+              "p_value_two_sided": 0.996
+            }
+          }
+        }
+      }
+    },
+    "e5_frozen": {
+      "D1924": {
+        "model_name": "e5_frozen_D1924",
+        "reference_claim": "double_human_with_referee_resolution",
+        "task_count": 59,
+        "schema_validity": 1.0,
+        "exact_record_accuracy": 0.6101694915254238,
+        "exact_field_accuracy": 0.9322033898305084,
+        "micro_f1": 0.9322033898305084,
+        "macro_f1_across_fields": 0.8386770734772004,
+        "fields": {
+          "domain": {
+            "exact_semantic_accuracy": 0.9661016949152542,
+            "macro_f1": 0.9660633484162896,
+            "reference_class_count": 8
+          },
+          "latency": {
+            "exact_semantic_accuracy": 0.864406779661017,
+            "macro_f1": 0.7406593406593406,
+            "reference_class_count": 6
+          },
+          "privacy": {
+            "exact_semantic_accuracy": 0.9152542372881356,
+            "macro_f1": 0.8659969735020444,
+            "reference_class_count": 3
+          },
+          "execution_policy": {
+            "exact_semantic_accuracy": 0.8983050847457628,
+            "macro_f1": 0.8307017543859649,
+            "reference_class_count": 5
+          },
+          "reliability": {
+            "exact_semantic_accuracy": 0.8813559322033898,
+            "macro_f1": 0.6947796320068463,
+            "reference_class_count": 4
+          },
+          "accuracy": {
+            "exact_semantic_accuracy": 0.9491525423728814,
+            "macro_f1": 0.8743734335839599,
+            "reference_class_count": 4
+          },
+          "energy_priority": {
+            "exact_semantic_accuracy": 0.9830508474576272,
+            "macro_f1": 0.7368421052631579,
+            "reference_class_count": 4
+          },
+          "divisibility": {
+            "exact_semantic_accuracy": 1.0,
+            "macro_f1": 1.0,
+            "reference_class_count": 2
+          }
+        },
+        "abstention": {
+          "accuracy": 0.9639830508474576,
+          "positive_reference_count": 288,
+          "precision": 0.9721254355400697,
+          "recall": 0.96875,
+          "f1": 0.9704347826086956
+        },
+        "critical_privacy": {
+          "positive_reference_count": 9,
+          "precision": 1.0,
+          "recall": 0.8888888888888888,
+          "f1": 0.9411764705882353
+        },
+        "critical_latency": {
+          "positive_reference_count": 7,
+          "precision": 0.6,
+          "recall": 0.42857142857142855,
+          "f1": 0.5
+        },
+        "calibration": {
+          "sample_count": 472,
+          "brier": 0.17237094180345483,
+          "ece_10_bin": 0.3354698480823935
+        },
+        "evidence_grounding_rate": 1.0,
+        "inference_latency_ms": {
+          "mean": 33.21231016949152,
+          "median": 33.1475,
+          "p95": 41.13491,
+          "total": 1959.5263
+        },
+        "cost": {
+          "input_tokens": null,
+          "output_tokens": null,
+          "monetary_cost_usd": 0.0,
+          "note": "local non-LLM baseline; tokenizer cost is not applicable"
+        }
+      },
+      "D4311": {
+        "model_name": "e5_frozen",
+        "reference_claim": "double_human_with_referee_resolution",
+        "task_count": 59,
+        "schema_validity": 1.0,
+        "exact_record_accuracy": 0.6949152542372882,
+        "exact_field_accuracy": 0.9576271186440678,
+        "micro_f1": 0.9576271186440678,
+        "macro_f1_across_fields": 0.8762054971548624,
+        "fields": {
+          "domain": {
+            "exact_semantic_accuracy": 0.9830508474576272,
+            "macro_f1": 0.9830316742081449,
+            "reference_class_count": 8
+          },
+          "latency": {
+            "exact_semantic_accuracy": 0.9152542372881356,
+            "macro_f1": 0.805877085877086,
+            "reference_class_count": 6
+          },
+          "privacy": {
+            "exact_semantic_accuracy": 0.9152542372881356,
+            "macro_f1": 0.8659969735020444,
+            "reference_class_count": 3
+          },
+          "execution_policy": {
+            "exact_semantic_accuracy": 0.9830508474576272,
+            "macro_f1": 0.9759197324414716,
+            "reference_class_count": 5
+          },
+          "reliability": {
+            "exact_semantic_accuracy": 0.8983050847457628,
+            "macro_f1": 0.7134049773755656,
+            "reference_class_count": 4
+          },
+          "accuracy": {
+            "exact_semantic_accuracy": 0.9830508474576272,
+            "macro_f1": 0.9285714285714286,
+            "reference_class_count": 4
+          },
+          "energy_priority": {
+            "exact_semantic_accuracy": 0.9830508474576272,
+            "macro_f1": 0.7368421052631579,
+            "reference_class_count": 4
+          },
+          "divisibility": {
+            "exact_semantic_accuracy": 1.0,
+            "macro_f1": 1.0,
+            "reference_class_count": 2
+          }
+        },
+        "abstention": {
+          "accuracy": 0.9788135593220338,
+          "positive_reference_count": 288,
+          "precision": 0.9826388888888888,
+          "recall": 0.9826388888888888,
+          "f1": 0.9826388888888888
+        },
+        "critical_privacy": {
+          "positive_reference_count": 9,
+          "precision": 1.0,
+          "recall": 0.8888888888888888,
+          "f1": 0.9411764705882353
+        },
+        "critical_latency": {
+          "positive_reference_count": 7,
+          "precision": 0.75,
+          "recall": 0.8571428571428571,
+          "f1": 0.8
+        },
+        "calibration": {
+          "sample_count": 472,
+          "brier": 0.12057971726414736,
+          "ece_10_bin": 0.2699550351527017
+        },
+        "evidence_grounding_rate": 1.0,
+        "inference_latency_ms": {
+          "mean": 31.223903389830507,
+          "median": 30.7727,
+          "p95": 35.910630000000005,
+          "total": 1842.2103
+        },
+        "cost": {
+          "input_tokens": null,
+          "output_tokens": null,
+          "monetary_cost_usd": 0.0,
+          "note": "local non-LLM baseline; tokenizer cost is not applicable"
+        }
+      },
+      "paired_device_bootstrap": {
+        "D1924": {
+          "exact_record_accuracy": {
+            "value": 0.6101694915254238,
+            "ci95": [
+              0.44995689655172416,
+              0.7586206896551724
+            ]
+          },
+          "exact_field_accuracy": {
+            "value": 0.9322033898305084,
+            "ci95": [
+              0.9016393442622951,
+              0.9597457627118644
+            ]
+          },
+          "macro_f1_across_fields": {
+            "value": 0.8386770734772004,
+            "ci95": [
+              0.7641275514191348,
+              0.8890342595462565
+            ]
+          }
+        },
+        "D4311": {
+          "exact_record_accuracy": {
+            "value": 0.6949152542372882,
+            "ci95": [
+              0.5613514719000892,
+              0.8135593220338984
+            ],
+            "diff_vs_baseline": {
+              "value": 0.0847457627118644,
+              "ci95": [
+                -0.052655075187969864,
+                0.24137931034482757
+              ],
+              "p_value_two_sided": 0.306
+            }
+          },
+          "exact_field_accuracy": {
+            "value": 0.9576271186440678,
+            "ci95": [
+              0.9364406779661016,
+              0.9762931034482759
+            ],
+            "diff_vs_baseline": {
+              "value": 0.025423728813559365,
+              "ci95": [
+                0.002016129032258007,
+                0.05134890701970441
+              ],
+              "p_value_two_sided": 0.048
+            }
+          },
+          "macro_f1_across_fields": {
+            "value": 0.8762054971548624,
+            "ci95": [
+              0.8152431855114199,
+              0.9379944977220622
+            ],
+            "diff_vs_baseline": {
+              "value": 0.03752842367766196,
+              "ci95": [
+                0.0055354685799577545,
+                0.10103373005268576
+              ],
+              "p_value_two_sided": 0.032
+            }
+          }
+        }
+      }
+    }
+  },
+  "main_four_model_comparison_still_uses_D4311_for_every_model": true,
+  "contrast_includes_both_training_size_and_wording_context_diversity": true
+}

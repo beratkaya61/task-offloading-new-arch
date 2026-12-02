@@ -1,0 +1,31 @@
+{
+  "packages": {
+    "torch": "2.7.1+cu118",
+    "transformers": "5.24.0",
+    "peft": "0.22.0",
+    "bitsandbytes": "0.50.2",
+    "sentence-transformers": "6.3.0",
+    "scikit-learn": "1.9.1",
+    "numpy": "2.5.5"
+  },
+  "python": "3.12.0 (tags/v3.12.0:0fb18b0, Oct  2 2023, 13:03:39) [MSC v.1935 64 bit (AMD64)]",
+  "platform": "Windows",
+  "gpu": "Quadro RTX 4000 8 GB",
+  "comparison_is_equal_data_not_equal_compute_budget": true,
+  "model_cache_revisions": {
+    "Qwen/Qwen3-8B": {
+      "revision": "b968826d9c46dd6066d109eabc6255188de91218",
+      "evidence": "offline_local_cache_refs_main_inspected_after_training",
+      "cached_snapshot_revisions": [
+        "b968826d9c46dd6066d109eabc6255188de91218"
+      ],
+      "single_cached_snapshot": true,
+      "config_sha256": "f7c4eadfbbf522470667b797a3c89be2524832d2d599797248dc304fff447c30"
+    },
+    "intfloat/multilingual-e5-small": {
+      "revision": "0e60b8d9d2166d80387f86e3b48ec9ced55f4d15",
+      "evidence": "explicit_revision_in_encoder_and_finetune_source",
+      "config_sha256": "69137736cab8b8903a07fe8afaafdda25aac55415a12a55d1bffa9f581abf959"
+    }
+  }
+}
