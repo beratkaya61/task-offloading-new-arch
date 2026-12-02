@@ -5,6 +5,11 @@
 > `task.md` içindedir. Aşağıdaki 27 Kasım listesi tarihsel durumdur; etiketleme
 > başlangıç talimatı olarak uygulanmaz. Güncel veri seti 6.539 metin, ortak
 > eğitim 4.311 metin, küçük insan referanslı ölçüm 59 metin / 32 cihazdır.
+> Tam Qwen QLoRA eğitimi ve yeni ortak offloading değerlendirmesi de tamamlandı:
+> beş PPO tohumu, 30 politika, temiz/gürültülü önizleme. Güncel danışman belgesi
+> depo kökündeki `TEZ_DANISMANI_MEVCUT_DURUM_VE_LITERATUR_OZETI.docx`, yeni sistem
+> raporu `phase_reports/OFFLOADING_PREFLIGHT_RESULTS_2026_12_02.md` dosyasıdır.
+> Sonuçları okumak için GPU, model kopyası veya yeniden eğitim gerekmez.
 
 | Makine | Donanım | Ne için |
 |---|---|---|

@@ -11,6 +11,28 @@ Bu dosya günlük ilerleme listesidir. Bilimsel kurallar için `TODO_ANTIGRAVITY
 - Raw data, model checkpoint ve büyük deney çıktıları Git’e eklenmez.
 - Kullanıcı istemeden commit atılmaz.
 
+## 02.12.2026 — Yeni Qwen ile ortak offloading ve danışman raporu
+
+- [x] Eski offloading cache'lerinden ayrı, aynı 59 insan referansını ve güncel
+  TF-IDF/frozen E5/fine-tuned E5/tam Qwen QLoRA tahminlerini kullanan bağlantıyı kur.
+- [x] Eksik yerel fiziksel havuzu sabit SHA-256'lı UCI/BUPT/EUA kaynaklarından
+  aynı yükleyiciyle yeniden üret; NEP aggregate profilini koru. Ham veri Git dışında.
+- [x] Ortak karar dönüşümünü denetle: kalibre edilmemiş confidence özelliği sabit;
+  sayısal eşikler 12 ondalıkla normalleştirilir. Ham etiketler değiştirilmez.
+  Etkin alanlar ve kullanılmayan alanlar açık kaydedildi; üç öğrenen yöntemin
+  etkin karar girdilerinin aynı olduğu bulundu.
+- [x] Bilgi sızıntısı, fiziksel eşleştirme, cache bütünlüğü ve seed birleştirme
+  kontrolleri: 17 odak test geçti. Kısa teknik uçtan uca deneme tamamlandı.
+- [x] Beş PPO tohumu × üç karar koşulu × temiz/gürültülü önizleme: 30 politika
+  eğitimi tamamlandı. Aynı tohum/koşul içinde bütün çıkarıcılar aynı ağırlıkları
+  ve aynı 60 fiziksel değerlendirme bölümünü kullandı. `paired_20261202`
+  sonuçları tamlık, fiziksel eşleştirme ve kaynak özetleriyle doğrulandı.
+- [x] Eşleştirilmiş sonuçlar, Holm düzeltmesi, etkin alanlar ve canlı çıkarımın
+  gecikme alt sınırı raporlandı. Danışmanın MD/DOCX raporuna hedef–durum–eksik
+  ve dokuz çalışmanın veri/yöntem farkları eklendi. 321 test geçti; yeni kaynaklar
+  Ruff ve strict mypy'dan geçti. Word metin eşliği ve yedi gömülü şekil doğrulandı.
+  Kanıt: `phase_reports/OFFLOADING_PREFLIGHT_RESULTS_2026_12_02.md`.
+
 ## 02.12.2026 — Pilot hakem kararı ve küçük model denemesi
 
 - [x] Bağımsız A/B pilot teslimlerini doğrula ve özgün dosyaları koru: kişi başı

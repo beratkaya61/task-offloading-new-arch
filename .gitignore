@@ -40,6 +40,9 @@ logs/*
 checkpoints/*
 models/*
 
+# Full per-episode simulation outputs stay local; compact comparisons are tracked.
+data/semantic_benchmark/expanded_v2/annotation/preflight/offloading/results.*.json
+
 # Blinded annotation: the alias->task key is coordinator-only and is regenerated
 # byte-identically by scripts/prepare_expansion_v2_annotation.py (sha256 is
 # recorded in annotation_plan.v2.json), so it never enters the public repo.

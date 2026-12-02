@@ -1,8 +1,15 @@
 # Ev bilgisayarında devam — 02.12.2026
 
-Güncel iş Expanded-v2 insan etiketleme denemesi ve aynı eğitim verisiyle model
-karşılaştırmasıdır. Eski yayın çekirdeği tamamlandı; PPO deneylerini yeniden
-başlatmak şu anki işin parçası değildir. İlerleme `task.md` içindedir.
+Güncel tur tamamlandı: Expanded-v2 insan referanslı model karşılaştırması ve
+tam eğitilmiş Qwen'in diğer çıkarıcılarla aynı offloading deneyine bağlanması.
+Yeni 30 PPO eğitimi ve karşılaştırmalar bitti; sonuçları okumak için yeniden
+deney başlatmak gerekmez. İlerleme `task.md` içindedir.
+
+Danışmana verilecek güncel belge depo kökündeki
+`TEZ_DANISMANI_MEVCUT_DURUM_VE_LITERATUR_OZETI.docx` dosyasıdır. Aynı adlı `.md`
+dosyası bunun kaynağıdır. Hedef/durum/eksik özeti Bölüm 1, dokuz literatür
+çalışmasının yöntem ve veri farkları Bölüm 12 içindedir. Literatür yöntemleri
+doğrudan yeniden uygulanmış gibi sunulmaz.
 
 ## Yapılanlar
 
@@ -35,8 +42,13 @@ Kök: `data/semantic_benchmark/expanded_v2/annotation/preflight/`.
 | İnsan / inşa etiketi farkları | `model_results/reference_construction_audit.preflight.v1.json` |
 | Eski 1.924 / yeni 4.311 eğitim verisi ek denemesi | `model_results/data_ablation/results.v1.json` |
 | Sürümler ve giriş uzunlukları | `model_results/runtime_environment.v1.json`, `input_token_audit.v1.json` |
+| Yeni ortak offloading tablosu | `offloading/comparison.paired_20261202.csv` |
+| Offloading belirsizlikleri ve denetimler | `offloading/comparison.paired_20261202.json` |
+| Etiket hatalarının karar girdisine etkisi | `offloading/projection_audit.paired_20261202.json` |
+| Güncel danışman raporunun kanıt özetleri | `offloading/advisor_evidence.v1.json` |
 
 Açıklamalı rapor: `phase_reports/SEMANTIC_PREFLIGHT_RESULTS_2026_12_02.md`.
+Yeni sistem raporu: `phase_reports/OFFLOADING_PREFLIGHT_RESULTS_2026_12_02.md`.
 Sonuçları okumak için GPU, model ağırlığı veya yeniden eğitim gerekmez.
 
 ## Son ölçümün kısa karşılığı
@@ -44,14 +56,29 @@ Sonuçları okumak için GPU, model ağırlığı veya yeniden eğitim gerekmez.
 TF-IDF %94,60; frozen E5 %87,62; fine-tuned E5 %96,06; Qwen QLoRA %94,82
 Macro-F1 aldı. Bütün alanları doğru görev sayıları sırasıyla 54, 41, 56 ve
 51 / 59'dur. Qwen'in tam göreve özel eğitimi tamamlandı; belirgin üstünlük
-kanıtı çıkmadı. Şimdi büyük etiketleme yerine ortak hataları ve insan/inşa
-etiketi sınırlarını incelemek öneriliyor. Yeni büyük etiketleme başlatılmadı.
+kanıtı çıkmadı.
+
+Offloading'de TF-IDF, fine-tuned E5 ve Qwen bu 59 metinde aynı etkin karar
+girdilerini üretir; aynı PPO ile başarıları temiz/gürültülü önizlemede
+%91,10 / %90,88'dir. Referans gereksinimlerle PPO, semantiksiz PPO'dan
+9,79 / 9,59 yüzde puan daha başarılıdır. Aynı referansla PPO'nun greedy'ye
+küçük farkı Holm düzeltmesinden sonra anlamlı değildir. Beş PPO eğitim tohumu
+kullanıldı; çıkarıcılar birer kez eğitildi. Bu nihai bağımsız test değildir.
+
+Mevcut kararlar execution policy, latency, reliability ve accuracy kullanır;
+domain, görev bazlı enerji önceliği ve divisibility karara bağlı değildir.
+Ana sonuçlar kayıtlı tahminlerledir. Her istekte senkron Qwen çalıştırılırsa
+kayıtlı çıkarım süresi son tarihi olan 19 metnin 19'unda tek başına süreyi
+aşar; bu yeni bir canlı sistem deneyi değildir. Şimdi bağımsız test kapsamı,
+etkin gereksinim hataları ve canlı/cache kullanım biçimi belirlenmelidir.
+Yeni büyük etiketleme başlatılmadı.
 
 ## Evde ilk adımlar
 
 1. Commit GitHub'a gönderildikten sonra `git pull origin main` ile al. Bilgisayarda
    çalışan süreçler Git ile taşınmaz.
-2. Yukarıdaki tabloyu, raporu ve `task.md` dosyasını oku.
+2. Önce danışman raporunun Bölüm 1 ve 12'sini, sonra yeni sistem raporunu ve
+   `task.md` dosyasını oku. Önceki NEP-v2 sonuçları tarihsel, ayrı veri sürümüdür.
 3. Yeni büyük etiketleme açmadan önce kalan hataları ve bu küçük doğrulamanın
    sınırlarını değerlendir. Tamamlanan 96 görev korunur; aynı görevler için
    yeniden A/B etiketlemesi istenmez.
@@ -77,6 +104,34 @@ Anahtar SHA-256:
 `d18edf4b2d67ad9485b753562c676b16b6cc91904e13c4522ccb1a3f244d5761`.
 Anahtar ve inşa etiketleri etiketleyicilere verilmez. Sonuçları yalnız okumak
 isteyenin anahtarı üretmesi de gerekmez.
+
+## Tam offloading deneyini yeniden üretmek gerekirse
+
+Bu adımlar yalnız sonuçları okumak için gerekli değildir. GPU veya yeni Qwen
+eğitimi gerekmez: Git'teki sabit model tahminleri kullanılır. Ham fiziksel
+kaynaklar sabit SHA-256 özetleriyle indirilir; beş CPU işlemi 30 PPO politikasını
+eğitir. Yerel checkpoint'ler ve yaklaşık 20 MB ayrıntılı bölüm sonuçları Git'e
+konmaz; küçük karşılaştırma tabloları ve denetimler depoda tutulur.
+
+```powershell
+$env:PYTHONPATH='src'
+.\.venv\Scripts\python.exe scripts\prepare_expansion_v2_annotation.py
+.\.venv\Scripts\python.exe scripts\restore_preflight_physical_pools.py --download-missing
+.\.venv\Scripts\python.exe scripts\run_preflight_offloading_parallel.py --tag paired_20261202
+.\.venv\Scripts\python.exe scripts\summarize_preflight_offloading.py
+$env:MPLCONFIGDIR=(Join-Path $PWD 'artifacts/matplotlib')
+.\.venv\Scripts\python.exe scripts\build_preflight_advisor_figures.py
+.\.venv\Scripts\python.exe scripts\build_advisor_preflight_update.py
+```
+
+Deney komutu aynı sözleşmeli mevcut checkpoint'lerden devam eder. Farklı deney
+ayarlarında yeni `--tag` kullanılır; özet komutuna da aynı etiket verilir.
+Önceki karşılaştırmayı korumak için yeniden üretimi ayrı bir checkout'ta yap.
+Word dosyası mevcut `scripts/build_advisor_report.py` ile üretilir; `pandoc`
+PATH üzerinde olmalıdır. Bu makinede `pypandoc` paketinin `files/pandoc.exe`
+dosyası kullanıldı. `--verify-only` metin eşliğini ve yedi şekli denetler.
+Tamamlanan turda 321 test geçti; yeni kaynakların Ruff ve strict mypy denetimleri
+de geçti. Ayrıntılı deney/source sözleşmesi karşılaştırma JSON'undadır.
 
 ## Git dışında kalanlar ve Qwen'i yeniden çalıştırma
 

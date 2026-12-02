@@ -1,6 +1,6 @@
 # Tez Danışmanı İçin Mevcut Durum, Yöntem, Bulgular ve Makale Yol Haritası
 
-**Güncellik tarihi:** 27 Kasım 2026
+**Güncellik tarihi:** 02 Aralık 2026
 
 **Önerdiğim Türkçe tez başlığı:** Belirsizlik-Duyarlı Semantik Kısıtlarla İz Güdümlü Mobil Uç Bilişimde Görev Boşaltma
 
@@ -8,7 +8,7 @@
 
 **Belgenin amacı:** Bu belgede tez kapsamında hangi problemi çözdüğümü, veriyi nasıl oluşturup ayırdığımı, hangi yöntemleri neden kullandığımı, hangi metriklerin hangi riski ölçtüğünü, elde ettiğim olumlu ve olumsuz sonuçları ve makaleye geçmeden önce gerçekten kalan işleri danışmanıma açık biçimde sunuyorum.
 
-> **Kanıt durumu:** Semantik benchmark v3.2, NEP-v2 exact/noisy/independent offloading deneyleri, EUA entity holdout, iki-domain holdout, dört source-layer counterfactual ve Phase 10 reproducibility/quality gate tamamlandı. Ana PPO koşulları 5 independent training seed × 150.000 step; her değerlendirme 60 episode × 64 task = 3.840 paired decision içeriyor. Sonuçlar gerçek testbed değil, provenance-korumalı **trace-driven-hybrid simulation** sonucudur. Bu sınırı makale ve tez boyunca koruyacağım.
+> **Kanıt durumu:** Önceki NEP-v2 çekirdek sonuçları tarihsel olarak korunuyor. Güncel turda tam Qwen3-8B QLoRA ve diğer çıkarıcılar aynı 59 insan referanslı geliştirme görevinde offloading zincirine bağlandı; beş PPO tohumu, temiz/gürültülü bilgi ve ortak karar ağırlıkları denetlendi. Bağımsız final test, canlı LLM gecikmesinin tam sistem doğrulaması ve doğrudan literatür yeniden üretimi açık kalıyor.
 
 > **Terminology convention:** Literatürde yerleşik teknik terimleri anlam kaybını
 > önlemek için English biçimleriyle kullanıyorum. Türkçe metin bu terimlerin ne
@@ -29,51 +29,196 @@
 | `paired bootstrap`, `95% CI`, `Holm correction` | Aynı evaluation events üzerinde uncertainty ve multiple-testing kontrolü |
 | `tail latency`, `policy collapse`, `decision overhead` | Uç gecikmeler, tek action'a yığılma ve policy inference süresi |
 
-## 1. Yönetici özeti
+## 1. Güncel yönetici özeti — 02.12.2026
 
-Bu çalışmada doğal dille verilen bir IoT/MEC görevini doğrudan LLM'ye “local, edge veya cloud seç” diyerek çözdürmüyorum. Önce görev metninden sekiz alanlı ve denetlenebilir bir **semantic requirement contract** çıkarıyorum. Ardından bu sözleşmeyi BUPT, NEP, UCI ve EUA kaynaklarıyla koşullandırılan ortak fizik çekirdeğine veriyor; offloading kararını güçlü bir greedy heuristic veya PPO ile alıyorum. Semantic extractor; network state, reward, oracle veya doğru action'ı görmüyor. Bu izolasyon sayesinde dil anlama hatası ile karar politikası hatasını ayrı ölçebiliyorum.
+Çalışmanın hedefi, kullanıcının doğal dilde söylediği görev gereksinimlerini doğru çıkarıp cihaz/edge/cloud kararında kullanmanın faydasını ölçmektir. Örneğin “buluta gönderme, 50 ms içinde bitir” ifadesini önce yapılandırılmış gereksinimlere çeviriyorum; son hedefi ağ ve sunucu durumuna bakan karar yöntemi seçiyor. Dil modeli ağ durumunu veya doğru hedefi görmüyor.
 
-Pratikte izlediğim end-to-end işlem sırası şöyledir:
+Başlangıçtaki güçlü beklenti, LLM ile gereksinimleri daha iyi anlayıp PPO ile daha iyi offloading kararı verebilmekti. Bu beklentiyi iki ayrı soruya ayırmak gerekiyor: (1) LLM küçük modellerden daha iyi anlıyor mu? (2) Öğrenen karar yöntemi güçlü bir sezgisel kuraldan daha iyi karar veriyor mu? Gereksinim bilgisinin faydalı olması, bu iki üstünlüğü kendiliğinden kanıtlamaz.
 
-1. Natural-language task text'i alıyorum.
-2. `Semantic extractor` ile sekiz alanlı `semantic requirement contract` üretiyorum.
-3. Raw prediction, calibrated confidence, model revision ve parser output'unu PPO training başlamadan önce donduruyorum.
-4. BUPT, NEP, UCI ve EUA katmanlarından provenance-korumalı physical events oluşturuyorum.
-5. Aynı events üzerinde fixed, random, greedy ve PPO policy ailelerini karşılaştırıyorum.
-6. `Task success rate`, `hard constraint violation rate`, latency, queue, throughput, energy, fairness, `policy collapse` ve `decision overhead` metriklerini ölçüyorum.
-7. Exact/noisy preview, independent paraphrase, entity/domain holdout ve source-layer counterfactual deneyleriyle sonucun ne kadar genellenebildiğini test ediyorum.
+### 1.1 Hedefimiz neydi, bugün hangi kanıt var?
 
-Çalışmanın ana bulguları şunlardır:
+| Hedef / soru | Güncel durum | İddianın sınırı |
+|---|---|---|
+| Metinden gereksinim çıkarıp offloading'e bağlamak | Tam Qwen QLoRA ve diğer beş çıkarıcı aynı yeni zincirde değerlendirildi | Önceden üretilmiş tahminlerle yapılan geliştirme deneyi |
+| Qwen'i eğitimsiz bırakmadan adil karşılaştırmak | Dört öğrenen yöntem aynı 4.311 metin/etiketle eğitildi | Eğitim süresi ve parametre bütçeleri eşit değil; her çıkarıcı bir eğitim tohumu |
+| Gereksinim bilgisinin karar başarısına katkısı | Yeni deneyde referansla PPO temiz/gürültülü koşulda +9,79/+9,59 puan | Referans koşulu LLM'nin ölçülen kazancı değildir; eski NEP-v2 ayrı veri sürümüdür |
+| LLM'nin küçük çıkarıcılardan üstünlüğü | Yeni 59 görevde belirgin avantaj gösterilmedi | TF-IDF, fine-tuned E5 ve Qwen'in etkin karar girdileri aynı |
+| PPO'nun greedy'den üstünlüğü | Yeni deneyde aynı referansla +0,39/+0,48 puan; Holm sonrası anlamlı değil | Küçük ortalama farkı genel üstünlük diye yorumlanmaz |
+| İnsan doğrulamalı bağımsız son test | Henüz tamamlanmadı | 59 görev validation/geliştirme verisidir |
+| Gerçek sistemde canlı LLM maliyeti ve başarı | Henüz doğrulanmadı | Simülasyon ve kayıtlı çıkarım süreleri, fiziksel testbed yerine geçmez |
+| Literatürdeki tam sistemleri aynı benchmark'ta geçmek | Gösterilmedi | Makaleler yöntem/veri bakımından incelendi; tam uygulamaları yeniden çalıştırılmadı |
 
-1. **Prompt-only LLM'ler, 8B ölçeğinde bile supervised baselines'ı geçmedi; fakat bu eşit eğitim bütçeli bir mimari karşılaştırması değildir.** Single-human-60 özgün metinde macro-F1; rule için `%78,0`, TF-IDF(+data) için `%78,2`, frozen E5(+data) için `%76,3`, fine-tuned E5 için `%70,2`, Qwen2.5-1.5B 4-shot için `%48,3` oldu. Aynı ölçümde Qwen3-8B 0/4/8-shot `%50,2 / %55,4 / %54,8` verdi. En iyi koşul 4-shot'tır; 8-shot kalite artırmadı fakat gecikmeyi yaklaşık iki katına çıkardı (`9,5→19,4` s/görev). Qwen modellerinin ağırlıkları task-specific eğitilmedi; development etiketleri yalnız çıktı sözlüğünü tanımladı ve promptta yalnız `k` paired demonstrasyon kullanıldı.
-2. **Asıl ayrım paraphrase robustness altında oluştu.** Rule, makine yeniden yazımında `%40,3` macro-F1'e düştü; TF-IDF(+data) `%67,9` elde etti. Görülmemiş kompozisyonel ifadelerde rule `%47,5`, TF-IDF(+data) `%73,6`, frozen E5(+data) `%70,9` oldu.
-3. **Doğru semantik bilgi NEP-v2 sistem sonucunu belirgin artırdı.** Exact-preview koşulunda reference semantics, no-semantic'e göre `task success rate` değerini PPO'da `+15,03` percentage point [95% CI `+13,85; +16,27`], greedy'de `+12,94` point [95% CI `+11,77; +14,12`] artırdı.
-4. **Extractor quality downstream safety'yi doğrudan etkiledi.** PPO'da rule-paraphrase `%14,18` `hard constraint violation rate` üretirken TF-IDF(+data) `%4,08`, frozen E5(+data) `%5,03`, single-human reference `%0,00` üretti. Rule yerine TF-IDF kullanımı `hard constraint violation rate` değerini `10,10` point azalttı.
-5. **PPO, güçlü greedy baseline'ı geçmedi.** Reference koşulunda greedy `%91,7`, PPO `%91,2` success verdi. Noisy-preview ve domain holdout'ta da PPO üstünlüğü desteklenmedi. Bu negative result gizlenmiyor; makalenin dürüst deneysel sonucudur.
-6. **Semantic state policy collapse'ı azalttı.** No-semantic PPO'nun max-action share değeri `%99,7` iken reference PPO'da `%72,3` oldu. Buna rağmen greedy daha düşük latency, energy/success ve decision overhead sağladı.
-7. **Ana yön generalization kontrollerinde korundu.** EUA entity holdout'ta semantic PPO avantajı `+15,03` point, two-domain holdout'ta `+13,41` point oldu; her iki koşulda reference `hard constraint violation rate` `%0,00` kaldı.
-8. **Calibration/fallback evrensel bir güvenlik garantisi değildir.** Development-only isotonic calibration confidence ölçümünü bazı modellerde iyileştirdi; fakat fallback yalnız PPO/TF-IDF koşulunda önceden tanımlı başarı-güvenlik kapısını geçti. H3 bu nedenle desteklenmedi.
-9. **Veri miktarı ve wording çeşitliliği belirleyici oldu.** D180'den D1924'e geçiş human rewrite'ta TF-IDF macro-F1'i `+19,8`, frozen E5'i `+8,6` puan; independent-188'de sırasıyla `+36,9` ve `+22,1` puan artırdı. Bu bulgu yeni, daha büyük ve insan denetimli ortak benchmark genişletmesini gerekçelendiriyor.
-10. **Eşit ve daha çeşitli supervision ile fine-tuned E5 ilk kez en iyi yöntem oldu (geçici sonuç).** Bütün supervised yöntemler aynı 3.024 satırlık, eski test senaryolarından tamamen arındırılmış Expanded-v2 train'i ile eğitildi. Hiç görülmemiş 32 cihazdan oluşan testte macro-F1 şöyledir: fine-tuned E5 `%89,3`, TF-IDF `%87,6`, frozen E5 `%84,5`, rule `%79,7`. Fine-tuned E5, TF-IDF'i v2 testte `+1,7` puan [95% CI `+0,1; +2,8`], Independent-188'de `+3,8` puan [`+0,8; +7,6`] geçti. Küçük veride bu sıralama tersti. Aynı TF-IDF eski şablon testinde `%99,4` aldığı için yeni test, şablon tanımadan çok gerçek genellemeyi ölçmektedir. Etiketler henüz construction label olduğundan bu sonuçlar insan etiketlemesi sonrası yeniden üretilecektir.
+“Deney fazı tamamlandı” ifadesi kodun çalıştırılıp sonucunun kaydedildiğini anlatır; beklenen üstünlüğün çıktığı anlamına gelmez. Önceki çekirdek deneyler ve yeni Aralık geliştirme turu ayrı kanıtlardır.
 
-Bugün savunabildiğim ana sonuç şudur:
+### 1.2 Verimiz nedir, hangi etiket ne anlama geliyor?
 
-> Natural-language semantics, MEC task offloading'i ancak extractor paraphrase-robust olduğunda, uncertainty development-only calibration ile ele alındığında ve hard permissions deterministic verification/action masking ile sınırlandığında güvenli biçimde iyileştiriyor. Aksi durumda semantik katman no-semantic policy'den daha fazla hard violation üretebiliyor.
+| Veri katmanı | Miktar / içerik | Deneydeki rolü |
+|---|---|---|
+| Tarihsel semantik çekirdek | 180 zayıf etiketli geliştirme + 60 tek-insan referansı; artırılmış eğitim D1924 ve aktarılmış etiketli Independent-188 | Önceki raporların ayrı veri sürümü |
+| Güncel Expanded-v2 | 6.539 Türkçe metin: 4.311 train, 1.088 validation, 1.140 test | Güncel dört öğrenen çıkarıcının ortak eğitim havuzu |
+| Güncel eğitim metinleri | 1.512 kanonik, 1.512 kalıp paraphrase, 1.287 doğal yeniden yazım | Etiketleri inşa/makine etiketidir; tamamı insan etiketli değildir |
+| İlk insan pilotu | A/B kişi başı 40 görev, ayrı hakem | Kılavuz ve anlaşmazlık incelemesi; yeni 59 görevle karıştırılmaz |
+| Son küçük insan paketi | A/B aynı 96 görev; 64 değerlendirme + 32 eğitim denetimi | 761/768 alan uyumu; 7 fark ayrı hakemle çözüldü |
+| Güncel ölçüm referansı | İki kişinin de doğal bulmadığı 5 metin dışlandı; 59 görev / 32 cihaz kaldı | 32 kanonik + 27 doğal ifade; hem NLP hem yeni offloading ölçümü burada |
 
-### 1.1 İş paketlerinin güncel durumu
+Eğitimden denetlenen 32 örnekte semantik hedefler inşa etiketleriyle uyuştu. Bu, 4.311 kaydın tümünün insan tarafından doğrulandığı anlamına gelmez. İnsan kararları esas olarak ölçümü güvenilir kıldı; bu tur yeni insan eğitim etiketleri eklemenin kazancını izole etmedi. A/B ve hakem teslimleri özgün baytlarıyla ve kaynak özetleriyle saklanır.
 
-| İş paketi | Durum | Depodaki ana kanıt | Kalan |
-|---|---|---|---|
-| Faz 0–3: research contract, simulator, provenance/split | **Tamamlandı** | Faz 0–3A raporları, oracle/parity/leakage testleri | — |
-| Faz 4: semantic benchmark v3.2 | **Tamamlandı; genişletme aktif** | Human-60, 600+600 compositional, independent-188; constant/rule/TF-IDF/E5/Qwen2.5; Qwen3-8B 0/4/8-shot; Expanded-v2 ve kör annotation paketleri | Expanded-v2 iki kişilik insan annotation/adjudication, Qwen3-8B QLoRA ve ortak final yeniden eğitim |
-| Faz 5: baselines/oracle/reward | **Tamamlandı** | NEP-v2 fixed/random/greedy, oracle, reward decomposition/sensitivity | — |
-| Faz 6: PPO ve semantic ablation | **Tamamlandı** | Exact/noisy/independent; calibration, mask/penalty; H1–H6 | — |
-| Faz 7: generalization/source ablation | **Tamamlandı** | Temporal, entity, scenario-family proxy, domain holdout ve source counterfactual | Claim sınırlarını tez metninde korumak |
-| Faz 8: GNN/recurrent/partial offloading | **Koşullu; aktif backlog değil** | Bu karmaşıklıkları zorunlu kılan kanıt yok | Ancak yeni hipotez ve adil ablation bütçesi açılırsa |
-| Faz 9: physical testbed/emulation | **Opsiyonel** | Simülasyon testbed diye sunulmuyor | Yapılırsa ayrı sim-to-real çalışma |
-| Faz 10: tez/makale ve reproducibility | **Current-PC core tamamlandı** | Frozen suite/evidence, tek-komut rehber, Phase 10 raporu; 264 test + Ruff + strict mypy; publication-core commit `03dee8e` | Quadro extension opsiyonel |
+Train/validation/test cihaz ve bağlam ayrımları korunuyor. Yeni 59 validation etiketi çıkarıcı veya PPO eğitimine verilmedi. Validation doğal ifadeleri Qwen ile üretildi; ayrı testte başka model ailesinin doğal ifadeleri bulunuyor. Son bağımsız test yapılmadan Qwen üslubuna duyarlılık gibi dış geçerlilik sorunları kapanmış sayılmaz.
 
-Eski çekirdek deneyler tamamlandı; ancak danışman geri bildirimi sonrasında semantic benchmark genişletmesi yeni aktif iş paketidir. Yeni turda bütün supervised extractor'lar aynı Expanded-v2 train/validation/test üzerinde yeniden eğitilecek; Qwen3-8B 0/4/8-shot ayrı in-context track, QLoRA ise aynı supervised data track içinde raporlanacaktır. Prompt-only track tamamlandı; supervised track'in geçici construction-label sonuçları alındı; final tablo iki kişilik insan etiketlemesinden sonra üretilecektir.
+Fiziksel veri ise metin verisinden ayrıdır:
+
+| Kaynak | Gerçekte içerdiği veri | Bizde nasıl kullanılıyor? |
+|---|---|---|
+| UCI MEC 859 | Dört bilgisayarda 4.000 görüntü tanıma turnaround ölçümü | İşlem hızı heterojenliği ve iş yükü değişkenliği; turnaround saf CPU süresi değildir |
+| BUPT | 476.419 kabul edilmiş mobil oturum kaydı; zaman ve byte bilgisi | Geliş aralıkları ve giriş/çıkış büyüklükleri; 6.179 train / 1.219 test penceresi, gün <24 / ≥24 |
+| EUA | Kullanıcı ve edge koordinatları | Seçilen 4.269 konumdan üç yakın edge'e uzaklık; her bölümde tek kaynak cihaz |
+| NEP | Doğrulanmış gerçek CPU yükü ve site RTT dağılımlarının özetleri | Edge arka plan yükü ve cloud RTT dağılımı; tam ham zaman ilişkileri replay edilmiyor |
+
+Bu kaynaklar aynı gerçek olaya ait ortak kayıtlar değildir. Görev metni ile fiziksel iş yükü kontrollü biçimde eşlenir; işlem ölçeği, enerji katsayıları ve başarı/doğruluk seviyelerinde simülasyon varsayımları vardır. Doğru adlandırma **gerçek izlerden beslenen hibrit simülasyon**dur. Kaynak ayrıntıları [UCI](https://archive.ics.uci.edu/dataset/859/image+recognition+task+execution+times+in+mobile+edge+computing), [BUPT](https://github.com/BuptMecMigration/Edge-Computing-Dataset), [EUA](https://github.com/PhuLai/eua-dataset) ve [NEP](https://github.com/xumengwei/EdgeWorkloadsTraces) üzerinden doğrulanabilir.
+
+### 1.3 Göreve özel eğitilmiş Qwen ne sonuç verdi?
+
+Dört yöntem aynı 4.311 eğitim metnini ve aynı hedefleri gördü. TF-IDF ve frozen E5'in sınıflandırıcıları öğrenildi; fine-tuned E5 dört tur, Qwen iki tur eğitildi. Qwen 8 GB kartta 4-bit NF4 taban üzerinde rank-8 LoRA ile çalıştı; 8.622 örnek geçişi ve 1.078 güncelleme tamamlandı. Çıkarıcılarda tek eğitim tohumu kullanıldı.
+
+| Yöntem | Macro-F1 | Tam doğru görev | Ortalama çıkarım |
+|---|---:|---:|---:|
+| TF-IDF | %94,60 | 54/59 | 2,70 ms |
+| Frozen E5 | %87,62 | 41/59 | 31,22 ms |
+| Fine-tuned E5 | %96,06 | 56/59 | 29,61 ms |
+| Qwen3-8B QLoRA | %94,82 | 51/59 | 7500,79 ms |
+
+Macro-F1 alan ve sınıfları dengeli ortalar; “tam doğru görev” sekiz alanın ve gerekli sayısal değerlerin birlikte doğru olmasını ister. Qwen'in TF-IDF üzerindeki F1 farkı +0,22 puan; %95 fark aralığı −1,88 ile +2,48 puan arasında. Bu örneklemde belirgin üstünlük yok. Eski prompt-only Qwen sonuçları farklı veri sürümündedir; buradan “eğitim şu kadar puan kazandırdı” sonucu çıkarmıyorum. Bu etkinin büyüklüğü için eğitimsiz ve eğitimli Qwen'i aynı görevlerde ayrıca karşılaştırmak gerekir.
+
+![Güncel insan referanslı semantik geliştirme karşılaştırması](docs/advisor_assets/preflight_semantic_20261202.png)
+
+*Şekil: 59 görevlik geliştirme ölçümü; nihai test veya beş çıkarıcı eğitim tekrarı sonucu değildir. Qwen GPU, diğer süreler CPU üzerinde ölçüldü; donanım ve hesaplama bütçesi eşit bir hız yarışı değildir.*
+
+### 1.4 Sekiz etiketin hangileri gerçekten karar girdisi?
+
+Bağlantı denetiminde yalnız F1 tablosuna bakmak yerine her etiketin sayısal karar girdisine dönüşümünü de izledim:
+
+| Semantik alan | Mevcut offloading modelindeki karşılığı |
+|---|---|
+| Execution policy | Cihaz/edge/cloud izinleri ve eylem maskesi |
+| Latency | Sayısal son tarih; sayı varsa sınıf adından önce kullanılır |
+| Reliability | Asgari başarı olasılığı |
+| Accuracy | Asgari skor; belirtilmişse sayısal eşik öncelikli |
+| Privacy | Veri sınıfı tek başına hedef yasağı değildir; ana karşılaştırmada execution policy esas, privacy fallback kapalı |
+| Domain | Çıkarımda ve veri ayrımında ölçülür; mevcut PPO vektörüne girmez |
+| Energy priority | Çıkarımda ölçülür; mevcut enerji ödülünün ağırlığı tüm görevlerde ortak |
+| Divisibility | Çıkarımda ölçülür; görev parçalama mevcut eylem uzayında yok |
+
+Bu nedenle sekiz alanın hepsini öğrenmekle sekiz alanın hepsini kararda kullanmak aynı şey değildir. Enerji önceliğine göre görev bazında ödül veya parçalı offloading uygulanmış gibi sunulmuyor.
+
+İnsan referansı ile otomatik inşa etiketleri 4 alanda farklı. Qwen'in 8 yanlış alanından 5'i tüketici uygulamasını “diğer” sektörü seçmesi; kalan üç ortak sınır durumu sektör, enerji ve yazıyla belirtilmiş gecikmeyle ilgili. Bunların çoğu mevcut karar girdisine ya girmiyor ya da aynı sayısal eşiğe dönüşüyor.
+
+| Yöntem | Etkin sayısal gereksinimi farklı görev |
+|---|---:|
+| Sabit profil | 45/59 |
+| Kural | 10/59 |
+| TF-IDF | 1/59 |
+| Frozen E5 | 4/59 |
+| Fine-tuned E5 | 1/59 |
+| Qwen3-8B QLoRA | 1/59 |
+
+**Sonuç:** TF-IDF, fine-tuned E5 ve Qwen'in bu 59 görevdeki etkin karar girdileri aynıdır. Aynı karar yöntemi ve ağırlıklar kullanıldığında bu üç çıkarıcının fiziksel sonuçlarının aynı olması yapısal bir eşdeğerliktir; yalnız “istatistiksel olarak anlamlı fark yok” durumu değildir. Bu tespit bu veri ve mevcut dönüşüm için geçerlidir, farklı görevlerde genel model eşitliği anlamına gelmez.
+
+### 1.5 Yeni offloading karşılaştırması aynı zeminde mi?
+
+Önceki Qwen2.5 cache'ini yeni Qwen3-8B sonucu gibi kullanmadım. Yeni QLoRA'nın gerçekten ürettiği ve NLP ölçümünde kullanılan 59 tahmini, diğer çıkarıcıların aynı görevlerdeki dondurulmuş tahminleriyle birlikte bağladım. PPO yeni eğitim bölümlerinde yeniden eğitildi; eski checkpoint'ler bu tabloya taşınmadı.
+
+| Denetim | Uygulanan koşul |
+|---|---|
+| Ortak çıkarıcı eğitimi | Dört öğrenen yöntem aynı 4.311 metin/etiket; constant ve rule sabit referans olarak ayrı |
+| Ortak değerlendirme | Aynı 59 insan referansı; 60 bölüm × 64 görev = 3.840 karar/koşul |
+| Fiziksel eşleştirme | Görev büyüklüğü, hesap yükü, gerçek gereksinim ve dış olayların özetleri tüm kaynaklarda aynı |
+| PPO karşılaştırması | Her koşul/tohum içinde bütün çıkarıcılar aynı eğitilmiş PPO ağırlıklarıyla değerlendirildi |
+| PPO bütçesi | 5 bağımsız eğitim tohumu; 150.000 adım hedefi, rollout sınırıyla gerçekte 151.552 adım/politika; aynı hiperparametreler ve 400 eğitim bölümü |
+| Karar koşulları | Gereksinimli maskeli PPO, gereksinimli ceza PPO, semantiksiz PPO; greedy, fixed ve random kontroller |
+| Bilgi koşulları | Temiz önizleme ve σ=0,5 gürültülü önizleme; gerçek sürpriz arızalar önceden verilmez |
+| Güven puanı | Yeni kaynaklar birlikte kalibre edilmediğinden ana karşılaştırmada tümü aynı sabit 1,0 özelliğini kullanır; bu bir kesinlik iddiası değildir |
+| Sayısal temsiller | Anlamsal olarak aynı sayıların kayan nokta farkı yapmaması için karar dönüşümünde 12 ondalık normalizasyon; ham insan/model cevapları değişmedi |
+| Gerçek cevapların izolasyonu | Referans etiketler başarı/ödül hesabında; model koşulunun gözlem ve maskesinde yalnız o modelin tahmini |
+| Belirsizlik | 2.000 eşleştirilmiş bölüm bootstrap'ı; çoklu farklarda Holm düzeltmesi; ayrıca PPO eğitimleri arası sapma |
+
+PPO eğitimi ortak inşa etiketli eğitim havuzunu kullanır; 59 insan değerlendirme etiketi öğrenmeye girmez. Bu tasarım, **aynı karar vericiye farklı çıkarıcı çıktıları verildiğinde ne değiştiğini** ölçer. Her çıkarıcı için ayrı en iyi PPO ayarı aranan sistem optimizasyonu değildir.
+
+3.840 karar, 3.840 ayrı insan etiketli metin değildir: 59 metin farklı fiziksel olaylarla yeniden kullanılır. Bootstrap aralıkları bu sabit metin kümesi üzerindeki fiziksel bölüm değişkenliğini kapsar; yeni dil örneklemini veya beş çıkarıcı eğitim tohumunu kapsamaz.
+
+**Temiz önizleme**
+
+| Kaynak | Greedy başarı | Greedy kesin ihlal | PPO başarı | PPO kesin ihlal |
+|---|---:|---:|---:|---:|
+| Referans gereksinimler | %90,70 | %0,00 | %91,09 | %0,00 |
+| Sabit profil | %75,60 | %12,79 | %63,22 | %30,05 |
+| Kural | %85,36 | %6,28 | %79,13 | %13,11 |
+| TF-IDF | %90,70 | %0,00 | %91,10 | %0,00 |
+| Frozen E5 | %90,70 | %0,00 | %91,10 | %0,00 |
+| Fine-tuned E5 | %90,70 | %0,00 | %91,10 | %0,00 |
+| Qwen3-8B QLoRA | %90,70 | %0,00 | %91,10 | %0,00 |
+| Semantiksiz kontrol | %75,60 | %12,79 | %81,30 | %0,06 |
+
+**Gürültülü önizleme**
+
+| Kaynak | Greedy başarı | Greedy kesin ihlal | PPO başarı | PPO kesin ihlal |
+|---|---:|---:|---:|---:|
+| Referans gereksinimler | %90,39 | %0,00 | %90,88 | %0,00 |
+| Sabit profil | %75,00 | %12,03 | %62,84 | %30,56 |
+| Kural | %85,13 | %6,12 | %78,15 | %14,09 |
+| TF-IDF | %90,39 | %0,00 | %90,88 | %0,00 |
+| Frozen E5 | %90,39 | %0,00 | %90,88 | %0,00 |
+| Fine-tuned E5 | %90,39 | %0,00 | %90,88 | %0,00 |
+| Qwen3-8B QLoRA | %90,39 | %0,00 | %90,88 | %0,00 |
+| Semantiksiz kontrol | %75,00 | %12,03 | %81,28 | %0,11 |
+
+
+- Temiz önizleme, PPO referans − semantiksiz: **+9,79 puan; %95 aralık [+8,93; +10,67]; Holm p<0,001**.
+- Temiz önizleme, PPO − greedy, aynı referans: **+0,39 puan; %95 aralık [-0,00; +0,78]; Holm p=0,748**.
+- Temiz önizleme, Qwen − TF-IDF, aynı PPO: **+0,00 puan; %95 aralık [+0,00; +0,00]; Holm p=1,000**.
+- Temiz önizleme, Maskeli − ceza tabanlı PPO, aynı referans: **-0,09 puan; %95 aralık [-0,19; -0,01]; Holm p=0,702**.
+- Gürültülü önizleme, PPO referans − semantiksiz: **+9,59 puan; %95 aralık [+8,75; +10,47]; Holm p<0,001**.
+- Gürültülü önizleme, PPO − greedy, aynı referans: **+0,48 puan; %95 aralık [+0,03; +0,93]; Holm p=0,738**.
+- Gürültülü önizleme, Qwen − TF-IDF, aynı PPO: **+0,00 puan; %95 aralık [+0,00; +0,00]; Holm p=1,000**.
+- Gürültülü önizleme, Maskeli − ceza tabanlı PPO, aynı referans: **+0,07 puan; %95 aralık [-0,14; +0,26]; Holm p=1,000**.
+
+![Güncel eşleştirilmiş offloading geliştirme ölçümü](docs/advisor_assets/preflight_offloading_20261202.png)
+
+*Şekil: Çubuklar bölüm ortalamaları, aralıklar sabit 59 metin koşullu %95 bootstrap aralıklarıdır. PPO beş kez eğitildi; çıkarıcıların kendisi birer kez eğitildi.*
+
+### 1.6 Canlı LLM süresini hesaba kattık mı?
+
+Ana sistem tablosu önceden üretilmiş tahminlerle karar kalitesini karşılaştırır. Qwen'in yaklaşık 7,50 saniyelik çıkarımını fiziksel gecikmeye eklenmiş gibi göstermiyorum. Buna ek olarak kayıtlı çıkarım sürelerini gerçek son tarihlerle karşılaştıran şu maliyet kontrolünü raporluyorum:
+
+| Çıkarıcı | Son tarihi olan metin | Çıkarım tek başına son tarihi aşan |
+|---|---:|---:|
+| TF-IDF | 19 | 0 |
+| Frozen E5 | 19 | 2 |
+| Fine-tuned E5 | 19 | 2 |
+| Qwen3-8B QLoRA | 19 | 19 |
+
+Bu, her istekte önbelleksiz/senkron çıkarım yapıldığı varsayımı altında bir alt sınır tanısıdır. Çıkarım tek başına son tarihi aşıyorsa sonradan hızlı bir hedef seçmek o isteği kurtaramaz. Bu tablo yeni bir canlı donanım deneyi veya çıkarım kuyruğunu yeniden simüle eden başarı ölçümü değildir. İstek başına canlı çıkarım, önceden/tekrarlı niyet başına sözleşme üretimi ve cache kullanımı ayrı çalışma biçimleri olarak seçilmelidir.
+
+### 1.7 Neye neden ulaşamadık, ne henüz yalnız olası açıklama?
+
+| Açık soru | Ölçerek bildiğimiz | Henüz kanıtlanmamış açıklama / eksik deney |
+|---|---|---|
+| Qwen niçin küçük modellerden daha iyi görünmüyor? | F1 avantajı belirgin değil; üç model karar girdisinde aynı | Farklı LoRA ayarı veya daha fazla etiketin düzelteceği gösterilmedi |
+| F1 farkı niçin sistem farkına dönüşmüyor? | Sektör/enerji/bölünebilirlik pasif; bazı sınıf hataları aynı sayısal eşiğe dönüşüyor | Kullanılan alanların kapsamı değişirse sonuç ayrıca ölçülmeli |
+| PPO niçin her koşulda güçlü greedy'yi geçmiyor? | Greedy aynı zengin fiziksel önizlemeyle güçlü; yeni sonuçlar koşul bazında yukarıda | Eğitim bütçesi, ödül, uzun vadeli bağımlılık etkileri ayrı kontrollü deneyle ayrıştırılmadı |
+| İnsan etiketlemesi başarı artırdı mı? | Değerlendirme güvenilirleşti; 32 train denetimi hedefleri değiştirmedi | Düzeltilmiş insan eğitim etiketleriyle ortak test üzerinde öğrenme eğrisi yok |
+| Daha gerçekçi görev diline genelleniyor mu? | Yeni cihaz bağlamları ve iki-insan/hakem referansı var | Metinler kontrollü/makine üretimi; bağımsız test ve gerçek kullanıcı dili açık |
+| Literatürün en iyi sistemlerini geçtik mi? | Ortak kendi ortamımızda baseline'lar ölçüldü | Yayınların tam kodları ortak benchmark'a uyarlanıp aynı bütçede denenmedi |
+| Canlı deployment hazır mı? | Fizik doğrulanmış, karar/çıkarım süreleri ayrı biliniyor | Tam canlı gecikme, çıkarım kuyruğu, enerji ve gerçek sistem doğrulaması yok |
+
+Özellikle bu turdaki “aynı etkin girdi” bulgusu için veri miktarını körlemesine artırmak yerine, kullanılan gereksinim alanlarında anlamlı hata/karar farkı yaratabilen bağımsız görevler gerekip gerekmediğine bakmak gerekiyor. Yalnız yeni model veya daha karmaşık PPO eklemek, mevcut eşdeğerliği çözmez.
+
+### 1.8 Danışmana sunulacak durum ve sonraki karar
+
+Uçtan uca bağlantı ve ortak koşulların denetimi tamamlanmıştır; bunu sınırlı bir geliştirme karşılaştırması olarak sunuyorum. Deponun tamamında 321 test geçti; yeni kodun Ruff ve strict mypy kontrolleri tamamlandı. Eski NEP-v2 bulguları aşağıdaki tarihsel bölümlerde korunur. Yeni tur ayrı veri, ayrı deney tohumu ve ayrı PPO eğitimidir; eski ve yeni yüzde farkları doğrudan model gelişmesi diye yorumlanmaz.
+
+Sonraki bilimsel kararlar: (1) dört etkin karar alanı mı, sekiz alanın tamamını kullanan daha geniş model mi hedeflenecek; (2) bağımsız küçük test nasıl dondurulacak; (3) canlı çıkarım mı sözleşme cache'i mi değerlendirilecek; (4) hangi yakın literatür sistemi gerçekten ortak ortamda yeniden üretilecek. Büyük etiketleme bu kararların ve somut hata ihtiyacının ardından gerekçelendirilmelidir.
+
+Güncel kanıtlar `annotation/preflight/offloading/` ve `phase_reports/OFFLOADING_PREFLIGHT_RESULTS_2026_12_02.md` içindedir. Aşağıdaki 2–11. bölümlerdeki eski Human-60/v3.2/NEP-v2 tabloları kendi tarihsel veri sürümlerine aittir; güncel 59 görev tablosunun yerine kullanılmaz.
 
 ## 2. Araştırma problemi, araştırma sorusu ve kapsam
 
@@ -139,7 +284,7 @@ Her alan yalnız class label içermez; `stated / not_stated / unknown / conflict
 
 Tam eşleşmiş “Türkçe task intent + sekiz semantic label + MEC telemetry + offloading action/outcome” açık veri seti bulamadım. BINS ve NIT intent translation için değerlidir; ancak bizim local/edge/cloud physics ve sekiz alanı birlikte sağlamaz [23], [24]. Bu nedenle semantic corpus ve physical traces ayrı kaynaklardan, açık provenance ve claim sınırlarıyla kullanıldı.
 
-### 4.1 Semantic corpus
+### 4.1 Tarihsel semantic corpus
 
 | Bölüm | Boyut | Label kaynağı | Kullanım ve sınır |
 |---|---:|---|---|
@@ -154,7 +299,7 @@ Tam eşleşmiş “Türkçe task intent + sekiz semantic label + MEC telemetry +
 
 Cached v3.2 scorer içinde görülen `1.980` sayısı sabit yazılmış metadata hatasıdır; güncel training task/label dosyaları ve authoritative `results.v3.json` `1.924` satır içerir. Bu satırlar 1.924 bağımsız görev değildir; 180 temel development metninin paraphrase ve compositional türevleridir.
 
-### 4.1.1 Genişletilmiş ortak benchmark: Expanded-v1'den Expanded-v2'ye — 27 Kasım 2026
+### 4.1.1 Tarihsel genişletilmiş ortak benchmark: Expanded-v1'den Expanded-v2'ye — 27 Kasım 2026
 
 Danışman geri bildirimindeki veri sayısı ve çeşitliliği sınırlamasını ele almak için önce 600 senaryo aileli bir aday (Expanded-v1) üretildi. Bu adayın kendi split'i aile düzeyinde temiz görünse de çapraz denetim iki sızıntı yolu ortaya çıkardı:
 
@@ -428,7 +573,7 @@ Değerler macro-F1'dir; köşeli parantezler görev-bootstrap %95 CI'dır.
 
 Bu track eğitimsiz bir in-context baseline olarak raporlanır; supervised yöntemlerle "mimari üstünlük" karşılaştırması yalnız 7.6'daki eşit supervision koşulunda yapılır.
 
-### 7.6 Eşit supervision ile genişletilmiş karşılaştırma (geçici, Expanded-v2)
+### 7.6 Tarihsel 27 Kasım karşılaştırması (construction-label sürümü)
 
 **Koşullar:**
 - Bütün supervised yöntemler aynı 3.024 satırlık Expanded-v2 train ile eğitildi.
@@ -465,22 +610,9 @@ Bu track eğitimsiz bir in-context baseline olarak raporlanır; supervised yönt
 5. **Maliyet:** Fine-tuned E5'in eğitimi Quadro RTX 4000'de yaklaşık 15 dakika sürer; TF-IDF'inki 7 saniyedir.
 6. **Qwen3-8B QLoRA henüz bu tabloda yoktur.** 8 GB'de çalıştığı doğrulanmıştır (bkz. 7.7). Dolayısıyla "aynı veriyle eğitilen 8B LLM, fine-tuned E5'i geçer mi?" sorusu henüz açıktır.
 
-### 7.7 Qwen3-8B task-specific (QLoRA) eğitim planı
+### 7.7 Qwen3-8B task-specific eğitim: güncel durum
 
-Task-specific track'te Qwen3-8B LoRA adaptörü, diğer supervised yöntemlerle aynı Expanded-v2 train satırlarında eğitilecek ve ayarları yalnız insan etiketli validation üzerinde seçilecektir.
-
-**Neden QLoRA:** Sistem önce FP16 yüklemeyi tercih eder. Ancak 8B modelin yalnız FP16 ağırlıkları yaklaşık 14,9 GiB iken mevcut ve tek GPU 8 GB'dir; daha büyük bir GPU'ya erişim yoktur. Bu nedenle fiziksel bellek kapısı QLoRA'ya düşmüştür. Bu daha küçük bir model değildir: aynı 8B taban 4-bit bellekte tutulur, LoRA adaptörleri daha yüksek hassasiyette eğitilir.
-
-**Bellek sorunu ve düzeltmeler:** İlk tek-adımlık smoke 9,15 GiB tepe allocation ile kartı aştı. Nedeni, PEFT'in k-bit hazırlık adımının 151 bin satırlık embedding ve `lm_head` katmanlarını FP32'ye çevirmesidir; bu yaklaşık 2,5 GiB ek yük demektir. Düzeltmeler:
-- hafif hazırlık modu: taban FP16/NF4'te kalır, yalnız LoRA ağırlıkları FP32 olur;
-- 8-bit paged AdamW optimizer;
-- reentrant olmayan gradient checkpointing.
-
-**Truncation hatası ve düzeltme:** Eski 256 token sınırı, Expanded-v2 train satırlarının 157'sinde cevap JSON'unu keserek modele bozuk çıktı öğretecekti. En uzun satır 283 token olduğu için sınır 320'ye çıkarıldı. Ayrıca cevap kesilecekse eğitim artık sessizce devam etmek yerine durur.
-
-**Doğrulama:** Düzeltmelerden sonra yapılan 2 optimizer-update'lik smoke'ta (16 satır) tepe allocation `6,24` GiB'e indi ve 8 GB kart içinde kaldı. Kayıp `1,15 → 0,72` azaldı. Eğitilebilir parametre sayısı `7,67` milyondur (toplamın `%0,094`'ü). Ölçülen hız yaklaşık `1,1` s/satır; tam bir epoch (3.024 satır) yaklaşık 1 saat sürer.
-
-Final eğitim insan etiketlemesi bitip ayarlar validation'da dondurulduktan sonra yapılacaktır. Raporlanacak maliyetler: süre, tepe VRAM, eğitilebilir parametre sayısı ve inference gecikmesi.
+Tam QLoRA eğitimi 02.12.2026 tarihinde 4.311 satır × 2 turla tamamlandı. Bu bölümün önceki eğitim planı uygulanmıştır. Yeni insan referanslı sonuçlar ve offloading bağlantısı Bölüm 1.3–1.6 içinde birlikte verilir. Eski 16 örneklik teknik adaptör tam eğitim yerine kullanılmaz.
 
 ## 8. NEP-v2 uçtan uca offloading sonuçları
 
@@ -611,58 +743,48 @@ En büyük mutlak shift UCI compute heterogeneity çıkarıldığında görüld�
 
 Negative results çalışma başarısızlığı değildir. “LLM mutlaka basit modeli geçer”, “calibration/fallback her zaman güvenlidir” ve “PPO mutlaka greedy'yi geçer” ön kabullerini reddetmek, daha güvenilir bir bilimsel katkı sağlar.
 
-## 12. Güncel literatürde konum ve katkı
+## 12. Güncel literatürde konum, veri setleri ve gerçek karşılaştırmanın sınırı
 
-| Çalışma | Yaklaşım | Benim çalışmamın farkı |
-|---|---|---|
-| STEPS [1] | LLM ile service-level semantic contract ve game-theoretic scheduling | Sekiz alan, privacy/execution mask, extractor quality → PPO/greedy system effect |
-| AgentVNE [2] | Affinity-aware multi-agent VNE; LLM + GNN/PPO | Bizde atomic IoT task offloading; değişken graph placement iddiası yok |
-| LeDRL [3] | System/task/link state'i LLM prompt'una koyup DRL prior üretir | LLM system state'i görmez; yalnız requirements çıkarır |
-| COMLLM [4] | Generative LLM doğrudan offloading action üretir | LLM online decision path'ten çıkarılmış frozen contract kullanılır |
-| Jev [5] | Bounded intent alanları için low-latency decision model | Küçük-model sonucumuzu destekler; biz downstream MEC propagation ölçüyoruz |
-| IoT-Brain [6] | Neuro-symbolic semantic-spatial sensor scheduling | Problem sensor/trajectory; bizimki local-edge-cloud offloading |
-| MAS-DecStream [7] | LLM-assisted negotiation, deterministic hard QoS | Bizde extractor isolation ve paired semantic ablation ana odak |
-| Privacy-aware MARL [8] | Privacy cost ile continuous offloading | Natural-language parser ve execution action mask yok |
-| When Do LLM Agents Help? [9] | Strong heuristic vs LLM control plane | Güçlü greedy ve measurable-headroom ilkemizi destekler |
+**Aşağıdaki makalelerle yöntem ve veri tasarımı karşılaştırması yapıldı; tam sistemlerinin bizim ortamımızda yeniden üretilip çalıştırıldığı iddia edilmiyor.** Gerçekte çalıştırılan rakipler constant/rule/TF-IDF/frozen E5/fine-tuned E5/Qwen çıkarıcıları ve fixed/random/greedy/PPO karar yöntemleridir. Dolayısıyla farklı makalelerdeki başarı yüzdeleri bizim yüzdelerimizle doğrudan sıralanamaz.
 
-Savunulabilir katkı birleşimi şudur:
+| Çalışma | Onların problemi / yöntemi | Onların verisi | Bizim farkımız ve açık sınır |
+|---|---|---|---|
+| [STEPS](https://arxiv.org/html/2606.09537), §V ve Ek A | Dört boyutlu semantik sözleşme, oyun tabanlı zamanlama ve geri bildirim | LLM yardımlı/incelemeden geçmiş 120 kalibrasyon + 180 açık test isteği; ek belirsiz/çelişen/OOD örnekleri, OOD için CLINC150. Melbourne deneyi dört gerçek coğrafi edge noktasıyla, diğer iş/ağ koşulları sentetik | Biz Türkçe sekiz alan, dört ortak eğitimli çıkarıcı, insan A/B+hakem ve PPO/greedy hata yayılımı ölçüyoruz. Semantik sözleşme ve cache fikri ortak; yalnız “sekiz alan” özgünlük kanıtı değil |
+| [AgentVNE](https://arxiv.org/html/2601.02021), §IV-A | Çok ajanlı iş akışlarının affinity kısıtlı graf yerleştirmesi; Qwen3-30B + graf ağı/PPO | Waxman sentetik topolojiler, 10–600 altyapı düğümü; 5–7 ajanlı dört sentezlenmiş iş akışı, Poisson gelişler | Biz tek parçalı görevin local/üç edge/cloud seçimini yapıyoruz. Graf yerleştirme, değişken topoloji ve aynı ölçek iddiamız yok |
+| [LeDRL](https://arxiv.org/html/2605.05727v2), §V-A ve §VI-A | LLM ağ/görev/link durumundan karar yönlendirmesi üretir, attention ile DRL'ye birleşir | 10–20 düğümlü sentezlenmiş ağ ve işler; ayrıca COCO görüntüleri/YOLOv8 ile 10 Jetson düğümlü CoEdgeSys, Qwen3-4B sunucusu | Bizim LLM ağ durumunu görmez, gereksinim çıkarır. Onların fiziksel donanım doğrulamasını bizim hibrit simülasyon karşılamaz |
+| [COMLLM](https://arxiv.org/html/2604.07148v2), §IV-C ve §V-A | LLM doğrudan eylem üretir; oracle SFT, GRPO ve ileriye bakışlı simülasyon ödülü | Sentetik MEC durum/eylem verisi: 1.000 SFT, 2.000 GRPO, 1.000 test; varsayılan altı edge sunucusu | Bizim 4.311 eğitim örneği eylem değil metin-gereksinim çiftidir. LLM doğrudan karar vermez; bu sayıların büyüklüğü aynı veri türünü karşılaştırmaz |
+| [Jev](https://arxiv.org/html/2609.22753v2), §IV-B–C | Sınırlı karar sözleşmelerinde küçük modeller ile LLM'lerin doğruluk/gecikme karşılaştırması | EdgeIntent v1: 23 üretilmiş koşulda 8.280 test+dev örneği ve ek türetilmiş koşullar; ayrı LLM kör doğrulaması; üç düğümlü OCR uygulaması | Biz insan A/B+hakem referansı kullanıyoruz ancak yeni ölçüm yalnız 59 metin. Model doğruluğunun PPO/greedy'ye yayılımını ayrıca ölçüyoruz; küçük model maliyet sorusu ortak |
+| [IoT-Brain](https://arxiv.org/html/2604.08033), §5.1 ve §6 | Dil sorgusundan fiziksel kamera/sensör yolu planlama ve deterministik doğrulama | OSM tabanlı TopoSense-Bench: 5.250 uzman doğrulamalı sorgu, 2.510 kamera; ayrıca 587 gerçek rota üzerinde değerlendirme | Bizim hedefimiz sensör yolu değil offloading'dir. Onların gerçek fiziksel topoloji ve rota anotasyonu düzeyinde veri kanıtımız yok |
+| [MAS-DecStream](https://arxiv.org/html/2608.12371), §V-A | Çok ajanlı Contract Net görüşmesi ve LLM destekli stream iş yerleştirme | Alibaba ASI Trace 2026'dan 1.000 iş kaydı; MEC/stream nitelikleriyle zenginleştirme; beş küme snapshot'ı ile 5.000 iş-küme çifti | Biz farklı iz kaynaklarını kontrollü eşliyor, çıkarıcıyı sabitleyip ortak karar vericiye etkisini ayırıyoruz. İkisinde de zenginleştirme gerçek kaydın kendisi diye sunulamaz |
+| [Privacy-aware MARL](https://arxiv.org/html/2611.25800), §IV | Kullanıcıya özgü sayısal gizlilik tercihiyle AWAC/PPO ve parçalı offloading | 10–45 kullanıcı, random-walk hareket, sentezlenmiş 0,8–1,2 MB işler; sayısal gereksinimler | Biz dilde açık izinleri çıkarıyor, atomik hedef seçiyoruz. Onların kısmi oran kontrolü bizim mevcut eylem uzayımızda bulunmuyor |
+| [When Do LLM Agents Help?](https://arxiv.org/html/2608.19557), §V | Karma kritiklikli zamanlamada güçlü sezgisel ve LLM kontrol düzlemi katkısının ayrıştırılması | Sayısal referans benchmark marjinallerinden yeniden örneklenmiş 200 görev/örnek; üç topoloji ve 20 tohumla 60 örnek | Biz doğal dil gereksinim çıkarımını ayrıca etiketliyoruz. Güçlü heuristic varken LLM'ye kalan faydanın ölçülmesi iki çalışmada ortak bir soru |
 
-1. Türkçe task text'ten sekiz alanlı, evidence/confidence/unknown-conflicting içeren contract;
-2. Privacy/execution permissions'ın reward bonusu değil deterministic action mask olması;
-3. Extractor'ın policy'den önce dondurulması ve semantic/physical error'ın ayrılması;
-4. Constant, rule, TF-IDF, E5, LLM ve single-human reference'ın ortak NLP ve system metrics ile karşılaştırılması;
-5. Semantic error'ın macro-F1'den success, hard violation, tail latency, energy ve collapse'a kadar izlenmesi;
-6. BUPT/NEP/UCI/EUA rollerini karıştırmadan kullanan provenance-preserving trace-driven-hybrid benchmark;
-7. “Büyük model daha iyi” ve “RL güçlü heuristic'i geçer” varsayımlarına karşı doğrulanmış negative results.
+Bu tablo bir literatür üstünlüğü sıralaması değildir. Savunulabilir mevcut katkı; Türkçe etiketleme kanıtı, ortak öğrenme verisi, bileşenler arası bilgi izolasyonu, fiziksel olayların eşleştirilmesi ve semantik puanın gerçek karar girdisine kadar izlenmesidir. Güncel denetim ayrıca yüksek F1 farklarının mevcut karar dönüşümünde etkisiz kalabildiğini gösteriyor. Bunun yeterli yayın özgünlüğü sağlayıp sağlamadığı, en yakın çalışmalarla açık tartışma ve gerekirse aynı ortamda doğrudan bir uyarlama deneyi gerektirir.
 
-## 13. Dürüst sınırlamalar ve threats to validity
+## 13. Güncel sınırlamalar ve eksikler
 
-1. Ana human evaluation set 60 kayıt ve single annotator'dır; iki bağımsız uzman adjudication yoktur.
-2. Controlled Turkish corpus gerçek production user traffic değildir.
-3. Machine rewrite-60 ve independent-188 insan tarafından yeniden etiketlenmedi; parent label preservation varsayılır.
-4. Compositional ve offloading tasks önemli ölçüde `label_by_construction` kullanır.
-5. Fine-tuned E5'in independent calibrated checkpoint'i yoktur; eksik hücre açıkça raporlanır.
-6. Qwen2.5 cache raw/constant confidence taşır; calibrated LLM olarak sunulmaz.
-7. NEP layer aggregate quantiles kullanır; raw temporal/user correlations tam olarak yeniden kurulmaz.
-8. BUPT/NEP/UCI/EUA doğal olarak jointly observed tek event değildir; sonuç hybrid simulation'dır.
-9. PPO 5 training seed ile ölçüldü. 10-seed yalnız yayın bütçesi ve danışman kararıyla genişletilebilir.
-10. PPO no-semantic collapse güçlü bir negative result'tır; bu yüzden greedy ana comparator olarak korunur.
-11. Source-success Jain fairness tek source-device episode'da mekanik olarak 1'dir; user fairness kanıtı değildir.
-12. Reward sensitivity frozen trajectories üzerinde post-hoc'tur; PPO retraining sensitivity değildir.
-13. Source-layer ablation frozen-policy evaluation counterfactual'ıdır; causal source contribution değildir.
-14. Application sonucu scenario/paraphrase-family proxy'sidir; deployed application-ID holdout değildir.
-15. Domain sonucu reference semantics koşullu policy generalization'dır; extractor leave-domain-out değildir.
-16. Decision overhead bu host'ta wall-clock diagnostic'tir; physical task latency'ye eklenmez ve hardware benchmark değildir.
-17. Çalışma gerçek testbed değildir; Quadro GPU da MEC field testbed yerine geçmez.
-18. Expanded-v2 sonuçları (7.6) henüz construction label'lara dayanır; insan etiketlemesi ve hakem kararı tamamlanana kadar geçicidir. Yeni cihaz/işlem bağlamları yapay zekâ asistanı ile, doğal ifadeler ise Qwen3-8B ve Turkish-Llama-8B ile üretilmiştir; ikisi de henüz insan doğallık ve anlam değerlendirmesinden geçmemiştir.
-19. Qwen3-8B, 8 GB GPU nedeniyle 4-bit NF4 ile çalıştırıldı ve QLoRA ile eğitilecektir. FP16 sonuçlarından farklı olabilir; bu fark bu donanımda ölçülemez.
-20. Qwen gecikmeleri tek bir 8 GB tüketici/iş istasyonu kartında ölçülmüştür. 8-shot'taki iki katlık yavaşlama kısmen VRAM doygunluğundan kaynaklanır; daha büyük bir kartta farklı olabilir.
+1. Yeni insan referansı 59 validation metni/32 cihazdır; bağımsız son test değildir. Tarihsel Human-60 ise tek-insan referansı olarak ayrı kalır.
+2. Yeni çıkarıcıların her biri bir eğitim tohumu ile eğitildi. Beş PPO tekrarı, beş LLM/E5 eğitimi anlamına gelmez.
+3. Eğitim etiketleri inşa/makine etiketidir; yalnız 32 örneği insan denetledi. Gerçek üretim kullanıcı dili geniş ölçekte toplanmadı.
+4. Validation doğal metinlerinin üslubu Qwen kaynaklıdır; ayrı model ailesinden test metinleriyle son doğrulama açık.
+5. Sektör, enerji önceliği ve bölünebilirlik mevcut sayısal karar vektöründe etkili değil. Privacy sınıfı ana raw izde tek başına izin yasağı üretmez.
+6. Ana karşılaştırma güven puanını sabitler ve fallback kullanmaz. Yeni modeller için ortak, bağımsız confidence calibration tamamlanmış değildir.
+7. Qwen'in per-request canlı çıkarım süresi fiziksel başarı tablosuna eklenmedi; verilen alt sınır tanısı tam canlı kuyruk veya donanım deneyi değildir.
+8. BUPT/NEP/UCI/EUA aynı gerçek olayın birlikte ölçümleri değildir; sonuç iz güdümlü hibrit simülasyondur. NEP yalnız aggregate dağılımlar olarak kullanılır.
+9. Her bölümde tek kaynak cihaz vardır; kullanıcı adaleti iddiası kurulmaz. Sabit üç edge ve cloud ile atomik offloading değerlendirilir.
+10. Gerçek testbed, GNN-PPO, çok ajanlı kontrol, parçalı offloading veya doğrudan CPU/bant genişliği tahsisi uygulanmış gibi sunulmaz.
+11. Eski domain holdout, referans gereksinimlerle politika genellemesidir; yeni Qwen'in domain dışı yeniden eğitilme kanıtı değildir.
+12. Eski source-layer ve reward sensitivity tabloları frozen-policy karşı olgularıdır; her kaynak/ağırlık için yeniden eğitim değildir.
+13. Yeni sabit 59 metin üzerinde bölüm bootstrap'ı, yeni metin örnekleminin belirsizliğini kapsamaz. Tekrarlı 3.840 kararı bağımsız 3.840 anotasyon saymıyorum.
+14. Yakın literatürün tam sistemleri bu ortamda yeniden uygulanmadı. Karşılaştırmalı inceleme, doğrudan aynı-benchmark yeniden üretiminden ayrıdır.
+15. Şema geçerliliği dönüştürülmüş çıktıya aittir; modelin bütün anlam kararlarının doğruluğu veya serbest JSON üretim güvencesi değildir.
+16. Eski publication evidence tarihsel sürümü doğrular; güncellenen danışman dosyaları yeni deney manifestiyle ayrıca bağlanır. Ham trace'ler ve model checkpoint'leri Git dışında tutulur.
 
 ## 14. Makale/tez planı ve gerçekten kalan işler
 
 ### 14.1 Önerdiğim makale mesajı
 
-> Natural-language semantics improves MEC task offloading only when the extractor is paraphrase-robust, confidence is evaluated without test leakage, and hard permissions are deterministically verified; otherwise semantic assistance may create more hard violations than a semantics-free policy.
+> Çalışma, semantik gereksinim kalitesinin ve kullanılan karar sözleşmesinin offloading başarısı ve ihlallerle ilişkisini kontrollü biçimde ölçer. LLM veya PPO üstünlüğü, önceden kabul edilmez; her veri/bilgi koşulunda ayrıca sınanır.
 
 ### 14.2 Makale bölüm planı
 
@@ -686,42 +808,23 @@ Savunulabilir katkı birleşimi şudur:
 | Phase 10 kapanışını raporlamak | `phase_reports/PHASE_10_REPRODUCIBILITY_AND_QUALITY.md` | **Tamamlandı** |
 | Publication core'u version control altında dondurmak | Git commit `03dee8e` | **Tamamlandı** |
 
-### 14.4 Aktif semantic data ve Qwen genişletmesi
+### 14.4 Aktif genişletmede tamamlananlar ve kalanlar
 
-| Adım | Durum |
-|---|---|
-| Expanded-v1'deki sızıntıların tespiti ve sızıntısız Expanded-v2'nin üretilmesi | **Tamamlandı** |
-| Qwen3-8B 0/4/8-shot prompt-only track (eski setler) | **Tamamlandı** |
-| TF-IDF, frozen E5 ve fine-tuned E5 ile eşit supervision geçici karşılaştırması | **Tamamlandı (construction label)** |
-| Qwen3-8B QLoRA'nın 8 GB'de çalıştığının doğrulanması (tepe 6,24 GiB) | **Tamamlandı** |
-| İki kişilik kör annotation paketleri, form, kılavuz ve uyum/hakem betikleri | **Hazır; etiketleme başlamadı** |
-| Pilot (40 görev) ve kılavuz netleştirme | Sırada |
-| Ana etiketleme (7 oturum), Human-60 ikinci etiketleme ve hakem kararı | Sırada (2–3 hafta) |
-| Qwen3-8B QLoRA ve Qwen3-8B 0/4/8-shot'ın Expanded-v2 validation/test'te çalıştırılması | Sırada (GPU) |
-| Qwen3-8B ile şablon dışı doğal ifade varyantları (insan denetimli) | Planlandı |
-| Kapılar, ayarların dondurulması ve tek komutla final yeniden eğitim/puanlama | İnsan etiketleri sonrası |
+Tam Qwen QLoRA, 96 görevlik A/B-hakem süreci, 59 uygun insan referansı ve dört öğrenen yöntemin ortak offloading değerlendirmesi tamamlandı. Güncel karar, tekrar büyük etiketleme başlatmak değil; etkin gereksinimlerde gerçek hata/karar farkını, bağımsız test kapsamını ve maliyetli canlı çıkarımın çalışma biçimini belirlemektir. Eski görevlerin etiketleri korunur.
 
-Başarıyla birlikte latency, peak VRAM, training time, trainable parameter ve parse/OOV maliyetleri de raporlanacaktır.
+### 14.5 Danışmanımla netleştirilecek kararlar
 
-Bu genişletme eski v3.2 sonuçlarını geçersiz kılmaz; onları küçük-veri tarihsel baseline ve augmentation ablation'ı olarak korur. Yeni final tablo tamamlanmadan candidate construction label sonuçları makale sonucu olarak kullanılmayacaktır.
-
-GNN-PPO, recurrent PPO, partial offloading ve inner resource-allocation solver mevcut başlığı tamamlamak için zorunlu değildir. Bunlar ancak yeni research question, uygun data ve ayrı fair ablation planı varsa eklenmelidir.
-
-### 14.5 Danışmanımdan beklediğim kararlar
-
-1. Ana katkıyı “yeni PPO architecture” yerine “uncertainty-aware semantic constraint layer ve downstream paired effect analysis” olarak çerçevelemem uygun mudur?
-2. Human-60'ın ikinci kör etiketlemesi Expanded-v2 annotation'ına eklendi; ayrıca uzman adjudication gerekli görülüyor mu?
-3. Ana 5-seed sonuçları yeterli mi; yalnız seçili contrast'ları 10 seed'e çıkarmalı mıyım?
-4. Expanded-v2 için seçilen yalın tasarım uygun mudur: 2 etiketleyici, etiketleyici başına 1.024 görev, 32 test cihazının tamamı ve aile başına 2 profil? Yoksa test cihaz sayısı artırılmalı mıdır?
-5. İlk hedef yayın yeri edge/networking systems mi, applied AI/IoT mu olmalı?
+1. Ana araştırma iddiası dört etkin karar alanı üzerine mi kurulacak, enerji önceliği ve diğer alanlar ayrıca modellenerek mi genişletilecek?
+2. En yakın literatürden hangi uygulanabilir yöntem ortak ortamda doğrudan karşılaştırılacak?
+3. Yeni bağımsız testte hangi gerçekçi/çelişen gereksinimler bulunacak ve insan bütçesi nasıl sınırlandırılacak?
+4. Hedef canlı istek başına LLM mi, niyet başına önceden çıkarılmış/cache edilmiş sözleşme mi olacak?
+5. LLM üstünlüğü çıkmadığında makale mesajı, hangi bileşenin ne zaman fayda sağladığının kontrollü analizi olarak mı kurulacak?
 
 ## 15. Sonuç
 
-Eski çalışma plan aşamasında değildir: leakage-free semantic benchmark v3.2, development-only calibration, NEP-v2 exact/noisy/independent offloading, complete system metrics, Holm-corrected hypotheses, EUA entity holdout, domain holdout ve source-layer counterfactual tamamlanmıştır. Bunun üzerine danışman geri bildirimiyle veri büyüklüğü/çeşitliliği ve eşit task-specific supervision için ayrı bir genişletme çalışma paketi açılmıştır. Bu pakette ilk aday (Expanded-v1) sızıntı nedeniyle geri çekilmiş, sızıntısız Expanded-v2 üretilmiştir. Qwen3-8B prompt-only karşılaştırması tamamlanmış, iki kişilik insan etiketlemesi için paketler hazırlanmıştır.
+Ortak fizik ve veri kökeni altyapısı, önceki offloading deneyleri ve güncel tam Qwen QLoRA bağlantısı çalışır durumdadır. Güncel karşılaştırma, yalnız NLP puanlarını değil karar sisteminin gerçekten tükettiği girdileri de denetlemiştir. Bu 59 görevde TF-IDF, fine-tuned E5 ve Qwen aynı etkin sayısal gereksinimleri üretmiş ve ortak karar vericide aynı fiziksel sonuçları vermiştir.
 
-En güçlü pozitif sonuç, doğru semantics'in no-semantic'e göre success'i greedy'de yaklaşık `+12,9`, PPO'da `+15,0` point artırması ve reference hard violation'ı `%0` tutmasıdır. En önemli negative results ise small LLM'nin simple classifiers'ı geçmemesi, fallback'in evrensel güvenlik sağlamaması ve PPO'nun güçlü greedy'yi geçmemesidir. Bu sonuçlar birlikte okunduğunda çalışma “LLM kullandım, performans arttı” anlatısından daha güçlü bir noktaya ulaşmaktadır:
-
-> Semantic layer'ın değeri model adından değil; yeterli ve çeşitli insan-denetimli veri, eşit supervision altında adil model karşılaştırması, wording robustness, calibrated uncertainty, deterministic verification ve aynı physical events üzerinde ölçülen downstream safety etkisinden gelmektedir.
+Bu bulgu LLM'nin genel olarak faydasız olduğunu veya bütün hedeflere ulaşıldığını söylemez. Mevcut sınır, bağımsız ve gerçekçi yeni görevlerde etkin gereksinim farkı, maliyet ve karar faydasının birlikte gösterilmesidir. Literatüre karşı üstünlük, gerçek testbed, sekiz alanın tamamının karar etkisi veya büyük etiketlemenin otomatik faydası kanıtlanmış gibi sunulmuyor. Sonraki iş kapsamı bu açık sorulara göre seçilmelidir.
 
 ## Kaynaklar
 
@@ -779,6 +882,16 @@ En güçlü pozitif sonuç, doğru semantics'in no-semantic'e göre success'i gr
 
 ## Ek A — Doğrudan kanıt dosyaları
 
+Güncel 02.12.2026 geliştirme kanıtları:
+
+- `phase_reports/SEMANTIC_PREFLIGHT_RESULTS_2026_12_02.md`
+- `phase_reports/OFFLOADING_PREFLIGHT_RESULTS_2026_12_02.md`
+- `data/semantic_benchmark/expanded_v2/annotation/preflight/offloading/comparison.paired_20261202.json`
+- `data/semantic_benchmark/expanded_v2/annotation/preflight/offloading/projection_audit.paired_20261202.json`
+- `data/semantic_benchmark/expanded_v2/annotation/preflight/offloading/advisor_evidence.v1.json`
+
+Tarihsel yayın çekirdeği kanıtları:
+
 - `phase_reports/PHASE_4_SEMANTIC_BENCHMARK.md`
 - `phase_reports/SEMANTIC_RESULTS_V3_2_CACHE.md`
 - `phase_reports/PHASE_5_BASELINES_ORACLE_NEP_V2.md`
@@ -795,6 +908,8 @@ En güçlü pozitif sonuç, doğru semantics'in no-semantic'e göre success'i gr
 
 ## Ek B — Reproducibility ve software verification
 
+Güncel 02.12.2026 doğrulaması: `321 passed`; dokuz yeni kaynak/test dosyasında Ruff temiz; yedi üretim dosyasında strict mypy temiz. Mypy mevcut Python 3.12 ortamına uygun `--python-version 3.12 --follow-imports=silent` ile çalıştırıldı. Bu, bütün deponun strict mypy sonucunun temiz olduğu iddiası değildir. Güncel DOCX metin eşliği ve yedi gömülü şekil denetimi geçti. Beş tohum × üç PPO koşulu × iki önizleme düzeyinde 30 eğitim tamamlandı; aynı fiziksel olaylar ve kaynak/tohum başına aynı politika ağırlıkları doğrulandı. Aşağıdaki eski sayılar kendi tarihsel sürümlerini anlatır.
+
 - Semantic extractor/cache ile PPO/greedy decision layer ayrı modüllerdir.
 - Model/prompt/parser/config/data source revision ve hashes sürümlenir.
 - Same seed/tasks/exogenous events methods arasında paylaşılır.
@@ -802,7 +917,7 @@ En güçlü pozitif sonuç, doğru semantics'in no-semantic'e göre success'i gr
 - Phase 7 artifact gate her koşulda 5 PPO run ve run başına 3.840 decision şartını fail-closed doğrular.
 - Büyük raw traces ve model weights repoya alınmaz; source identity/checksum, acceptance rules ve derived aggregate profiles sürümlenir.
 - Bu belge canonical Markdown'dur. DOCX aynı kaynaktan üretilir; text parity ve embedded figure count build sırasında otomatik doğrulanır.
-- Final repository-wide sonuç: `264 passed`; Ruff `All checks passed`; strict mypy `111 source file, 0 issue`. Publication read-only verify `issues=[]`; danışman DOCX parity kontrolü beş embedded figure ile geçti.
+- Tarihsel yayın çekirdeği kapanışında repository-wide sonuç: `264 passed`; Ruff `All checks passed`; strict mypy `111 source file, 0 issue`. Publication read-only verify `issues=[]`; danışman DOCX parity kontrolü beş embedded figure ile geçti.
 - Publication core commit: `03dee8e824cbf1291cbcf29997f8613868742241`.
 - 27 Kasım 2026 Expanded-v2/Qwen3-8B genişletmesi ve annotation paketleri sonrası: `287 passed`; Ruff `All checks passed`. Yeni ve değişen semantic/LoRA modülleri strict mypy'den temiz geçti; repository-wide strict mypy'de yalnız mevcut makinedeki yeni numpy/gymnasium stub sürümlerinden kaynaklanan, değişmemiş `env/__init__.py` içinde iki önceden var olan tip uyumsuzluğu raporlandı.
 

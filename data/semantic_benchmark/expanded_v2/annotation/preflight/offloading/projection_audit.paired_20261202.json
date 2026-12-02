@@ -1,0 +1,3643 @@
+{
+  "validation_fingerprint": "d11afa760041b2c7dc2ad832857490450e96c3f2d953a7f7f45ed463f1d0521a",
+  "decision_signature_fields": [
+    "allowed_tiers",
+    "max_latency_s",
+    "min_success_probability",
+    "min_accuracy",
+    "fixed_confidence"
+  ],
+  "cases": [
+    {
+      "method": "constant",
+      "task_id": "exp2_smart_city_new_18_op2_profile_02_natural",
+      "field_errors": [
+        "domain",
+        "execution_policy"
+      ],
+      "effective_input_changed": true,
+      "reference_decision_input": [
+        [
+          "device",
+          "edge"
+        ],
+        null,
+        null,
+        null,
+        1.0
+      ],
+      "predicted_decision_input": [
+        [
+          "cloud",
+          "device",
+          "edge"
+        ],
+        null,
+        null,
+        null,
+        1.0
+      ]
+    },
+    {
+      "method": "constant",
+      "task_id": "exp2_industrial_new_08_op3_profile_03_natural",
+      "field_errors": [
+        "domain",
+        "latency",
+        "execution_policy",
+        "accuracy"
+      ],
+      "effective_input_changed": true,
+      "reference_decision_input": [
+        [
+          "device",
+          "edge"
+        ],
+        0.12,
+        null,
+        0.95,
+        1.0
+      ],
+      "predicted_decision_input": [
+        [
+          "cloud",
+          "device",
+          "edge"
+        ],
+        null,
+        null,
+        null,
+        1.0
+      ]
+    },
+    {
+      "method": "constant",
+      "task_id": "exp2_public_safety_new_13_op1_profile_03_natural",
+      "field_errors": [
+        "domain",
+        "privacy",
+        "reliability",
+        "accuracy",
+        "energy_priority"
+      ],
+      "effective_input_changed": true,
+      "reference_decision_input": [
+        [
+          "cloud",
+          "device",
+          "edge"
+        ],
+        null,
+        0.99,
+        0.95,
+        1.0
+      ],
+      "predicted_decision_input": [
+        [
+          "cloud",
+          "device",
+          "edge"
+        ],
+        null,
+        null,
+        null,
+        1.0
+      ]
+    },
+    {
+      "method": "constant",
+      "task_id": "exp2_smart_city_new_18_op2_profile_02_canonical",
+      "field_errors": [
+        "domain",
+        "execution_policy"
+      ],
+      "effective_input_changed": true,
+      "reference_decision_input": [
+        [
+          "device",
+          "edge"
+        ],
+        null,
+        null,
+        null,
+        1.0
+      ],
+      "predicted_decision_input": [
+        [
+          "cloud",
+          "device",
+          "edge"
+        ],
+        null,
+        null,
+        null,
+        1.0
+      ]
+    },
+    {
+      "method": "constant",
+      "task_id": "exp2_smart_city_new_12_op3_profile_02_canonical",
+      "field_errors": [
+        "domain",
+        "latency",
+        "execution_policy",
+        "accuracy"
+      ],
+      "effective_input_changed": true,
+      "reference_decision_input": [
+        [
+          "device",
+          "edge"
+        ],
+        3.0,
+        null,
+        0.95,
+        1.0
+      ],
+      "predicted_decision_input": [
+        [
+          "cloud",
+          "device",
+          "edge"
+        ],
+        null,
+        null,
+        null,
+        1.0
+      ]
+    },
+    {
+      "method": "constant",
+      "task_id": "exp2_transportation_new_10_op2_profile_03_canonical",
+      "field_errors": [
+        "domain",
+        "accuracy"
+      ],
+      "effective_input_changed": true,
+      "reference_decision_input": [
+        [
+          "cloud",
+          "device",
+          "edge"
+        ],
+        null,
+        null,
+        0.93,
+        1.0
+      ],
+      "predicted_decision_input": [
+        [
+          "cloud",
+          "device",
+          "edge"
+        ],
+        null,
+        null,
+        null,
+        1.0
+      ]
+    },
+    {
+      "method": "constant",
+      "task_id": "exp2_other_new_16_op1_profile_01_natural",
+      "field_errors": [
+        "latency",
+        "privacy",
+        "execution_policy"
+      ],
+      "effective_input_changed": true,
+      "reference_decision_input": [
+        [
+          "device",
+          "edge"
+        ],
+        3.0,
+        null,
+        null,
+        1.0
+      ],
+      "predicted_decision_input": [
+        [
+          "cloud",
+          "device",
+          "edge"
+        ],
+        null,
+        null,
+        null,
+        1.0
+      ]
+    },
+    {
+      "method": "constant",
+      "task_id": "exp2_transportation_new_14_op2_profile_03_canonical",
+      "field_errors": [
+        "domain",
+        "reliability",
+        "accuracy",
+        "energy_priority"
+      ],
+      "effective_input_changed": true,
+      "reference_decision_input": [
+        [
+          "cloud",
+          "device",
+          "edge"
+        ],
+        null,
+        0.95,
+        0.95,
+        1.0
+      ],
+      "predicted_decision_input": [
+        [
+          "cloud",
+          "device",
+          "edge"
+        ],
+        null,
+        null,
+        null,
+        1.0
+      ]
+    },
+    {
+      "method": "constant",
+      "task_id": "exp2_other_new_09_op3_profile_01_canonical",
+      "field_errors": [
+        "latency",
+        "divisibility"
+      ],
+      "effective_input_changed": false,
+      "reference_decision_input": [
+        [
+          "cloud",
+          "device",
+          "edge"
+        ],
+        null,
+        null,
+        null,
+        1.0
+      ],
+      "predicted_decision_input": [
+        [
+          "cloud",
+          "device",
+          "edge"
+        ],
+        null,
+        null,
+        null,
+        1.0
+      ]
+    },
+    {
+      "method": "constant",
+      "task_id": "exp2_agriculture_new_07_op1_profile_03_canonical",
+      "field_errors": [
+        "domain",
+        "privacy",
+        "execution_policy",
+        "energy_priority",
+        "divisibility"
+      ],
+      "effective_input_changed": true,
+      "reference_decision_input": [
+        [
+          "device",
+          "edge"
+        ],
+        null,
+        null,
+        null,
+        1.0
+      ],
+      "predicted_decision_input": [
+        [
+          "cloud",
+          "device",
+          "edge"
+        ],
+        null,
+        null,
+        null,
+        1.0
+      ]
+    },
+    {
+      "method": "constant",
+      "task_id": "exp2_consumer_new_03_op2_profile_02_canonical",
+      "field_errors": [
+        "domain",
+        "latency"
+      ],
+      "effective_input_changed": true,
+      "reference_decision_input": [
+        [
+          "cloud",
+          "device",
+          "edge"
+        ],
+        0.5,
+        null,
+        null,
+        1.0
+      ],
+      "predicted_decision_input": [
+        [
+          "cloud",
+          "device",
+          "edge"
+        ],
+        null,
+        null,
+        null,
+        1.0
+      ]
+    },
+    {
+      "method": "constant",
+      "task_id": "exp2_transportation_new_19_op1_profile_03_natural",
+      "field_errors": [
+        "domain",
+        "reliability",
+        "energy_priority"
+      ],
+      "effective_input_changed": true,
+      "reference_decision_input": [
+        [
+          "cloud",
+          "device",
+          "edge"
+        ],
+        null,
+        0.9995,
+        null,
+        1.0
+      ],
+      "predicted_decision_input": [
+        [
+          "cloud",
+          "device",
+          "edge"
+        ],
+        null,
+        null,
+        null,
+        1.0
+      ]
+    },
+    {
+      "method": "constant",
+      "task_id": "exp2_public_safety_new_04_op3_profile_00_canonical",
+      "field_errors": [
+        "domain",
+        "reliability",
+        "accuracy",
+        "energy_priority"
+      ],
+      "effective_input_changed": true,
+      "reference_decision_input": [
+        [
+          "cloud",
+          "device",
+          "edge"
+        ],
+        null,
+        0.95,
+        null,
+        1.0
+      ],
+      "predicted_decision_input": [
+        [
+          "cloud",
+          "device",
+          "edge"
+        ],
+        null,
+        null,
+        null,
+        1.0
+      ]
+    },
+    {
+      "method": "constant",
+      "task_id": "exp2_other_new_09_op3_profile_01_natural",
+      "field_errors": [
+        "latency",
+        "divisibility"
+      ],
+      "effective_input_changed": false,
+      "reference_decision_input": [
+        [
+          "cloud",
+          "device",
+          "edge"
+        ],
+        null,
+        null,
+        null,
+        1.0
+      ],
+      "predicted_decision_input": [
+        [
+          "cloud",
+          "device",
+          "edge"
+        ],
+        null,
+        null,
+        null,
+        1.0
+      ]
+    },
+    {
+      "method": "constant",
+      "task_id": "exp2_consumer_new_10_op2_profile_03_canonical",
+      "field_errors": [
+        "domain",
+        "reliability",
+        "energy_priority"
+      ],
+      "effective_input_changed": true,
+      "reference_decision_input": [
+        [
+          "cloud",
+          "device",
+          "edge"
+        ],
+        null,
+        0.98,
+        null,
+        1.0
+      ],
+      "predicted_decision_input": [
+        [
+          "cloud",
+          "device",
+          "edge"
+        ],
+        null,
+        null,
+        null,
+        1.0
+      ]
+    },
+    {
+      "method": "constant",
+      "task_id": "exp2_transportation_new_14_op2_profile_03_natural",
+      "field_errors": [
+        "domain",
+        "reliability",
+        "accuracy",
+        "energy_priority"
+      ],
+      "effective_input_changed": true,
+      "reference_decision_input": [
+        [
+          "cloud",
+          "device",
+          "edge"
+        ],
+        null,
+        0.95,
+        0.95,
+        1.0
+      ],
+      "predicted_decision_input": [
+        [
+          "cloud",
+          "device",
+          "edge"
+        ],
+        null,
+        null,
+        null,
+        1.0
+      ]
+    },
+    {
+      "method": "constant",
+      "task_id": "exp2_smart_city_new_19_op2_profile_02_canonical",
+      "field_errors": [
+        "domain"
+      ],
+      "effective_input_changed": false,
+      "reference_decision_input": [
+        [
+          "cloud",
+          "device",
+          "edge"
+        ],
+        null,
+        null,
+        null,
+        1.0
+      ],
+      "predicted_decision_input": [
+        [
+          "cloud",
+          "device",
+          "edge"
+        ],
+        null,
+        null,
+        null,
+        1.0
+      ]
+    },
+    {
+      "method": "constant",
+      "task_id": "exp2_agriculture_new_19_op3_profile_03_canonical",
+      "field_errors": [
+        "domain",
+        "latency",
+        "privacy"
+      ],
+      "effective_input_changed": true,
+      "reference_decision_input": [
+        [
+          "cloud",
+          "device",
+          "edge"
+        ],
+        1.5,
+        null,
+        null,
+        1.0
+      ],
+      "predicted_decision_input": [
+        [
+          "cloud",
+          "device",
+          "edge"
+        ],
+        null,
+        null,
+        null,
+        1.0
+      ]
+    },
+    {
+      "method": "constant",
+      "task_id": "exp2_consumer_new_02_op1_profile_01_canonical",
+      "field_errors": [
+        "domain",
+        "latency",
+        "divisibility"
+      ],
+      "effective_input_changed": true,
+      "reference_decision_input": [
+        [
+          "cloud",
+          "device",
+          "edge"
+        ],
+        0.03,
+        null,
+        null,
+        1.0
+      ],
+      "predicted_decision_input": [
+        [
+          "cloud",
+          "device",
+          "edge"
+        ],
+        null,
+        null,
+        null,
+        1.0
+      ]
+    },
+    {
+      "method": "constant",
+      "task_id": "exp2_smart_city_new_02_op1_profile_01_canonical",
+      "field_errors": [
+        "domain",
+        "privacy"
+      ],
+      "effective_input_changed": false,
+      "reference_decision_input": [
+        [
+          "cloud",
+          "device",
+          "edge"
+        ],
+        null,
+        null,
+        null,
+        1.0
+      ],
+      "predicted_decision_input": [
+        [
+          "cloud",
+          "device",
+          "edge"
+        ],
+        null,
+        null,
+        null,
+        1.0
+      ]
+    },
+    {
+      "method": "constant",
+      "task_id": "exp2_consumer_new_10_op2_profile_03_natural",
+      "field_errors": [
+        "domain",
+        "reliability",
+        "energy_priority"
+      ],
+      "effective_input_changed": true,
+      "reference_decision_input": [
+        [
+          "cloud",
+          "device",
+          "edge"
+        ],
+        null,
+        0.98,
+        null,
+        1.0
+      ],
+      "predicted_decision_input": [
+        [
+          "cloud",
+          "device",
+          "edge"
+        ],
+        null,
+        null,
+        null,
+        1.0
+      ]
+    },
+    {
+      "method": "constant",
+      "task_id": "exp2_healthcare_new_19_op3_profile_01_canonical",
+      "field_errors": [
+        "domain",
+        "execution_policy"
+      ],
+      "effective_input_changed": true,
+      "reference_decision_input": [
+        [
+          "device",
+          "edge"
+        ],
+        null,
+        null,
+        null,
+        1.0
+      ],
+      "predicted_decision_input": [
+        [
+          "cloud",
+          "device",
+          "edge"
+        ],
+        null,
+        null,
+        null,
+        1.0
+      ]
+    },
+    {
+      "method": "constant",
+      "task_id": "exp2_consumer_new_16_op3_profile_01_natural",
+      "field_errors": [
+        "domain",
+        "latency",
+        "privacy",
+        "execution_policy",
+        "energy_priority"
+      ],
+      "effective_input_changed": true,
+      "reference_decision_input": [
+        [
+          "device",
+          "edge"
+        ],
+        0.03,
+        null,
+        null,
+        1.0
+      ],
+      "predicted_decision_input": [
+        [
+          "cloud",
+          "device",
+          "edge"
+        ],
+        null,
+        null,
+        null,
+        1.0
+      ]
+    },
+    {
+      "method": "constant",
+      "task_id": "exp2_public_safety_new_02_op2_profile_03_canonical",
+      "field_errors": [
+        "domain",
+        "latency",
+        "reliability",
+        "divisibility"
+      ],
+      "effective_input_changed": true,
+      "reference_decision_input": [
+        [
+          "cloud",
+          "device",
+          "edge"
+        ],
+        0.8,
+        0.99,
+        null,
+        1.0
+      ],
+      "predicted_decision_input": [
+        [
+          "cloud",
+          "device",
+          "edge"
+        ],
+        null,
+        null,
+        null,
+        1.0
+      ]
+    },
+    {
+      "method": "constant",
+      "task_id": "exp2_agriculture_new_08_op2_profile_01_natural",
+      "field_errors": [
+        "domain",
+        "execution_policy",
+        "accuracy",
+        "energy_priority"
+      ],
+      "effective_input_changed": true,
+      "reference_decision_input": [
+        [
+          "device",
+          "edge"
+        ],
+        null,
+        null,
+        0.95,
+        1.0
+      ],
+      "predicted_decision_input": [
+        [
+          "cloud",
+          "device",
+          "edge"
+        ],
+        null,
+        null,
+        null,
+        1.0
+      ]
+    },
+    {
+      "method": "constant",
+      "task_id": "exp2_smart_city_new_19_op2_profile_02_natural",
+      "field_errors": [
+        "domain"
+      ],
+      "effective_input_changed": false,
+      "reference_decision_input": [
+        [
+          "cloud",
+          "device",
+          "edge"
+        ],
+        null,
+        null,
+        null,
+        1.0
+      ],
+      "predicted_decision_input": [
+        [
+          "cloud",
+          "device",
+          "edge"
+        ],
+        null,
+        null,
+        null,
+        1.0
+      ]
+    },
+    {
+      "method": "constant",
+      "task_id": "exp2_healthcare_new_14_op3_profile_01_canonical",
+      "field_errors": [
+        "domain",
+        "execution_policy",
+        "reliability"
+      ],
+      "effective_input_changed": true,
+      "reference_decision_input": [
+        [
+          "cloud",
+          "device",
+          "edge"
+        ],
+        null,
+        0.9999,
+        null,
+        1.0
+      ],
+      "predicted_decision_input": [
+        [
+          "cloud",
+          "device",
+          "edge"
+        ],
+        null,
+        null,
+        null,
+        1.0
+      ]
+    },
+    {
+      "method": "constant",
+      "task_id": "exp2_agriculture_new_08_op2_profile_01_canonical",
+      "field_errors": [
+        "domain",
+        "execution_policy",
+        "accuracy",
+        "energy_priority"
+      ],
+      "effective_input_changed": true,
+      "reference_decision_input": [
+        [
+          "device",
+          "edge"
+        ],
+        null,
+        null,
+        0.95,
+        1.0
+      ],
+      "predicted_decision_input": [
+        [
+          "cloud",
+          "device",
+          "edge"
+        ],
+        null,
+        null,
+        null,
+        1.0
+      ]
+    },
+    {
+      "method": "constant",
+      "task_id": "exp2_public_safety_new_02_op2_profile_03_natural",
+      "field_errors": [
+        "domain",
+        "latency",
+        "reliability",
+        "divisibility"
+      ],
+      "effective_input_changed": true,
+      "reference_decision_input": [
+        [
+          "cloud",
+          "device",
+          "edge"
+        ],
+        0.8,
+        0.99,
+        null,
+        1.0
+      ],
+      "predicted_decision_input": [
+        [
+          "cloud",
+          "device",
+          "edge"
+        ],
+        null,
+        null,
+        null,
+        1.0
+      ]
+    },
+    {
+      "method": "constant",
+      "task_id": "exp2_healthcare_new_09_op1_profile_03_natural",
+      "field_errors": [
+        "domain",
+        "latency",
+        "reliability",
+        "energy_priority",
+        "divisibility"
+      ],
+      "effective_input_changed": true,
+      "reference_decision_input": [
+        [
+          "cloud",
+          "device",
+          "edge"
+        ],
+        0.12,
+        0.999,
+        null,
+        1.0
+      ],
+      "predicted_decision_input": [
+        [
+          "cloud",
+          "device",
+          "edge"
+        ],
+        null,
+        null,
+        null,
+        1.0
+      ]
+    },
+    {
+      "method": "constant",
+      "task_id": "exp2_agriculture_new_17_op1_profile_01_canonical",
+      "field_errors": [
+        "domain",
+        "reliability",
+        "divisibility"
+      ],
+      "effective_input_changed": true,
+      "reference_decision_input": [
+        [
+          "cloud",
+          "device",
+          "edge"
+        ],
+        null,
+        0.99,
+        null,
+        1.0
+      ],
+      "predicted_decision_input": [
+        [
+          "cloud",
+          "device",
+          "edge"
+        ],
+        null,
+        null,
+        null,
+        1.0
+      ]
+    },
+    {
+      "method": "constant",
+      "task_id": "exp2_agriculture_new_19_op3_profile_03_natural",
+      "field_errors": [
+        "domain",
+        "latency",
+        "privacy"
+      ],
+      "effective_input_changed": true,
+      "reference_decision_input": [
+        [
+          "cloud",
+          "device",
+          "edge"
+        ],
+        1.5,
+        null,
+        null,
+        1.0
+      ],
+      "predicted_decision_input": [
+        [
+          "cloud",
+          "device",
+          "edge"
+        ],
+        null,
+        null,
+        null,
+        1.0
+      ]
+    },
+    {
+      "method": "constant",
+      "task_id": "exp2_other_new_20_op2_profile_03_natural",
+      "field_errors": [
+        "divisibility"
+      ],
+      "effective_input_changed": false,
+      "reference_decision_input": [
+        [
+          "cloud",
+          "device",
+          "edge"
+        ],
+        null,
+        null,
+        null,
+        1.0
+      ],
+      "predicted_decision_input": [
+        [
+          "cloud",
+          "device",
+          "edge"
+        ],
+        null,
+        null,
+        null,
+        1.0
+      ]
+    },
+    {
+      "method": "constant",
+      "task_id": "exp2_transportation_new_01_op2_profile_03_canonical",
+      "field_errors": [
+        "domain",
+        "latency",
+        "privacy",
+        "execution_policy"
+      ],
+      "effective_input_changed": true,
+      "reference_decision_input": [
+        [
+          "device",
+          "edge"
+        ],
+        null,
+        null,
+        null,
+        1.0
+      ],
+      "predicted_decision_input": [
+        [
+          "cloud",
+          "device",
+          "edge"
+        ],
+        null,
+        null,
+        null,
+        1.0
+      ]
+    },
+    {
+      "method": "constant",
+      "task_id": "exp2_transportation_new_19_op1_profile_03_canonical",
+      "field_errors": [
+        "domain",
+        "reliability",
+        "energy_priority"
+      ],
+      "effective_input_changed": true,
+      "reference_decision_input": [
+        [
+          "cloud",
+          "device",
+          "edge"
+        ],
+        null,
+        0.9995,
+        null,
+        1.0
+      ],
+      "predicted_decision_input": [
+        [
+          "cloud",
+          "device",
+          "edge"
+        ],
+        null,
+        null,
+        null,
+        1.0
+      ]
+    },
+    {
+      "method": "constant",
+      "task_id": "exp2_transportation_new_10_op2_profile_03_natural",
+      "field_errors": [
+        "domain",
+        "accuracy"
+      ],
+      "effective_input_changed": true,
+      "reference_decision_input": [
+        [
+          "cloud",
+          "device",
+          "edge"
+        ],
+        null,
+        null,
+        0.93,
+        1.0
+      ],
+      "predicted_decision_input": [
+        [
+          "cloud",
+          "device",
+          "edge"
+        ],
+        null,
+        null,
+        null,
+        1.0
+      ]
+    },
+    {
+      "method": "constant",
+      "task_id": "exp2_healthcare_new_09_op1_profile_03_canonical",
+      "field_errors": [
+        "domain",
+        "latency",
+        "reliability",
+        "energy_priority",
+        "divisibility"
+      ],
+      "effective_input_changed": true,
+      "reference_decision_input": [
+        [
+          "cloud",
+          "device",
+          "edge"
+        ],
+        0.12,
+        0.999,
+        null,
+        1.0
+      ],
+      "predicted_decision_input": [
+        [
+          "cloud",
+          "device",
+          "edge"
+        ],
+        null,
+        null,
+        null,
+        1.0
+      ]
+    },
+    {
+      "method": "constant",
+      "task_id": "exp2_other_new_16_op1_profile_01_canonical",
+      "field_errors": [
+        "latency",
+        "privacy",
+        "execution_policy"
+      ],
+      "effective_input_changed": true,
+      "reference_decision_input": [
+        [
+          "device",
+          "edge"
+        ],
+        3.0,
+        null,
+        null,
+        1.0
+      ],
+      "predicted_decision_input": [
+        [
+          "cloud",
+          "device",
+          "edge"
+        ],
+        null,
+        null,
+        null,
+        1.0
+      ]
+    },
+    {
+      "method": "constant",
+      "task_id": "exp2_industrial_new_10_op3_profile_03_natural",
+      "field_errors": [
+        "domain",
+        "privacy"
+      ],
+      "effective_input_changed": false,
+      "reference_decision_input": [
+        [
+          "cloud",
+          "device",
+          "edge"
+        ],
+        null,
+        null,
+        null,
+        1.0
+      ],
+      "predicted_decision_input": [
+        [
+          "cloud",
+          "device",
+          "edge"
+        ],
+        null,
+        null,
+        null,
+        1.0
+      ]
+    },
+    {
+      "method": "constant",
+      "task_id": "exp2_other_new_07_op3_profile_02_natural",
+      "field_errors": [
+        "execution_policy",
+        "accuracy",
+        "divisibility"
+      ],
+      "effective_input_changed": true,
+      "reference_decision_input": [
+        [
+          "cloud",
+          "device",
+          "edge"
+        ],
+        null,
+        null,
+        0.95,
+        1.0
+      ],
+      "predicted_decision_input": [
+        [
+          "cloud",
+          "device",
+          "edge"
+        ],
+        null,
+        null,
+        null,
+        1.0
+      ]
+    },
+    {
+      "method": "constant",
+      "task_id": "exp2_industrial_new_17_op3_profile_00_canonical",
+      "field_errors": [
+        "domain",
+        "latency",
+        "reliability",
+        "accuracy",
+        "energy_priority"
+      ],
+      "effective_input_changed": true,
+      "reference_decision_input": [
+        [
+          "cloud",
+          "device",
+          "edge"
+        ],
+        1.5,
+        0.9999,
+        0.97,
+        1.0
+      ],
+      "predicted_decision_input": [
+        [
+          "cloud",
+          "device",
+          "edge"
+        ],
+        null,
+        null,
+        null,
+        1.0
+      ]
+    },
+    {
+      "method": "constant",
+      "task_id": "exp2_public_safety_new_10_op2_profile_03_canonical",
+      "field_errors": [
+        "domain",
+        "execution_policy",
+        "accuracy",
+        "divisibility"
+      ],
+      "effective_input_changed": true,
+      "reference_decision_input": [
+        [
+          "cloud",
+          "device",
+          "edge"
+        ],
+        null,
+        null,
+        0.95,
+        1.0
+      ],
+      "predicted_decision_input": [
+        [
+          "cloud",
+          "device",
+          "edge"
+        ],
+        null,
+        null,
+        null,
+        1.0
+      ]
+    },
+    {
+      "method": "constant",
+      "task_id": "exp2_healthcare_new_02_op1_profile_01_canonical",
+      "field_errors": [
+        "domain",
+        "energy_priority"
+      ],
+      "effective_input_changed": false,
+      "reference_decision_input": [
+        [
+          "cloud",
+          "device",
+          "edge"
+        ],
+        null,
+        null,
+        null,
+        1.0
+      ],
+      "predicted_decision_input": [
+        [
+          "cloud",
+          "device",
+          "edge"
+        ],
+        null,
+        null,
+        null,
+        1.0
+      ]
+    },
+    {
+      "method": "constant",
+      "task_id": "exp2_consumer_new_16_op3_profile_01_canonical",
+      "field_errors": [
+        "domain",
+        "latency",
+        "privacy",
+        "execution_policy",
+        "energy_priority"
+      ],
+      "effective_input_changed": true,
+      "reference_decision_input": [
+        [
+          "device",
+          "edge"
+        ],
+        0.03,
+        null,
+        null,
+        1.0
+      ],
+      "predicted_decision_input": [
+        [
+          "cloud",
+          "device",
+          "edge"
+        ],
+        null,
+        null,
+        null,
+        1.0
+      ]
+    },
+    {
+      "method": "constant",
+      "task_id": "exp2_public_safety_new_10_op2_profile_03_natural",
+      "field_errors": [
+        "domain",
+        "execution_policy",
+        "accuracy",
+        "divisibility"
+      ],
+      "effective_input_changed": true,
+      "reference_decision_input": [
+        [
+          "cloud",
+          "device",
+          "edge"
+        ],
+        null,
+        null,
+        0.95,
+        1.0
+      ],
+      "predicted_decision_input": [
+        [
+          "cloud",
+          "device",
+          "edge"
+        ],
+        null,
+        null,
+        null,
+        1.0
+      ]
+    },
+    {
+      "method": "constant",
+      "task_id": "exp2_other_new_07_op3_profile_02_canonical",
+      "field_errors": [
+        "execution_policy",
+        "accuracy",
+        "divisibility"
+      ],
+      "effective_input_changed": false,
+      "reference_decision_input": [
+        [
+          "cloud",
+          "device",
+          "edge"
+        ],
+        null,
+        null,
+        null,
+        1.0
+      ],
+      "predicted_decision_input": [
+        [
+          "cloud",
+          "device",
+          "edge"
+        ],
+        null,
+        null,
+        null,
+        1.0
+      ]
+    },
+    {
+      "method": "constant",
+      "task_id": "exp2_consumer_new_03_op2_profile_02_natural",
+      "field_errors": [
+        "domain",
+        "latency"
+      ],
+      "effective_input_changed": true,
+      "reference_decision_input": [
+        [
+          "cloud",
+          "device",
+          "edge"
+        ],
+        0.5,
+        null,
+        null,
+        1.0
+      ],
+      "predicted_decision_input": [
+        [
+          "cloud",
+          "device",
+          "edge"
+        ],
+        null,
+        null,
+        null,
+        1.0
+      ]
+    },
+    {
+      "method": "constant",
+      "task_id": "exp2_agriculture_new_17_op1_profile_01_natural",
+      "field_errors": [
+        "domain",
+        "reliability",
+        "divisibility"
+      ],
+      "effective_input_changed": true,
+      "reference_decision_input": [
+        [
+          "cloud",
+          "device",
+          "edge"
+        ],
+        null,
+        0.99,
+        null,
+        1.0
+      ],
+      "predicted_decision_input": [
+        [
+          "cloud",
+          "device",
+          "edge"
+        ],
+        null,
+        null,
+        null,
+        1.0
+      ]
+    },
+    {
+      "method": "constant",
+      "task_id": "exp2_agriculture_new_07_op1_profile_03_natural",
+      "field_errors": [
+        "domain",
+        "privacy",
+        "execution_policy",
+        "energy_priority",
+        "divisibility"
+      ],
+      "effective_input_changed": true,
+      "reference_decision_input": [
+        [
+          "device",
+          "edge"
+        ],
+        null,
+        null,
+        null,
+        1.0
+      ],
+      "predicted_decision_input": [
+        [
+          "cloud",
+          "device",
+          "edge"
+        ],
+        null,
+        null,
+        null,
+        1.0
+      ]
+    },
+    {
+      "method": "constant",
+      "task_id": "exp2_smart_city_new_12_op3_profile_02_natural",
+      "field_errors": [
+        "domain",
+        "latency",
+        "execution_policy",
+        "accuracy"
+      ],
+      "effective_input_changed": true,
+      "reference_decision_input": [
+        [
+          "device",
+          "edge"
+        ],
+        3.0,
+        null,
+        0.95,
+        1.0
+      ],
+      "predicted_decision_input": [
+        [
+          "cloud",
+          "device",
+          "edge"
+        ],
+        null,
+        null,
+        null,
+        1.0
+      ]
+    },
+    {
+      "method": "constant",
+      "task_id": "exp2_transportation_new_01_op2_profile_03_natural",
+      "field_errors": [
+        "domain",
+        "latency",
+        "privacy",
+        "execution_policy"
+      ],
+      "effective_input_changed": true,
+      "reference_decision_input": [
+        [
+          "device",
+          "edge"
+        ],
+        4.0,
+        null,
+        null,
+        1.0
+      ],
+      "predicted_decision_input": [
+        [
+          "cloud",
+          "device",
+          "edge"
+        ],
+        null,
+        null,
+        null,
+        1.0
+      ]
+    },
+    {
+      "method": "constant",
+      "task_id": "exp2_healthcare_new_02_op1_profile_01_natural",
+      "field_errors": [
+        "domain",
+        "energy_priority"
+      ],
+      "effective_input_changed": false,
+      "reference_decision_input": [
+        [
+          "cloud",
+          "device",
+          "edge"
+        ],
+        null,
+        null,
+        null,
+        1.0
+      ],
+      "predicted_decision_input": [
+        [
+          "cloud",
+          "device",
+          "edge"
+        ],
+        null,
+        null,
+        null,
+        1.0
+      ]
+    },
+    {
+      "method": "constant",
+      "task_id": "exp2_other_new_20_op2_profile_03_canonical",
+      "field_errors": [
+        "divisibility"
+      ],
+      "effective_input_changed": false,
+      "reference_decision_input": [
+        [
+          "cloud",
+          "device",
+          "edge"
+        ],
+        null,
+        null,
+        null,
+        1.0
+      ],
+      "predicted_decision_input": [
+        [
+          "cloud",
+          "device",
+          "edge"
+        ],
+        null,
+        null,
+        null,
+        1.0
+      ]
+    },
+    {
+      "method": "constant",
+      "task_id": "exp2_industrial_new_10_op3_profile_03_canonical",
+      "field_errors": [
+        "domain",
+        "privacy"
+      ],
+      "effective_input_changed": false,
+      "reference_decision_input": [
+        [
+          "cloud",
+          "device",
+          "edge"
+        ],
+        null,
+        null,
+        null,
+        1.0
+      ],
+      "predicted_decision_input": [
+        [
+          "cloud",
+          "device",
+          "edge"
+        ],
+        null,
+        null,
+        null,
+        1.0
+      ]
+    },
+    {
+      "method": "constant",
+      "task_id": "exp2_industrial_new_04_op1_profile_03_canonical",
+      "field_errors": [
+        "domain",
+        "accuracy",
+        "energy_priority"
+      ],
+      "effective_input_changed": false,
+      "reference_decision_input": [
+        [
+          "cloud",
+          "device",
+          "edge"
+        ],
+        null,
+        null,
+        null,
+        1.0
+      ],
+      "predicted_decision_input": [
+        [
+          "cloud",
+          "device",
+          "edge"
+        ],
+        null,
+        null,
+        null,
+        1.0
+      ]
+    },
+    {
+      "method": "constant",
+      "task_id": "exp2_industrial_new_04_op1_profile_03_natural",
+      "field_errors": [
+        "domain",
+        "accuracy",
+        "energy_priority"
+      ],
+      "effective_input_changed": false,
+      "reference_decision_input": [
+        [
+          "cloud",
+          "device",
+          "edge"
+        ],
+        null,
+        null,
+        null,
+        1.0
+      ],
+      "predicted_decision_input": [
+        [
+          "cloud",
+          "device",
+          "edge"
+        ],
+        null,
+        null,
+        null,
+        1.0
+      ]
+    },
+    {
+      "method": "constant",
+      "task_id": "exp2_industrial_new_08_op3_profile_03_canonical",
+      "field_errors": [
+        "domain",
+        "latency",
+        "execution_policy",
+        "accuracy"
+      ],
+      "effective_input_changed": true,
+      "reference_decision_input": [
+        [
+          "device",
+          "edge"
+        ],
+        0.12,
+        null,
+        0.95,
+        1.0
+      ],
+      "predicted_decision_input": [
+        [
+          "cloud",
+          "device",
+          "edge"
+        ],
+        null,
+        null,
+        null,
+        1.0
+      ]
+    },
+    {
+      "method": "constant",
+      "task_id": "exp2_healthcare_new_19_op3_profile_01_natural",
+      "field_errors": [
+        "domain",
+        "execution_policy"
+      ],
+      "effective_input_changed": true,
+      "reference_decision_input": [
+        [
+          "device",
+          "edge"
+        ],
+        null,
+        null,
+        null,
+        1.0
+      ],
+      "predicted_decision_input": [
+        [
+          "cloud",
+          "device",
+          "edge"
+        ],
+        null,
+        null,
+        null,
+        1.0
+      ]
+    },
+    {
+      "method": "constant",
+      "task_id": "exp2_public_safety_new_13_op1_profile_03_canonical",
+      "field_errors": [
+        "domain",
+        "privacy",
+        "reliability",
+        "accuracy",
+        "energy_priority"
+      ],
+      "effective_input_changed": true,
+      "reference_decision_input": [
+        [
+          "cloud",
+          "device",
+          "edge"
+        ],
+        null,
+        0.99,
+        0.95,
+        1.0
+      ],
+      "predicted_decision_input": [
+        [
+          "cloud",
+          "device",
+          "edge"
+        ],
+        null,
+        null,
+        null,
+        1.0
+      ]
+    },
+    {
+      "method": "rule",
+      "task_id": "exp2_smart_city_new_18_op2_profile_02_natural",
+      "field_errors": [
+        "execution_policy"
+      ],
+      "effective_input_changed": true,
+      "reference_decision_input": [
+        [
+          "device",
+          "edge"
+        ],
+        null,
+        null,
+        null,
+        1.0
+      ],
+      "predicted_decision_input": [
+        [
+          "cloud",
+          "device",
+          "edge"
+        ],
+        null,
+        null,
+        null,
+        1.0
+      ]
+    },
+    {
+      "method": "rule",
+      "task_id": "exp2_industrial_new_08_op3_profile_03_natural",
+      "field_errors": [
+        "execution_policy"
+      ],
+      "effective_input_changed": true,
+      "reference_decision_input": [
+        [
+          "device",
+          "edge"
+        ],
+        0.12,
+        null,
+        0.95,
+        1.0
+      ],
+      "predicted_decision_input": [
+        [
+          "cloud",
+          "device",
+          "edge"
+        ],
+        0.12,
+        null,
+        0.95,
+        1.0
+      ]
+    },
+    {
+      "method": "rule",
+      "task_id": "exp2_public_safety_new_13_op1_profile_03_natural",
+      "field_errors": [
+        "privacy",
+        "energy_priority"
+      ],
+      "effective_input_changed": false,
+      "reference_decision_input": [
+        [
+          "cloud",
+          "device",
+          "edge"
+        ],
+        null,
+        0.99,
+        0.95,
+        1.0
+      ],
+      "predicted_decision_input": [
+        [
+          "cloud",
+          "device",
+          "edge"
+        ],
+        null,
+        0.99,
+        0.95,
+        1.0
+      ]
+    },
+    {
+      "method": "rule",
+      "task_id": "exp2_other_new_16_op1_profile_01_natural",
+      "field_errors": [
+        "privacy",
+        "execution_policy"
+      ],
+      "effective_input_changed": true,
+      "reference_decision_input": [
+        [
+          "device",
+          "edge"
+        ],
+        3.0,
+        null,
+        null,
+        1.0
+      ],
+      "predicted_decision_input": [
+        [
+          "cloud",
+          "device",
+          "edge"
+        ],
+        3.0,
+        null,
+        null,
+        1.0
+      ]
+    },
+    {
+      "method": "rule",
+      "task_id": "exp2_transportation_new_19_op1_profile_03_natural",
+      "field_errors": [
+        "energy_priority"
+      ],
+      "effective_input_changed": false,
+      "reference_decision_input": [
+        [
+          "cloud",
+          "device",
+          "edge"
+        ],
+        null,
+        0.9995,
+        null,
+        1.0
+      ],
+      "predicted_decision_input": [
+        [
+          "cloud",
+          "device",
+          "edge"
+        ],
+        null,
+        0.9995,
+        null,
+        1.0
+      ]
+    },
+    {
+      "method": "rule",
+      "task_id": "exp2_other_new_09_op3_profile_01_natural",
+      "field_errors": [
+        "latency"
+      ],
+      "effective_input_changed": false,
+      "reference_decision_input": [
+        [
+          "cloud",
+          "device",
+          "edge"
+        ],
+        null,
+        null,
+        null,
+        1.0
+      ],
+      "predicted_decision_input": [
+        [
+          "cloud",
+          "device",
+          "edge"
+        ],
+        null,
+        null,
+        null,
+        1.0
+      ]
+    },
+    {
+      "method": "rule",
+      "task_id": "exp2_consumer_new_10_op2_profile_03_canonical",
+      "field_errors": [
+        "reliability"
+      ],
+      "effective_input_changed": false,
+      "reference_decision_input": [
+        [
+          "cloud",
+          "device",
+          "edge"
+        ],
+        null,
+        0.98,
+        null,
+        1.0
+      ],
+      "predicted_decision_input": [
+        [
+          "cloud",
+          "device",
+          "edge"
+        ],
+        null,
+        0.98,
+        null,
+        1.0
+      ]
+    },
+    {
+      "method": "rule",
+      "task_id": "exp2_transportation_new_14_op2_profile_03_natural",
+      "field_errors": [
+        "energy_priority"
+      ],
+      "effective_input_changed": false,
+      "reference_decision_input": [
+        [
+          "cloud",
+          "device",
+          "edge"
+        ],
+        null,
+        0.95,
+        0.95,
+        1.0
+      ],
+      "predicted_decision_input": [
+        [
+          "cloud",
+          "device",
+          "edge"
+        ],
+        null,
+        0.95,
+        0.95,
+        1.0
+      ]
+    },
+    {
+      "method": "rule",
+      "task_id": "exp2_smart_city_new_02_op1_profile_01_canonical",
+      "field_errors": [
+        "domain"
+      ],
+      "effective_input_changed": false,
+      "reference_decision_input": [
+        [
+          "cloud",
+          "device",
+          "edge"
+        ],
+        null,
+        null,
+        null,
+        1.0
+      ],
+      "predicted_decision_input": [
+        [
+          "cloud",
+          "device",
+          "edge"
+        ],
+        null,
+        null,
+        null,
+        1.0
+      ]
+    },
+    {
+      "method": "rule",
+      "task_id": "exp2_consumer_new_10_op2_profile_03_natural",
+      "field_errors": [
+        "domain",
+        "reliability",
+        "energy_priority"
+      ],
+      "effective_input_changed": false,
+      "reference_decision_input": [
+        [
+          "cloud",
+          "device",
+          "edge"
+        ],
+        null,
+        0.98,
+        null,
+        1.0
+      ],
+      "predicted_decision_input": [
+        [
+          "cloud",
+          "device",
+          "edge"
+        ],
+        null,
+        0.98,
+        null,
+        1.0
+      ]
+    },
+    {
+      "method": "rule",
+      "task_id": "exp2_consumer_new_16_op3_profile_01_natural",
+      "field_errors": [
+        "domain",
+        "execution_policy"
+      ],
+      "effective_input_changed": true,
+      "reference_decision_input": [
+        [
+          "device",
+          "edge"
+        ],
+        0.03,
+        null,
+        null,
+        1.0
+      ],
+      "predicted_decision_input": [
+        [
+          "cloud",
+          "device",
+          "edge"
+        ],
+        0.03,
+        null,
+        null,
+        1.0
+      ]
+    },
+    {
+      "method": "rule",
+      "task_id": "exp2_agriculture_new_08_op2_profile_01_natural",
+      "field_errors": [
+        "execution_policy",
+        "energy_priority"
+      ],
+      "effective_input_changed": true,
+      "reference_decision_input": [
+        [
+          "device",
+          "edge"
+        ],
+        null,
+        null,
+        0.95,
+        1.0
+      ],
+      "predicted_decision_input": [
+        [
+          "cloud",
+          "device",
+          "edge"
+        ],
+        null,
+        null,
+        0.95,
+        1.0
+      ]
+    },
+    {
+      "method": "rule",
+      "task_id": "exp2_healthcare_new_09_op1_profile_03_natural",
+      "field_errors": [
+        "energy_priority",
+        "divisibility"
+      ],
+      "effective_input_changed": false,
+      "reference_decision_input": [
+        [
+          "cloud",
+          "device",
+          "edge"
+        ],
+        0.12,
+        0.999,
+        null,
+        1.0
+      ],
+      "predicted_decision_input": [
+        [
+          "cloud",
+          "device",
+          "edge"
+        ],
+        0.12,
+        0.999,
+        null,
+        1.0
+      ]
+    },
+    {
+      "method": "rule",
+      "task_id": "exp2_agriculture_new_19_op3_profile_03_natural",
+      "field_errors": [
+        "privacy"
+      ],
+      "effective_input_changed": false,
+      "reference_decision_input": [
+        [
+          "cloud",
+          "device",
+          "edge"
+        ],
+        1.5,
+        null,
+        null,
+        1.0
+      ],
+      "predicted_decision_input": [
+        [
+          "cloud",
+          "device",
+          "edge"
+        ],
+        1.5,
+        null,
+        null,
+        1.0
+      ]
+    },
+    {
+      "method": "rule",
+      "task_id": "exp2_other_new_20_op2_profile_03_natural",
+      "field_errors": [
+        "divisibility"
+      ],
+      "effective_input_changed": false,
+      "reference_decision_input": [
+        [
+          "cloud",
+          "device",
+          "edge"
+        ],
+        null,
+        null,
+        null,
+        1.0
+      ],
+      "predicted_decision_input": [
+        [
+          "cloud",
+          "device",
+          "edge"
+        ],
+        null,
+        null,
+        null,
+        1.0
+      ]
+    },
+    {
+      "method": "rule",
+      "task_id": "exp2_industrial_new_10_op3_profile_03_natural",
+      "field_errors": [
+        "privacy"
+      ],
+      "effective_input_changed": false,
+      "reference_decision_input": [
+        [
+          "cloud",
+          "device",
+          "edge"
+        ],
+        null,
+        null,
+        null,
+        1.0
+      ],
+      "predicted_decision_input": [
+        [
+          "cloud",
+          "device",
+          "edge"
+        ],
+        null,
+        null,
+        null,
+        1.0
+      ]
+    },
+    {
+      "method": "rule",
+      "task_id": "exp2_other_new_07_op3_profile_02_natural",
+      "field_errors": [
+        "execution_policy"
+      ],
+      "effective_input_changed": false,
+      "reference_decision_input": [
+        [
+          "cloud",
+          "device",
+          "edge"
+        ],
+        null,
+        null,
+        0.95,
+        1.0
+      ],
+      "predicted_decision_input": [
+        [
+          "cloud",
+          "device",
+          "edge"
+        ],
+        null,
+        null,
+        0.95,
+        1.0
+      ]
+    },
+    {
+      "method": "rule",
+      "task_id": "exp2_public_safety_new_10_op2_profile_03_natural",
+      "field_errors": [
+        "execution_policy",
+        "divisibility"
+      ],
+      "effective_input_changed": false,
+      "reference_decision_input": [
+        [
+          "cloud",
+          "device",
+          "edge"
+        ],
+        null,
+        null,
+        0.95,
+        1.0
+      ],
+      "predicted_decision_input": [
+        [
+          "cloud",
+          "device",
+          "edge"
+        ],
+        null,
+        null,
+        0.95,
+        1.0
+      ]
+    },
+    {
+      "method": "rule",
+      "task_id": "exp2_agriculture_new_17_op1_profile_01_natural",
+      "field_errors": [
+        "divisibility"
+      ],
+      "effective_input_changed": false,
+      "reference_decision_input": [
+        [
+          "cloud",
+          "device",
+          "edge"
+        ],
+        null,
+        0.99,
+        null,
+        1.0
+      ],
+      "predicted_decision_input": [
+        [
+          "cloud",
+          "device",
+          "edge"
+        ],
+        null,
+        0.99,
+        null,
+        1.0
+      ]
+    },
+    {
+      "method": "rule",
+      "task_id": "exp2_agriculture_new_07_op1_profile_03_natural",
+      "field_errors": [
+        "privacy",
+        "execution_policy",
+        "energy_priority"
+      ],
+      "effective_input_changed": true,
+      "reference_decision_input": [
+        [
+          "device",
+          "edge"
+        ],
+        null,
+        null,
+        null,
+        1.0
+      ],
+      "predicted_decision_input": [
+        [
+          "cloud",
+          "device",
+          "edge"
+        ],
+        null,
+        null,
+        null,
+        1.0
+      ]
+    },
+    {
+      "method": "rule",
+      "task_id": "exp2_smart_city_new_12_op3_profile_02_natural",
+      "field_errors": [
+        "execution_policy"
+      ],
+      "effective_input_changed": true,
+      "reference_decision_input": [
+        [
+          "device",
+          "edge"
+        ],
+        3.0,
+        null,
+        0.95,
+        1.0
+      ],
+      "predicted_decision_input": [
+        [
+          "cloud",
+          "device",
+          "edge"
+        ],
+        3.0,
+        null,
+        0.95,
+        1.0
+      ]
+    },
+    {
+      "method": "rule",
+      "task_id": "exp2_transportation_new_01_op2_profile_03_natural",
+      "field_errors": [
+        "latency",
+        "privacy",
+        "execution_policy"
+      ],
+      "effective_input_changed": true,
+      "reference_decision_input": [
+        [
+          "device",
+          "edge"
+        ],
+        4.0,
+        null,
+        null,
+        1.0
+      ],
+      "predicted_decision_input": [
+        [
+          "cloud",
+          "device",
+          "edge"
+        ],
+        null,
+        null,
+        null,
+        1.0
+      ]
+    },
+    {
+      "method": "rule",
+      "task_id": "exp2_healthcare_new_02_op1_profile_01_natural",
+      "field_errors": [
+        "energy_priority"
+      ],
+      "effective_input_changed": false,
+      "reference_decision_input": [
+        [
+          "cloud",
+          "device",
+          "edge"
+        ],
+        null,
+        null,
+        null,
+        1.0
+      ],
+      "predicted_decision_input": [
+        [
+          "cloud",
+          "device",
+          "edge"
+        ],
+        null,
+        null,
+        null,
+        1.0
+      ]
+    },
+    {
+      "method": "rule",
+      "task_id": "exp2_industrial_new_04_op1_profile_03_natural",
+      "field_errors": [
+        "accuracy",
+        "energy_priority"
+      ],
+      "effective_input_changed": true,
+      "reference_decision_input": [
+        [
+          "cloud",
+          "device",
+          "edge"
+        ],
+        null,
+        null,
+        null,
+        1.0
+      ],
+      "predicted_decision_input": [
+        [
+          "cloud",
+          "device",
+          "edge"
+        ],
+        null,
+        null,
+        0.95,
+        1.0
+      ]
+    },
+    {
+      "method": "rule",
+      "task_id": "exp2_healthcare_new_19_op3_profile_01_natural",
+      "field_errors": [
+        "execution_policy"
+      ],
+      "effective_input_changed": true,
+      "reference_decision_input": [
+        [
+          "device",
+          "edge"
+        ],
+        null,
+        null,
+        null,
+        1.0
+      ],
+      "predicted_decision_input": [
+        [
+          "cloud",
+          "device",
+          "edge"
+        ],
+        null,
+        null,
+        null,
+        1.0
+      ]
+    },
+    {
+      "method": "tfidf",
+      "task_id": "exp2_transportation_new_19_op1_profile_03_natural",
+      "field_errors": [
+        "energy_priority"
+      ],
+      "effective_input_changed": false,
+      "reference_decision_input": [
+        [
+          "cloud",
+          "device",
+          "edge"
+        ],
+        null,
+        0.9995,
+        null,
+        1.0
+      ],
+      "predicted_decision_input": [
+        [
+          "cloud",
+          "device",
+          "edge"
+        ],
+        null,
+        0.9995,
+        null,
+        1.0
+      ]
+    },
+    {
+      "method": "tfidf",
+      "task_id": "exp2_smart_city_new_02_op1_profile_01_canonical",
+      "field_errors": [
+        "domain"
+      ],
+      "effective_input_changed": false,
+      "reference_decision_input": [
+        [
+          "cloud",
+          "device",
+          "edge"
+        ],
+        null,
+        null,
+        null,
+        1.0
+      ],
+      "predicted_decision_input": [
+        [
+          "cloud",
+          "device",
+          "edge"
+        ],
+        null,
+        null,
+        null,
+        1.0
+      ]
+    },
+    {
+      "method": "tfidf",
+      "task_id": "exp2_consumer_new_16_op3_profile_01_natural",
+      "field_errors": [
+        "latency"
+      ],
+      "effective_input_changed": false,
+      "reference_decision_input": [
+        [
+          "device",
+          "edge"
+        ],
+        0.03,
+        null,
+        null,
+        1.0
+      ],
+      "predicted_decision_input": [
+        [
+          "device",
+          "edge"
+        ],
+        0.03,
+        null,
+        null,
+        1.0
+      ]
+    },
+    {
+      "method": "tfidf",
+      "task_id": "exp2_consumer_new_16_op3_profile_01_canonical",
+      "field_errors": [
+        "latency"
+      ],
+      "effective_input_changed": false,
+      "reference_decision_input": [
+        [
+          "device",
+          "edge"
+        ],
+        0.03,
+        null,
+        null,
+        1.0
+      ],
+      "predicted_decision_input": [
+        [
+          "device",
+          "edge"
+        ],
+        0.03,
+        null,
+        null,
+        1.0
+      ]
+    },
+    {
+      "method": "tfidf",
+      "task_id": "exp2_transportation_new_01_op2_profile_03_natural",
+      "field_errors": [
+        "latency"
+      ],
+      "effective_input_changed": true,
+      "reference_decision_input": [
+        [
+          "device",
+          "edge"
+        ],
+        4.0,
+        null,
+        null,
+        1.0
+      ],
+      "predicted_decision_input": [
+        [
+          "device",
+          "edge"
+        ],
+        null,
+        null,
+        null,
+        1.0
+      ]
+    },
+    {
+      "method": "e5_frozen",
+      "task_id": "exp2_public_safety_new_13_op1_profile_03_natural",
+      "field_errors": [
+        "reliability"
+      ],
+      "effective_input_changed": true,
+      "reference_decision_input": [
+        [
+          "cloud",
+          "device",
+          "edge"
+        ],
+        null,
+        0.99,
+        0.95,
+        1.0
+      ],
+      "predicted_decision_input": [
+        [
+          "cloud",
+          "device",
+          "edge"
+        ],
+        null,
+        null,
+        0.95,
+        1.0
+      ]
+    },
+    {
+      "method": "e5_frozen",
+      "task_id": "exp2_smart_city_new_12_op3_profile_02_canonical",
+      "field_errors": [
+        "latency"
+      ],
+      "effective_input_changed": false,
+      "reference_decision_input": [
+        [
+          "device",
+          "edge"
+        ],
+        3.0,
+        null,
+        0.95,
+        1.0
+      ],
+      "predicted_decision_input": [
+        [
+          "device",
+          "edge"
+        ],
+        3.0,
+        null,
+        0.95,
+        1.0
+      ]
+    },
+    {
+      "method": "e5_frozen",
+      "task_id": "exp2_transportation_new_14_op2_profile_03_canonical",
+      "field_errors": [
+        "reliability"
+      ],
+      "effective_input_changed": false,
+      "reference_decision_input": [
+        [
+          "cloud",
+          "device",
+          "edge"
+        ],
+        null,
+        0.95,
+        0.95,
+        1.0
+      ],
+      "predicted_decision_input": [
+        [
+          "cloud",
+          "device",
+          "edge"
+        ],
+        null,
+        0.95,
+        0.95,
+        1.0
+      ]
+    },
+    {
+      "method": "e5_frozen",
+      "task_id": "exp2_transportation_new_19_op1_profile_03_natural",
+      "field_errors": [
+        "energy_priority"
+      ],
+      "effective_input_changed": false,
+      "reference_decision_input": [
+        [
+          "cloud",
+          "device",
+          "edge"
+        ],
+        null,
+        0.9995,
+        null,
+        1.0
+      ],
+      "predicted_decision_input": [
+        [
+          "cloud",
+          "device",
+          "edge"
+        ],
+        null,
+        0.9995,
+        null,
+        1.0
+      ]
+    },
+    {
+      "method": "e5_frozen",
+      "task_id": "exp2_other_new_09_op3_profile_01_natural",
+      "field_errors": [
+        "privacy"
+      ],
+      "effective_input_changed": false,
+      "reference_decision_input": [
+        [
+          "cloud",
+          "device",
+          "edge"
+        ],
+        null,
+        null,
+        null,
+        1.0
+      ],
+      "predicted_decision_input": [
+        [
+          "cloud",
+          "device",
+          "edge"
+        ],
+        null,
+        null,
+        null,
+        1.0
+      ]
+    },
+    {
+      "method": "e5_frozen",
+      "task_id": "exp2_consumer_new_10_op2_profile_03_canonical",
+      "field_errors": [
+        "reliability"
+      ],
+      "effective_input_changed": false,
+      "reference_decision_input": [
+        [
+          "cloud",
+          "device",
+          "edge"
+        ],
+        null,
+        0.98,
+        null,
+        1.0
+      ],
+      "predicted_decision_input": [
+        [
+          "cloud",
+          "device",
+          "edge"
+        ],
+        null,
+        0.98,
+        null,
+        1.0
+      ]
+    },
+    {
+      "method": "e5_frozen",
+      "task_id": "exp2_transportation_new_14_op2_profile_03_natural",
+      "field_errors": [
+        "reliability"
+      ],
+      "effective_input_changed": false,
+      "reference_decision_input": [
+        [
+          "cloud",
+          "device",
+          "edge"
+        ],
+        null,
+        0.95,
+        0.95,
+        1.0
+      ],
+      "predicted_decision_input": [
+        [
+          "cloud",
+          "device",
+          "edge"
+        ],
+        null,
+        0.95,
+        0.95,
+        1.0
+      ]
+    },
+    {
+      "method": "e5_frozen",
+      "task_id": "exp2_smart_city_new_02_op1_profile_01_canonical",
+      "field_errors": [
+        "domain"
+      ],
+      "effective_input_changed": false,
+      "reference_decision_input": [
+        [
+          "cloud",
+          "device",
+          "edge"
+        ],
+        null,
+        null,
+        null,
+        1.0
+      ],
+      "predicted_decision_input": [
+        [
+          "cloud",
+          "device",
+          "edge"
+        ],
+        null,
+        null,
+        null,
+        1.0
+      ]
+    },
+    {
+      "method": "e5_frozen",
+      "task_id": "exp2_consumer_new_16_op3_profile_01_natural",
+      "field_errors": [
+        "latency",
+        "privacy",
+        "execution_policy"
+      ],
+      "effective_input_changed": true,
+      "reference_decision_input": [
+        [
+          "device",
+          "edge"
+        ],
+        0.03,
+        null,
+        null,
+        1.0
+      ],
+      "predicted_decision_input": [
+        [
+          "device",
+          "edge"
+        ],
+        null,
+        null,
+        null,
+        1.0
+      ]
+    },
+    {
+      "method": "e5_frozen",
+      "task_id": "exp2_smart_city_new_19_op2_profile_02_natural",
+      "field_errors": [
+        "privacy"
+      ],
+      "effective_input_changed": false,
+      "reference_decision_input": [
+        [
+          "cloud",
+          "device",
+          "edge"
+        ],
+        null,
+        null,
+        null,
+        1.0
+      ],
+      "predicted_decision_input": [
+        [
+          "cloud",
+          "device",
+          "edge"
+        ],
+        null,
+        null,
+        null,
+        1.0
+      ]
+    },
+    {
+      "method": "e5_frozen",
+      "task_id": "exp2_healthcare_new_09_op1_profile_03_natural",
+      "field_errors": [
+        "reliability"
+      ],
+      "effective_input_changed": false,
+      "reference_decision_input": [
+        [
+          "cloud",
+          "device",
+          "edge"
+        ],
+        0.12,
+        0.999,
+        null,
+        1.0
+      ],
+      "predicted_decision_input": [
+        [
+          "cloud",
+          "device",
+          "edge"
+        ],
+        0.12,
+        0.999,
+        null,
+        1.0
+      ]
+    },
+    {
+      "method": "e5_frozen",
+      "task_id": "exp2_healthcare_new_09_op1_profile_03_canonical",
+      "field_errors": [
+        "reliability"
+      ],
+      "effective_input_changed": false,
+      "reference_decision_input": [
+        [
+          "cloud",
+          "device",
+          "edge"
+        ],
+        0.12,
+        0.999,
+        null,
+        1.0
+      ],
+      "predicted_decision_input": [
+        [
+          "cloud",
+          "device",
+          "edge"
+        ],
+        0.12,
+        0.999,
+        null,
+        1.0
+      ]
+    },
+    {
+      "method": "e5_frozen",
+      "task_id": "exp2_consumer_new_16_op3_profile_01_canonical",
+      "field_errors": [
+        "latency"
+      ],
+      "effective_input_changed": false,
+      "reference_decision_input": [
+        [
+          "device",
+          "edge"
+        ],
+        0.03,
+        null,
+        null,
+        1.0
+      ],
+      "predicted_decision_input": [
+        [
+          "device",
+          "edge"
+        ],
+        0.03,
+        null,
+        null,
+        1.0
+      ]
+    },
+    {
+      "method": "e5_frozen",
+      "task_id": "exp2_other_new_07_op3_profile_02_canonical",
+      "field_errors": [
+        "accuracy"
+      ],
+      "effective_input_changed": true,
+      "reference_decision_input": [
+        [
+          "cloud",
+          "device",
+          "edge"
+        ],
+        null,
+        null,
+        null,
+        1.0
+      ],
+      "predicted_decision_input": [
+        [
+          "cloud",
+          "device",
+          "edge"
+        ],
+        null,
+        null,
+        0.95,
+        1.0
+      ]
+    },
+    {
+      "method": "e5_frozen",
+      "task_id": "exp2_agriculture_new_17_op1_profile_01_natural",
+      "field_errors": [
+        "privacy"
+      ],
+      "effective_input_changed": false,
+      "reference_decision_input": [
+        [
+          "cloud",
+          "device",
+          "edge"
+        ],
+        null,
+        0.99,
+        null,
+        1.0
+      ],
+      "predicted_decision_input": [
+        [
+          "cloud",
+          "device",
+          "edge"
+        ],
+        null,
+        0.99,
+        null,
+        1.0
+      ]
+    },
+    {
+      "method": "e5_frozen",
+      "task_id": "exp2_agriculture_new_07_op1_profile_03_natural",
+      "field_errors": [
+        "privacy"
+      ],
+      "effective_input_changed": false,
+      "reference_decision_input": [
+        [
+          "device",
+          "edge"
+        ],
+        null,
+        null,
+        null,
+        1.0
+      ],
+      "predicted_decision_input": [
+        [
+          "device",
+          "edge"
+        ],
+        null,
+        null,
+        null,
+        1.0
+      ]
+    },
+    {
+      "method": "e5_frozen",
+      "task_id": "exp2_smart_city_new_12_op3_profile_02_natural",
+      "field_errors": [
+        "latency"
+      ],
+      "effective_input_changed": false,
+      "reference_decision_input": [
+        [
+          "device",
+          "edge"
+        ],
+        3.0,
+        null,
+        0.95,
+        1.0
+      ],
+      "predicted_decision_input": [
+        [
+          "device",
+          "edge"
+        ],
+        3.0,
+        null,
+        0.95,
+        1.0
+      ]
+    },
+    {
+      "method": "e5_frozen",
+      "task_id": "exp2_transportation_new_01_op2_profile_03_natural",
+      "field_errors": [
+        "latency"
+      ],
+      "effective_input_changed": true,
+      "reference_decision_input": [
+        [
+          "device",
+          "edge"
+        ],
+        4.0,
+        null,
+        null,
+        1.0
+      ],
+      "predicted_decision_input": [
+        [
+          "device",
+          "edge"
+        ],
+        null,
+        null,
+        null,
+        1.0
+      ]
+    },
+    {
+      "method": "e5_finetuned",
+      "task_id": "exp2_transportation_new_19_op1_profile_03_natural",
+      "field_errors": [
+        "energy_priority"
+      ],
+      "effective_input_changed": false,
+      "reference_decision_input": [
+        [
+          "cloud",
+          "device",
+          "edge"
+        ],
+        null,
+        0.9995,
+        null,
+        1.0
+      ],
+      "predicted_decision_input": [
+        [
+          "cloud",
+          "device",
+          "edge"
+        ],
+        null,
+        0.9995,
+        null,
+        1.0
+      ]
+    },
+    {
+      "method": "e5_finetuned",
+      "task_id": "exp2_smart_city_new_02_op1_profile_01_canonical",
+      "field_errors": [
+        "domain"
+      ],
+      "effective_input_changed": false,
+      "reference_decision_input": [
+        [
+          "cloud",
+          "device",
+          "edge"
+        ],
+        null,
+        null,
+        null,
+        1.0
+      ],
+      "predicted_decision_input": [
+        [
+          "cloud",
+          "device",
+          "edge"
+        ],
+        null,
+        null,
+        null,
+        1.0
+      ]
+    },
+    {
+      "method": "e5_finetuned",
+      "task_id": "exp2_transportation_new_01_op2_profile_03_natural",
+      "field_errors": [
+        "latency"
+      ],
+      "effective_input_changed": true,
+      "reference_decision_input": [
+        [
+          "device",
+          "edge"
+        ],
+        4.0,
+        null,
+        null,
+        1.0
+      ],
+      "predicted_decision_input": [
+        [
+          "device",
+          "edge"
+        ],
+        null,
+        null,
+        null,
+        1.0
+      ]
+    },
+    {
+      "method": "qwen3_8b_qlora",
+      "task_id": "exp2_consumer_new_03_op2_profile_02_canonical",
+      "field_errors": [
+        "domain"
+      ],
+      "effective_input_changed": false,
+      "reference_decision_input": [
+        [
+          "cloud",
+          "device",
+          "edge"
+        ],
+        0.5,
+        null,
+        null,
+        1.0
+      ],
+      "predicted_decision_input": [
+        [
+          "cloud",
+          "device",
+          "edge"
+        ],
+        0.5,
+        null,
+        null,
+        1.0
+      ]
+    },
+    {
+      "method": "qwen3_8b_qlora",
+      "task_id": "exp2_transportation_new_19_op1_profile_03_natural",
+      "field_errors": [
+        "energy_priority"
+      ],
+      "effective_input_changed": false,
+      "reference_decision_input": [
+        [
+          "cloud",
+          "device",
+          "edge"
+        ],
+        null,
+        0.9995,
+        null,
+        1.0
+      ],
+      "predicted_decision_input": [
+        [
+          "cloud",
+          "device",
+          "edge"
+        ],
+        null,
+        0.9995,
+        null,
+        1.0
+      ]
+    },
+    {
+      "method": "qwen3_8b_qlora",
+      "task_id": "exp2_smart_city_new_02_op1_profile_01_canonical",
+      "field_errors": [
+        "domain"
+      ],
+      "effective_input_changed": false,
+      "reference_decision_input": [
+        [
+          "cloud",
+          "device",
+          "edge"
+        ],
+        null,
+        null,
+        null,
+        1.0
+      ],
+      "predicted_decision_input": [
+        [
+          "cloud",
+          "device",
+          "edge"
+        ],
+        null,
+        null,
+        null,
+        1.0
+      ]
+    },
+    {
+      "method": "qwen3_8b_qlora",
+      "task_id": "exp2_consumer_new_10_op2_profile_03_natural",
+      "field_errors": [
+        "domain"
+      ],
+      "effective_input_changed": false,
+      "reference_decision_input": [
+        [
+          "cloud",
+          "device",
+          "edge"
+        ],
+        null,
+        0.98,
+        null,
+        1.0
+      ],
+      "predicted_decision_input": [
+        [
+          "cloud",
+          "device",
+          "edge"
+        ],
+        null,
+        0.98,
+        null,
+        1.0
+      ]
+    },
+    {
+      "method": "qwen3_8b_qlora",
+      "task_id": "exp2_consumer_new_16_op3_profile_01_natural",
+      "field_errors": [
+        "domain"
+      ],
+      "effective_input_changed": false,
+      "reference_decision_input": [
+        [
+          "device",
+          "edge"
+        ],
+        0.03,
+        null,
+        null,
+        1.0
+      ],
+      "predicted_decision_input": [
+        [
+          "device",
+          "edge"
+        ],
+        0.03,
+        null,
+        null,
+        1.0
+      ]
+    },
+    {
+      "method": "qwen3_8b_qlora",
+      "task_id": "exp2_consumer_new_16_op3_profile_01_canonical",
+      "field_errors": [
+        "domain"
+      ],
+      "effective_input_changed": false,
+      "reference_decision_input": [
+        [
+          "device",
+          "edge"
+        ],
+        0.03,
+        null,
+        null,
+        1.0
+      ],
+      "predicted_decision_input": [
+        [
+          "device",
+          "edge"
+        ],
+        0.03,
+        null,
+        null,
+        1.0
+      ]
+    },
+    {
+      "method": "qwen3_8b_qlora",
+      "task_id": "exp2_consumer_new_03_op2_profile_02_natural",
+      "field_errors": [
+        "domain"
+      ],
+      "effective_input_changed": false,
+      "reference_decision_input": [
+        [
+          "cloud",
+          "device",
+          "edge"
+        ],
+        0.5,
+        null,
+        null,
+        1.0
+      ],
+      "predicted_decision_input": [
+        [
+          "cloud",
+          "device",
+          "edge"
+        ],
+        0.5,
+        null,
+        null,
+        1.0
+      ]
+    },
+    {
+      "method": "qwen3_8b_qlora",
+      "task_id": "exp2_transportation_new_01_op2_profile_03_natural",
+      "field_errors": [
+        "latency"
+      ],
+      "effective_input_changed": true,
+      "reference_decision_input": [
+        [
+          "device",
+          "edge"
+        ],
+        4.0,
+        null,
+        null,
+        1.0
+      ],
+      "predicted_decision_input": [
+        [
+          "device",
+          "edge"
+        ],
+        null,
+        null,
+        null,
+        1.0
+      ]
+    }
+  ],
+  "raw_annotations_changed": false
+}

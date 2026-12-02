@@ -1,0 +1,52 @@
+{
+  "date": "2026-12-02",
+  "semantic_results_sha256": "b5968d18671896c72d45b6ba38cfbaf2436f4b0d5131f6729f88257763c9bd1e",
+  "offloading_summary_sha256": "17877bd017a206e36d061b02043ff348b082024c375e731a1cb643fe503df3ee",
+  "advisor_markdown_sha256": "e6bf67842d0d18e095ea812c06ade4f0757294330c5a290018d8d1b349fc09ef",
+  "phase_report_sha256": "0aa8faaac5dcc71c8d8ede95192daf11efa071c4934a4090524248cb34342014",
+  "historical_publication_evidence_left_as_a_versioned_snapshot": true,
+  "final_artifact_sha256": {
+    "TEZ_DANISMANI_MEVCUT_DURUM_VE_LITERATUR_OZETI.docx": "fa46e56111afd9c11a0cfde1c91f75032acb25161bb95b59a72fea0e21289116",
+    "docs/advisor_assets/preflight_semantic_20261202.png": "44a4b8367c345aa83f79fe80636460e9a1a717d309d806fd5a8bd506b82fbf50",
+    "docs/advisor_assets/preflight_offloading_20261202.png": "4623514ed1354b62f4152be511e84624690ee400816fa891ebb3f1acf81c2a88",
+    "data/semantic_benchmark/expanded_v2/annotation/preflight/offloading/comparison.paired_20261202.csv": "22abd4590abb08d08c52c84b944c5f2b02f808e92764a60012f1e0487e072afd",
+    "data/semantic_benchmark/expanded_v2/annotation/preflight/offloading/projection_audit.paired_20261202.json": "534856052789e7cd701c820c956612d8c74380ba10f8d86e4d4f394c45f0c487"
+  },
+  "verification": {
+    "pytest_passed": 321,
+    "ruff_new_source_and_test_files": 9,
+    "strict_mypy_production_files": 7,
+    "mypy_python_version": "3.12",
+    "mypy_follow_imports": "silent",
+    "word_text_parity_verified": true,
+    "word_embedded_figures": 7,
+    "markdown_generator_idempotence_verified": true
+  },
+  "completed_training": {
+    "ppo_policies": 30,
+    "requested_steps_per_policy": 150000,
+    "actual_steps_per_policy": 151552,
+    "preview_noise_regimes": [
+      0.0,
+      0.5
+    ],
+    "ppo_training_seeds": 5,
+    "extractor_training_seed_repetitions": 1
+  },
+  "completion_environment": {
+    "python": "3.12.0",
+    "system": "Windows",
+    "packages": {
+      "torch": "2.7.1+cu118",
+      "numpy": "2.5.5",
+      "gymnasium": "1.4.0",
+      "stable-baselines3": "2.9.2",
+      "sb3-contrib": "2.9.2",
+      "scikit-learn": "1.9.1",
+      "matplotlib": "3.11.2",
+      "pytest": "9.2.0",
+      "mypy": "1.20.2",
+      "ruff": "0.17.6"
+    }
+  }
+}
