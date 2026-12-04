@@ -1,5 +1,15 @@
 # Faz 1 Araştırma Sözleşmesi
 
+> **04.12.2026 resmî kapsam düzeltmesi:** Kullanıcı okula bildirilen başlığın
+> “Yeni Nesil Kenar Ağlarında Büyük Dil Modeli Yönlendirmeli Derin Pekiştirmeli
+> Öğrenme ile Semantik Odaklı Görev Boşaltma ve Dinamik Kaynak Tahsisi” olduğunu
+> doğruladı. Yetkili kayıt `configs/registered_thesis_scope.v1.json` içindedir.
+> Aşağıdaki dondurulmuş başlık/kapsam, görev boşaltma için daraltılmış deneysel
+> çalışma kapsamıdır; resmî tez başlığının yerine geçmez. Mevcut eylem uzayı
+> kaynak tahsisi içermediğinden tezin o bileşeni henüz tamamlanmadı. Bu not eski
+> deney ayarlarını veya sonuçlarını değiştirmez. Güncel durum ve tamamlama planı
+> depo kökündeki danışman raporundadır.
+
 **Sürüm:** 1.0.0
 
 **Durum:** Faz 2 için donduruldu

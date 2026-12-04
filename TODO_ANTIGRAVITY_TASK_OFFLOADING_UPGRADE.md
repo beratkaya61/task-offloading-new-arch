@@ -1,5 +1,13 @@
 # Task Offloading New Architecture — Bilimsel ve Mimari Sözleşme
 
+> **04.12.2026 resmî kapsam notu:** Okula bildirilen tez başlığı kullanıcı
+> tarafından doğrulandı; kayıt `configs/registered_thesis_scope.v1.json`
+> içindedir. Başlık dinamik kaynak tahsisini içerir. Mevcut MaskablePPO yalnızca
+> hedef seçiyor; CPU/bant genişliği tahsisi henüz yok. Ana insan etiketlemesi ve
+> nihai değerlendirme de tamamlanmadı. Aşağıdaki faz işaretleri kendi dar
+> deneysel kapsamlarını anlatır. Güncel kalan işler danışman raporunun Bölüm 8
+> içindedir; geçmiş kapanışlar tezin tamamlandığı anlamına gelmez.
+
 Bu belge projenin “kuzey yıldızı”dır. `task.md` ilerlemeyi, bu dosya ise bir işin kabul edilmesi için gereken kaliteyi tanımlar.
 
 ## 1. Ana araştırma hedefi

@@ -1,0 +1,15 @@
+{
+  "version": "1.0.0",
+  "confirmed_by_user_on": "2026-12-04",
+  "registered_title_tr": "Yeni Nesil Kenar Ağlarında Büyük Dil Modeli Yönlendirmeli Derin Pekiştirmeli Öğrenme ile Semantik Odaklı Görev Boşaltma ve Dinamik Kaynak Tahsisi",
+  "authority": "User supplied the title registered with the university; this takes precedence over the narrower working title.",
+  "current_implemented_components": [
+    "task_specific_semantic_extraction",
+    "maskable_ppo_destination_selection",
+    "paired_trace_driven_hybrid_simulation"
+  ],
+  "missing_component_for_title_coverage": "dynamic_resource_allocation_as_an_explicit_decision_with_shared_capacity_constraints",
+  "current_action_space_has_resource_allocation": false,
+  "experimental_contract_preserved": "configs/research_contract.json",
+  "note": "Records the official thesis scope; does not change past experiment settings or claim that resource allocation is implemented."
+}

@@ -11,6 +11,25 @@ Bu dosya günlük ilerleme listesidir. Bilimsel kurallar için `TODO_ANTIGRAVITY
 - Raw data, model checkpoint ve büyük deney çıktıları Git’e eklenmez.
 - Kullanıcı istemeden commit atılmaz.
 
+## 04.12.2026 — Resmî tez kapsamı ve sade güncel rapor
+
+- [x] Okula bildirilen başlığı kullanıcıdan doğrula ve yetkili kayıt olarak
+  sakla. Dinamik kaynak tahsisinin mevcut eylem uzayında olmadığını açıkça kaydet;
+  daraltılmış eski araştırma başlığını resmî başlığın yerine kullanma.
+- [x] Qwen2.5 ve eski veri sürümü tablolarını ana danışman raporundan çıkar.
+  Tek Expanded-v2'nin eğitim/geliştirme/test rolleriyle güncel sonuçlarını anlat.
+- [x] 59 görevin 64 geliştirme − 5 dışlama olduğunu, 4.311 eğitimin tümünün
+  insan etiketli olmadığını ve 960 kayıtlık ana etiketlemenin bitmediğini açıkla.
+- [x] Üç modelin aynı etkin girdilerini cache özetleriyle tekrar doğrula;
+  gerçek kapı zili örneği ve PPO/Greedy gecikme/enerji tablosunu rapora ekle.
+- [x] Sade mimari ve güncel raporun Markdown/Word eşliği, tek şekli ve kanıt
+  dosyaları doğrulandı. Üç üretim dosyası Ruff/strict mypy'dan geçti; araştırma
+  sözleşmesi ve ortak offloading girdileri için 25 odak test geçti. Yeni
+  performans deneyi yapılmadı; geçmiş sayısal sonuçlar değiştirilmedi.
+- [ ] Resmî kapsamı tamamlamak için kaynak tahsisi değişkenlerini, kapasite
+  kısıtlarını ve PPO/Greedy teşhis protokolünü uygula; sonra ana insan etiketlemesi
+  ve aynı nihai veri üzerindeki ortak karşılaştırmayı tamamla.
+
 ## 04.12.2026 — Güncel mimari şemaları ve Markdown/Word eşliği
 
 - [x] Uygulanan MaskablePPO/çıkarıcı ayrımını, etkin alanları, ortak fizik

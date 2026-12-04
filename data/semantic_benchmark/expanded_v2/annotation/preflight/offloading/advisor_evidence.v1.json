@@ -2,11 +2,11 @@
   "date": "2026-12-04",
   "semantic_results_sha256": "b5968d18671896c72d45b6ba38cfbaf2436f4b0d5131f6729f88257763c9bd1e",
   "offloading_summary_sha256": "17877bd017a206e36d061b02043ff348b082024c375e731a1cb643fe503df3ee",
-  "advisor_markdown_sha256": "ef34269cf49380047e017851ea45b01147ac5b1205e69a5dfb5c698f14772084",
+  "advisor_markdown_sha256": "545e35ebdd2d677cbe3240a8294be72f8ae40559dc5c899f729de21052622fce",
   "phase_report_sha256": "0aa8faaac5dcc71c8d8ede95192daf11efa071c4934a4090524248cb34342014",
   "historical_publication_evidence_left_as_a_versioned_snapshot": true,
   "final_artifact_sha256": {
-    "TEZ_DANISMANI_MEVCUT_DURUM_VE_LITERATUR_OZETI.docx": "8e453da3fe0b4416b7dbe6743fa8ffed4c235c1950a0e798becc8ca7d1280b50",
+    "TEZ_DANISMANI_MEVCUT_DURUM_VE_LITERATUR_OZETI.docx": "e9f0058b3bb4743862deda4ca2adaefd33a376cf43509a2bbb3804797c08abe9",
     "docs/advisor_assets/preflight_semantic_20261202.png": "44a4b8367c345aa83f79fe80636460e9a1a717d309d806fd5a8bd506b82fbf50",
     "docs/advisor_assets/preflight_offloading_20261202.png": "4623514ed1354b62f4152be511e84624690ee400816fa891ebb3f1acf81c2a88",
     "data/semantic_benchmark/expanded_v2/annotation/preflight/offloading/comparison.paired_20261202.csv": "22abd4590abb08d08c52c84b944c5f2b02f808e92764a60012f1e0487e072afd",
@@ -17,7 +17,9 @@
     "docs/advisor_assets/offloading_success_and_violations.png": "856edf8222fd074e648085401a50931f1b9056a051ddd0653f646e43709d7ee0",
     "docs/advisor_assets/generalization_and_sources.png": "09c3eda70086bb7a2565af22b4d7af12b566c9281414885acc7f4c6ae2564cba",
     "docs/advisor_assets/offloading_architecture_current.svg": "c8215e9f11c4f4b8ca084f37f24cfa3b16ca948814b614d7ea92020cdf175cbb",
-    "docs/advisor_assets/offloading_training_evaluation.svg": "8cf0e3041dc8c7eae599a1dda27a547673ba2f90a707c5c33f94aeca11f51085"
+    "docs/advisor_assets/offloading_training_evaluation.svg": "8cf0e3041dc8c7eae599a1dda27a547673ba2f90a707c5c33f94aeca11f51085",
+    "docs/advisor_assets/offloading_architecture_simple.png": "14f89cdac382451695c72e85bf398740a80394423ed5d7e1db0536bd21a7d0fc",
+    "docs/advisor_assets/offloading_architecture_simple.svg": "d85299c076aa990b13930b3c79e7bc5033e4c552a98e689c9303696e47e50094"
   },
   "verification": {
     "pytest_passed": 321,
@@ -26,7 +28,7 @@
     "mypy_python_version": "3.12",
     "mypy_follow_imports": "silent",
     "word_text_parity_verified": true,
-    "word_embedded_figures": 7,
+    "word_embedded_figures": 1,
     "markdown_generator_idempotence_verified": true
   },
   "completed_training": {
@@ -57,9 +59,14 @@
     }
   },
   "measurements_date": "2026-12-02",
-  "architecture_document_sha256": "90c9f9715902949eb4b8afe09af913eba5302fbf0b9564bc16f75e818735ed49",
-  "architecture_source_sha256": "2bad62aadbc116ca2763814b24f6826ef6fdb9c6c0125ca48183d6a105ec4783",
-  "architecture_update_verification": {
+  "architecture_document_sha256": "5fd631ec601a72716c6aaa52af19b32b803872eec15f93b206b6c8527dfeaaa7",
+  "architecture_source_sha256": "40cc41ec5e25c2a96fa4bf1c365017ff1703b1befc9f6ae45ffa20096972219e",
+  "report_edition": "single_dataset_registered_thesis_scope",
+  "advisor_template_sha256": "71345778aa799548d6882164df3a2b9609cc1a3b536eda2fd3d8124a87a56a86",
+  "advisor_generator_sha256": "347678fde604518a5d464e4c2da81d36e7eee13d348de31040a4628eccdfdf24",
+  "diagnostic_sha256": "7c108fb501af4c6cb8ab3e4d492b532d1cd019a5a0f6fa99a654653b08c1aa1f",
+  "registered_thesis_scope_sha256": "b5110c19ccd2a5d88a1f78ba67a52d114a3de428c463b488d95df13e03d3c32e",
+  "historical_architecture_update_verification": {
     "date": "2026-12-04",
     "ruff_production_files": 3,
     "strict_mypy_production_files": 3,
@@ -68,6 +75,19 @@
     "word_embedded_figures": 7,
     "report_generator_idempotence_verified": true,
     "figures_visually_reviewed": 2,
+    "new_training_or_measurements": false
+  },
+  "current_report_verification": {
+    "edition": "single_dataset_registered_thesis_scope",
+    "date": "2026-12-04",
+    "focused_tests_passed": 25,
+    "ruff_files": 3,
+    "strict_mypy_files": 3,
+    "python_version_for_mypy": "3.12",
+    "word_text_parity_verified": true,
+    "embedded_figures": 1,
+    "generator_idempotence_verified": true,
+    "official_title_confirmed_by_user": true,
     "new_training_or_measurements": false
   }
 }

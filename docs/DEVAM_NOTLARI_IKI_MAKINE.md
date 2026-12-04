@@ -1,5 +1,10 @@
 # Devam Notları — İki Makineli Çalışma (27.11.2026)
 
+> **04.12.2026 resmî kapsam:** Dinamik kaynak tahsisi henüz uygulanmadı ve ana
+> insan etiketlemesi tamamlanmadı. Tamamlanan küçük deneyler tezin tamamlandığı
+> anlamına gelmez. Tek güncel özet ve kalan işler depo kökündeki danışman
+> raporundadır; okul başlığı `configs/registered_thesis_scope.v1.json` içindedir.
+
 > **02.12.2026 güncellemesi:** A/B pilotu, 96 görevlik küçük deneme ve ayrı insan
 > hakem kararları tamamlandı. Güncel devir notu `docs/HOME_PC_RESUME.md`, ilerleme
 > `task.md` içindedir. Aşağıdaki 27 Kasım listesi tarihsel durumdur; etiketleme

@@ -2,6 +2,14 @@
 
 Bu depo, MEC/IoT ortamında LLM ile çıkarılan semantik görev gereksinimlerinin DRL tabanlı task offloading üzerindeki katkısını sıfırdan ve bilimsel olarak doğrulanabilir biçimde incelemek için kurulmaktadır.
 
+> **Güncel durum — 04.12.2026:** Resmî tez başlığı görev boşaltmayla birlikte
+> dinamik kaynak tahsisini de içeriyor. Gereksinim çıkarımı ve PPO hedef seçimi
+> çalışıyor; kaynak tahsisi henüz uygulanmadı. Eğitim 4.311 metinle, güncel insan
+> referanslı karşılaştırma 59 geliştirme metniyle yapıldı. Ana insan etiketlemesi
+> ve nihai deneyler tamamlanmadı. Tek güncel danışman özeti:
+> [hedef, veri, yöntem, sonuç ve tamamlama planı](TEZ_DANISMANI_MEVCUT_DURUM_VE_LITERATUR_OZETI.md).
+> Aşağıdaki eski faz kapanışları tezin resmî kapsamının bittiği anlamına gelmez.
+
 Başlangıç belgeleri:
 
 - [Faz 0 eski depo denetimi ve literatür taraması](phase_reports/PHASE_0_LEGACY_AUDIT_AND_LITERATURE_REVIEW.md)
@@ -21,7 +29,7 @@ Başlangıç belgeleri:
 - [Faz 7 generalization/source sonuçları](phase_reports/PHASE_7_GENERALIZATION_RESULTS.md)
 - [Danışman mevcut durum belgesi](TEZ_DANISMANI_MEVCUT_DURUM_VE_LITERATUR_OZETI.md)
 
-Mevcut durum: Faz 0–7'nin çekirdek bilimsel işleri tamamlandı. Leakage-free
+Tarihsel dar kapsamın durumu: Faz 0–7'nin çekirdek işleri tamamlandı. Leakage-free
 semantic v3.2, development-only calibration, NEP-v2 exact/noisy/independent
 offloading, 5-seed PPO, complete system metrics, Holm-corrected H1–H6,
 EUA-entity/domain holdout ve dört source-layer counterfactual üretildi. Çalışma

@@ -1,4 +1,12 @@
-# Ev bilgisayarında devam — 02.12.2026
+# Ev bilgisayarında devam — 04.12.2026
+
+**Önce güncel danışman raporunu oku.** Rapor artık yalnız Expanded-v2 üzerindeki
+güncel yöntemleri ve resmî tez başlığını esas alır. Ana insan etiketlemesi ve
+dinamik kaynak tahsisi bitmedi; PPO/LLM üstünlüğü gösterilmedi. Aşağıda tamamlandı
+denilen eğitim ve küçük karşılaştırmalar, tezin final deneyleri değildir.
+Resmî başlık `configs/registered_thesis_scope.v1.json` içinde; somut kalan işler
+ana raporun Bölüm 8'indedir. Öncelik büyük etiketlemeden önce kaynak tahsisi
+kapsamı ve PPO–Greedy teşhisidir. Yeni eğitim veya etiketleme başlatılmadı.
 
 Güncel tur tamamlandı: Expanded-v2 insan referanslı model karşılaştırması ve
 tam eğitilmiş Qwen'in diğer çıkarıcılarla aynı offloading deneyine bağlanması.
@@ -7,12 +15,12 @@ deney başlatmak gerekmez. İlerleme `task.md` içindedir.
 
 Danışmana verilecek güncel belge depo kökündeki
 `TEZ_DANISMANI_MEVCUT_DURUM_VE_LITERATUR_OZETI.docx` dosyasıdır. Aynı adlı `.md`
-dosyası bunun kaynağıdır. Hedef/durum/eksik özeti Bölüm 1, dokuz literatür
-çalışmasının yöntem ve veri farkları Bölüm 12 içindedir. Literatür yöntemleri
+dosyası bunun kaynağıdır. Hedef/durum Bölüm 1, yakın literatür karşılaştırması
+Bölüm 2, kalan işler Bölüm 8 içindedir. Literatür yöntemleri
 doğrudan yeniden uygulanmış gibi sunulmaz.
 
 **04.12.2026 mimari açıklaması:** Güncel karar ve eğitim/değerlendirme şemaları
-raporun Bölüm 3'ündedir; ayrı açıklama `docs/OFFLOADING_ARCHITECTURE.md`
+raporun Bölüm 4'ündedir; ayrı açıklama `docs/OFFLOADING_ARCHITECTURE.md`
 dosyasıdır. Ana karar modeli `MaskablePPO + MultiInputPolicy`, Qwen ise gereksinim
 çıkarıcısıdır. Bu belge güncellemesi yeni eğitim/ölçüm içermez. Word açılmıyorsa
 aynı adlı Markdown dosyasını önizleme ile oku; metin eşliği tekrar doğrulanır.
@@ -84,7 +92,7 @@ Yeni büyük etiketleme başlatılmadı.
 
 1. Commit GitHub'a gönderildikten sonra `git pull origin main` ile al. Bilgisayarda
    çalışan süreçler Git ile taşınmaz.
-2. Önce danışman raporunun Bölüm 1 ve 12'sini, sonra yeni sistem raporunu ve
+2. Önce danışman raporunun Bölüm 1–8'ini, sonra teknik sistem raporunu ve
    `task.md` dosyasını oku. Önceki NEP-v2 sonuçları tarihsel, ayrı veri sürümüdür.
 3. Yeni büyük etiketleme açmadan önce kalan hataları ve bu küçük doğrulamanın
    sınırlarını değerlendir. Tamamlanan 96 görev korunur; aynı görevler için
@@ -137,7 +145,8 @@ ayarlarında yeni `--tag` kullanılır; özet komutuna da aynı etiket verilir.
 Önceki karşılaştırmayı korumak için yeniden üretimi ayrı bir checkout'ta yap.
 Word dosyası mevcut `scripts/build_advisor_report.py` ile üretilir; `pandoc`
 PATH üzerinde olmalıdır. Bu makinede `pypandoc` paketinin `files/pandoc.exe`
-dosyası kullanıldı. `--verify-only` metin eşliğini ve yedi şekli denetler.
+dosyası kullanıldı. Build, güncel tek şemayı ve metin eşliğini denetler;
+`--verify-only` metin eşliğini yeniden kontrol eder.
 Tamamlanan turda 321 test geçti; yeni kaynakların Ruff ve strict mypy denetimleri
 de geçti. Ayrıntılı deney/source sözleşmesi karşılaştırma JSON'undadır.
 

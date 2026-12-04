@@ -1,0 +1,93 @@
+{
+  "data_contract": {
+    "training_rows": 4311,
+    "validation_rows": 59,
+    "validation_devices": 32,
+    "training_fingerprint": "50bea387b2ae10f6b3d398978f79dc63085d525ab8bee7e42fd43155e1075db9",
+    "validation_fingerprint": "d11afa760041b2c7dc2ad832857490450e96c3f2d953a7f7f45ed463f1d0521a",
+    "training_label_status": "machine_construction_with_sampled_human_audit",
+    "human_audited_training_rows": 32,
+    "validation_label_status": "double_human_with_referee_resolution",
+    "evaluation_labels_used_for_training": false,
+    "test_data_used": false
+  },
+  "prediction_hashes_checked_against_offloading_run": true,
+  "equivalent_effective_inputs_on_all_59_tasks": [
+    "tfidf",
+    "e5_finetuned",
+    "qwen3_8b_qlora"
+  ],
+  "semantic_field_differences_from_tfidf": {
+    "tfidf": {},
+    "e5_finetuned": {
+      "latency": 2
+    },
+    "qwen3_8b_qlora": {
+      "domain": 5,
+      "latency": 2
+    }
+  },
+  "example": {
+    "task_id": "exp2_consumer_new_03_op2_profile_02_canonical",
+    "task_text": "Akıllı kapı zili, kişisel cihaz verisi üzerinde kargo teslimini algılama görevini yürütür. Sonuç en geç 500 ms içinde hazır olmalıdır.",
+    "predictions": {
+      "tfidf": {
+        "domain": "consumer",
+        "decision_input": [
+          [
+            "cloud",
+            "device",
+            "edge"
+          ],
+          0.5,
+          null,
+          null,
+          1.0
+        ]
+      },
+      "e5_finetuned": {
+        "domain": "consumer",
+        "decision_input": [
+          [
+            "cloud",
+            "device",
+            "edge"
+          ],
+          0.5,
+          null,
+          null,
+          1.0
+        ]
+      },
+      "qwen3_8b_qlora": {
+        "domain": "other",
+        "decision_input": [
+          [
+            "cloud",
+            "device",
+            "edge"
+          ],
+          0.5,
+          null,
+          null,
+          1.0
+        ]
+      }
+    }
+  },
+  "ppo_vs_greedy_reference_clean": {
+    "left": "ppo_semantic[reference]",
+    "right": "greedy[reference]",
+    "metric": "success_rate",
+    "difference": 0.0038541666666666585,
+    "ci95": [
+      -1.3020833333460917e-06,
+      0.007760416666666657
+    ],
+    "p_raw": 0.053,
+    "p_holm": 0.748
+  },
+  "dynamic_resource_allocation_implemented": false,
+  "new_training_or_measurements": false,
+  "registered_thesis_scope_sha256": "b5110c19ccd2a5d88a1f78ba67a52d114a3de428c463b488d95df13e03d3c32e"
+}
