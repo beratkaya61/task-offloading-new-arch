@@ -125,6 +125,32 @@ def _assert_text_parity(docx: Path) -> None:
     raise RuntimeError(f"Markdown/DOCX text mismatch:\n{diff[:4000]}")
 
 
+def _record_report_evidence(figures: int) -> None:
+    """Refresh document hashes only after the canonical build has been verified."""
+    path = ROOT / (
+        "data/semantic_benchmark/expanded_v2/annotation/preflight/offloading/"
+        "advisor_evidence.v1.json"
+    )
+    if not path.exists():
+        return
+    evidence = json.loads(path.read_text(encoding="utf-8"))
+    evidence["advisor_markdown_sha256"] = hashlib.sha256(
+        SOURCE.read_bytes()
+    ).hexdigest()
+    artifacts = evidence.setdefault("final_artifact_sha256", {})
+    artifacts[OUTPUT.name] = hashlib.sha256(OUTPUT.read_bytes()).hexdigest()
+    for image in re.findall(
+        r"!\[[^\]]*\]\(([^\)]*)\)", SOURCE.read_text(encoding="utf-8")
+    ):
+        artifacts[image] = hashlib.sha256((ROOT / image).read_bytes()).hexdigest()
+    evidence.setdefault("verification", {}).update(
+        word_text_parity_verified=True, word_embedded_figures=figures
+    )
+    path.write_bytes(
+        (json.dumps(evidence, ensure_ascii=False, indent=2) + "\n").encode()
+    )
+
+
 def build(*, verify_only: bool = False) -> None:
     if verify_only:
         _assert_text_parity(OUTPUT)
@@ -157,6 +183,7 @@ def build(*, verify_only: bool = False) -> None:
                 f"figure mismatch: Markdown={expected_figures}, DOCX={actual_figures}"
             )
         temporary.replace(OUTPUT)
+        _record_report_evidence(actual_figures)
     finally:
         temporary.unlink(missing_ok=True)
 

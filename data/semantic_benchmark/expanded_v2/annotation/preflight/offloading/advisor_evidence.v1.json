@@ -1,16 +1,23 @@
 {
-  "date": "2026-12-02",
+  "date": "2026-12-04",
   "semantic_results_sha256": "b5968d18671896c72d45b6ba38cfbaf2436f4b0d5131f6729f88257763c9bd1e",
   "offloading_summary_sha256": "17877bd017a206e36d061b02043ff348b082024c375e731a1cb643fe503df3ee",
-  "advisor_markdown_sha256": "e6bf67842d0d18e095ea812c06ade4f0757294330c5a290018d8d1b349fc09ef",
+  "advisor_markdown_sha256": "ef34269cf49380047e017851ea45b01147ac5b1205e69a5dfb5c698f14772084",
   "phase_report_sha256": "0aa8faaac5dcc71c8d8ede95192daf11efa071c4934a4090524248cb34342014",
   "historical_publication_evidence_left_as_a_versioned_snapshot": true,
   "final_artifact_sha256": {
-    "TEZ_DANISMANI_MEVCUT_DURUM_VE_LITERATUR_OZETI.docx": "fa46e56111afd9c11a0cfde1c91f75032acb25161bb95b59a72fea0e21289116",
+    "TEZ_DANISMANI_MEVCUT_DURUM_VE_LITERATUR_OZETI.docx": "8e453da3fe0b4416b7dbe6743fa8ffed4c235c1950a0e798becc8ca7d1280b50",
     "docs/advisor_assets/preflight_semantic_20261202.png": "44a4b8367c345aa83f79fe80636460e9a1a717d309d806fd5a8bd506b82fbf50",
     "docs/advisor_assets/preflight_offloading_20261202.png": "4623514ed1354b62f4152be511e84624690ee400816fa891ebb3f1acf81c2a88",
     "data/semantic_benchmark/expanded_v2/annotation/preflight/offloading/comparison.paired_20261202.csv": "22abd4590abb08d08c52c84b944c5f2b02f808e92764a60012f1e0487e072afd",
-    "data/semantic_benchmark/expanded_v2/annotation/preflight/offloading/projection_audit.paired_20261202.json": "534856052789e7cd701c820c956612d8c74380ba10f8d86e4d4f394c45f0c487"
+    "data/semantic_benchmark/expanded_v2/annotation/preflight/offloading/projection_audit.paired_20261202.json": "534856052789e7cd701c820c956612d8c74380ba10f8d86e4d4f394c45f0c487",
+    "docs/advisor_assets/offloading_architecture_current.png": "fdc673355a99940c6b9a9edf0b6f7467fc72e1b42452b000c3c0f93f53940a3b",
+    "docs/advisor_assets/offloading_training_evaluation.png": "e0b0978a148ecea99101e35810001170c059c59878796d7d92c1f766211cbd24",
+    "docs/advisor_assets/semantic_macro_f1.png": "45eb6e33b587c492ada3c969abe5ff47f921ee09b61cc7b3b4398b92ac82f314",
+    "docs/advisor_assets/offloading_success_and_violations.png": "856edf8222fd074e648085401a50931f1b9056a051ddd0653f646e43709d7ee0",
+    "docs/advisor_assets/generalization_and_sources.png": "09c3eda70086bb7a2565af22b4d7af12b566c9281414885acc7f4c6ae2564cba",
+    "docs/advisor_assets/offloading_architecture_current.svg": "c8215e9f11c4f4b8ca084f37f24cfa3b16ca948814b614d7ea92020cdf175cbb",
+    "docs/advisor_assets/offloading_training_evaluation.svg": "8cf0e3041dc8c7eae599a1dda27a547673ba2f90a707c5c33f94aeca11f51085"
   },
   "verification": {
     "pytest_passed": 321,
@@ -48,5 +55,19 @@
       "mypy": "1.20.2",
       "ruff": "0.17.6"
     }
+  },
+  "measurements_date": "2026-12-02",
+  "architecture_document_sha256": "90c9f9715902949eb4b8afe09af913eba5302fbf0b9564bc16f75e818735ed49",
+  "architecture_source_sha256": "2bad62aadbc116ca2763814b24f6826ef6fdb9c6c0125ca48183d6a105ec4783",
+  "architecture_update_verification": {
+    "date": "2026-12-04",
+    "ruff_production_files": 3,
+    "strict_mypy_production_files": 3,
+    "python_version_for_mypy": "3.12",
+    "word_text_parity_verified": true,
+    "word_embedded_figures": 7,
+    "report_generator_idempotence_verified": true,
+    "figures_visually_reviewed": 2,
+    "new_training_or_measurements": false
   }
 }

@@ -1,0 +1,319 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN"
+  "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<svg xmlns:xlink="http://www.w3.org/1999/xlink" width="509.472pt" height="630.719062pt" viewBox="0 0 509.472 630.719062" xmlns="http://www.w3.org/2000/svg" version="1.1">
+ <metadata>
+  <rdf:RDF xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:cc="http://creativecommons.org/ns#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+   <cc:Work>
+    <dc:type rdf:resource="http://purl.org/dc/dcmitype/StillImage"/>
+    <dc:format>image/svg+xml</dc:format>
+    <dc:creator>
+     <cc:Agent>
+      <dc:title>Matplotlib v3.11.2, https://matplotlib.org/</dc:title>
+     </cc:Agent>
+    </dc:creator>
+   </cc:Work>
+  </rdf:RDF>
+ </metadata>
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g id="figure_1">
+  <g id="patch_1">
+   <path d="M 0 630.719062
+L 509.472 630.719062
+L 509.472 0
+L 0 0
+z
+" style="fill: #ffffff"/>
+  </g>
+  <g id="axes_1">
+   <g id="patch_2">
+    <path d="M 27.677978 148.891462
+L 220.756058 148.891462
+Q 224.806647 148.891462 224.806647 145.197863
+L 224.806647 86.100263
+Q 224.806647 82.406663 220.756058 82.406663
+L 27.677978 82.406663
+Q 23.627389 82.406663 23.627389 86.100263
+L 23.627389 145.197863
+Q 23.627389 148.891462 27.677978 148.891462
+z
+" clip-path="url(#p79e42e0d45)" style="fill: #e6eff9; stroke: #243749; stroke-width: 1.05; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_3">
+    <path d="M 257.21136 148.891462
+L 450.28944 148.891462
+Q 454.340029 148.891462 454.340029 145.197863
+L 454.340029 86.100263
+Q 454.340029 82.406663 450.28944 82.406663
+L 257.21136 82.406663
+Q 253.160771 82.406663 253.160771 86.100263
+L 253.160771 145.197863
+Q 253.160771 148.891462 257.21136 148.891462
+z
+" clip-path="url(#p79e42e0d45)" style="fill: #faedef; stroke: #a13c46; stroke-width: 1.05; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_4">
+    <path d="M 27.677978 263.803462
+L 220.756058 263.803462
+Q 224.806647 263.803462 224.806647 260.109862
+L 224.806647 186.648262
+Q 224.806647 182.954662 220.756058 182.954662
+L 27.677978 182.954662
+Q 23.627389 182.954662 23.627389 186.648262
+L 23.627389 260.109862
+Q 23.627389 263.803462 27.677978 263.803462
+z
+" clip-path="url(#p79e42e0d45)" style="fill: #e6eff9; stroke: #243749; stroke-width: 1.05; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_5">
+    <path d="M 257.21136 263.803462
+L 450.28944 263.803462
+Q 454.340029 263.803462 454.340029 260.109862
+L 454.340029 186.648262
+Q 454.340029 182.954662 450.28944 182.954662
+L 257.21136 182.954662
+Q 253.160771 182.954662 253.160771 186.648262
+L 253.160771 260.109862
+Q 253.160771 263.803462 257.21136 263.803462
+z
+" clip-path="url(#p79e42e0d45)" style="fill: #fff0d9; stroke: #243749; stroke-width: 1.05; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_6">
+    <path d="M 27.677978 382.819462
+L 220.756058 382.819462
+Q 224.806647 382.819462 224.806647 379.125862
+L 224.806647 303.612262
+Q 224.806647 299.918662 220.756058 299.918662
+L 27.677978 299.918662
+Q 23.627389 299.918662 23.627389 303.612262
+L 23.627389 379.125862
+Q 23.627389 382.819462 27.677978 382.819462
+z
+" clip-path="url(#p79e42e0d45)" style="fill: #e7f2ec; stroke: #243749; stroke-width: 1.05; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_7">
+    <path d="M 257.21136 382.819462
+L 450.28944 382.819462
+Q 454.340029 382.819462 454.340029 379.125862
+L 454.340029 303.612262
+Q 454.340029 299.918662 450.28944 299.918662
+L 257.21136 299.918662
+Q 253.160771 299.918662 253.160771 303.612262
+L 253.160771 379.125862
+Q 253.160771 382.819462 257.21136 382.819462
+z
+" clip-path="url(#p79e42e0d45)" style="fill: #f0eafa; stroke: #243749; stroke-width: 1.05; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_8">
+    <path d="M 27.677978 501.835462
+L 450.28944 501.835462
+Q 454.340029 501.835462 454.340029 498.141862
+L 454.340029 422.628262
+Q 454.340029 418.934662 450.28944 418.934662
+L 27.677978 418.934662
+Q 23.627389 418.934662 23.627389 422.628262
+L 23.627389 498.141862
+Q 23.627389 501.835462 27.677978 501.835462
+z
+" clip-path="url(#p79e42e0d45)" style="fill: #e7f2ec; stroke: #243749; stroke-width: 1.05; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_9">
+    <path d="M 27.677978 610.591462
+L 450.28944 610.591462
+Q 454.340029 610.591462 454.340029 606.897862
+L 454.340029 535.488262
+Q 454.340029 531.794662 450.28944 531.794662
+L 27.677978 531.794662
+Q 23.627389 531.794662 23.627389 535.488262
+L 23.627389 606.897862
+Q 23.627389 610.591462 27.677978 610.591462
+z
+" clip-path="url(#p79e42e0d45)" style="fill: #f0eafa; stroke: #243749; stroke-width: 1.05; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_10">
+    <path d="M 124.217018 149.917463
+L 124.217018 180.53112
+" clip-path="url(#p79e42e0d45)" style="fill: none; stroke: #243749; stroke-width: 1.25; stroke-linecap: round"/>
+    <path d="M 126.617018 175.73112
+L 124.217018 180.53112
+L 121.817018 175.73112
+z
+" clip-path="url(#p79e42e0d45)" style="fill: #243749; stroke: #243749; stroke-width: 1.25; stroke-linecap: round"/>
+   </g>
+   <g id="patch_11">
+    <path d="M 225.931811 221.327063
+L 250.638065 221.327063
+" clip-path="url(#p79e42e0d45)" style="fill: none; stroke: #243749; stroke-width: 1.25; stroke-linecap: round"/>
+    <path d="M 245.838065 218.927063
+L 250.638065 221.327063
+L 245.838065 223.727062
+z
+" clip-path="url(#p79e42e0d45)" style="fill: #243749; stroke: #243749; stroke-width: 1.25; stroke-linecap: round"/>
+   </g>
+   <g id="patch_12">
+    <path d="M 353.7504 149.917463
+L 353.7504 180.53112
+" clip-path="url(#p79e42e0d45)" style="fill: none; stroke: #243749; stroke-width: 1.25; stroke-linecap: round"/>
+    <path d="M 356.1504 175.73112
+L 353.7504 180.53112
+L 351.3504 175.73112
+z
+" clip-path="url(#p79e42e0d45)" style="fill: #243749; stroke: #243749; stroke-width: 1.25; stroke-linecap: round"/>
+   </g>
+   <g id="patch_13">
+    <path d="M 22.502225 120.779063
+L 13.950982 120.779063
+L 13.950982 344.447063
+L 21.104683 344.447063
+" clip-path="url(#p79e42e0d45)" style="fill: none; stroke: #243749; stroke-width: 1.25; stroke-linecap: round"/>
+    <path d="M 16.304683 342.047063
+L 21.104683 344.447063
+L 16.304683 346.847062
+z
+" clip-path="url(#p79e42e0d45)" style="fill: #243749; stroke: #243749; stroke-width: 1.25; stroke-linecap: round"/>
+   </g>
+   <g id="patch_14">
+    <path d="M 252.035607 344.447063
+L 227.329353 344.447063
+" clip-path="url(#p79e42e0d45)" style="fill: none; stroke: #243749; stroke-width: 1.25; stroke-linecap: round"/>
+    <path d="M 232.129353 346.847062
+L 227.329353 344.447063
+L 232.129353 342.047063
+z
+" clip-path="url(#p79e42e0d45)" style="fill: #243749; stroke: #243749; stroke-width: 1.25; stroke-linecap: round"/>
+   </g>
+   <g id="patch_15">
+    <path d="M 124.217018 383.845463
+L 124.217018 416.51112
+" clip-path="url(#p79e42e0d45)" style="fill: none; stroke: #243749; stroke-width: 1.25; stroke-linecap: round"/>
+    <path d="M 126.617018 411.71112
+L 124.217018 416.51112
+L 121.817018 411.71112
+z
+" clip-path="url(#p79e42e0d45)" style="fill: #243749; stroke: #243749; stroke-width: 1.25; stroke-linecap: round"/>
+   </g>
+   <g id="patch_16">
+    <path d="M 353.7504 383.845463
+L 353.7504 416.51112
+" clip-path="url(#p79e42e0d45)" style="fill: none; stroke: #243749; stroke-width: 1.25; stroke-linecap: round"/>
+    <path d="M 356.1504 411.71112
+L 353.7504 416.51112
+L 351.3504 411.71112
+z
+" clip-path="url(#p79e42e0d45)" style="fill: #243749; stroke: #243749; stroke-width: 1.25; stroke-linecap: round"/>
+   </g>
+   <g id="patch_17">
+    <path d="M 455.465193 229.535063
+L 467.61696 229.535063
+L 467.61696 453.203062
+L 456.862735 453.203062
+" clip-path="url(#p79e42e0d45)" style="fill: none; stroke: #243749; stroke-width: 1.25; stroke-linecap: round"/>
+    <path d="M 461.662735 455.603062
+L 456.862735 453.203062
+L 461.662735 450.803063
+z
+" clip-path="url(#p79e42e0d45)" style="fill: #243749; stroke: #243749; stroke-width: 1.25; stroke-linecap: round"/>
+   </g>
+   <g id="patch_18">
+    <path d="M 455.465193 112.571063
+L 486.519709 112.571063
+L 486.519709 570.167062
+L 456.862735 570.167062
+" clip-path="url(#p79e42e0d45)" style="fill: none; stroke-dasharray: 4.625,2; stroke-dashoffset: 0; stroke: #a13c46; stroke-width: 1.25; stroke-linecap: round"/>
+    <path d="M 461.662735 572.567062
+L 456.862735 570.167062
+L 461.662735 567.767062
+z
+" clip-path="url(#p79e42e0d45)" style="fill: #a13c46; stroke-dasharray: 4.625,2; stroke-dashoffset: 0; stroke: #a13c46; stroke-width: 1.25; stroke-linecap: round"/>
+   </g>
+   <g id="patch_19">
+    <path d="M 238.983709 502.861462
+L 238.983709 529.37112
+" clip-path="url(#p79e42e0d45)" style="fill: none; stroke: #243749; stroke-width: 1.25; stroke-linecap: round"/>
+    <path d="M 241.383709 524.57112
+L 238.983709 529.37112
+L 236.583709 524.57112
+z
+" clip-path="url(#p79e42e0d45)" style="fill: #243749; stroke: #243749; stroke-width: 1.25; stroke-linecap: round"/>
+   </g>
+   <g id="text_1">
+    <text style="font-weight: 700; font-size: 14px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #243749" x="25.202618" y="18.179062" transform="rotate(-0 25.202618 18.179062)">Eğitim ve değerlendirme ayrı süreçlerdir</text>
+   </g>
+   <g id="text_2">
+    <text style="font-size: 8.6px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #52677a" x="25.202618" y="37.467863" transform="rotate(-0 25.202618 37.467863)">59 insan referanslı metin eğitimde kullanılmaz · değerlendirmede ağırlıklar dondurulur</text>
+   </g>
+   <g id="text_3">
+    <text style="font-weight: 700; font-size: 9.2px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #243749" x="124.217018" y="100.497075" transform="rotate(-0 124.217018 100.497075)">Ortak eğitim havuzu: 4.311 metin</text>
+   </g>
+   <g id="text_4">
+    <text style="font-size: 8.6px; font-family: 'DejaVu Sans'; fill: #243749" transform="translate(77.656753 124.231438)">İnşa/makine etiketleri</text>
+    <text style="font-size: 8.6px; font-family: 'DejaVu Sans'; fill: #243749" transform="translate(43.038393 135.94625)">32 örnek insan tarafından denetlendi.</text>
+   </g>
+   <g id="text_5">
+    <text style="font-weight: 700; font-size: 9.2px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #a13c46" x="353.7504" y="100.497075" transform="rotate(-0 353.7504 100.497075)">Değerlendirme: 59 metin / 32 cihaz</text>
+   </g>
+   <g id="text_6">
+    <text style="font-size: 8.6px; font-family: 'DejaVu Sans'; fill: #243749" transform="translate(279.092994 123.503125)">A/B + ayrı hakem; validation verisi</text>
+    <text style="font-size: 8.6px; font-family: 'DejaVu Sans'; fill: #243749" transform="translate(265.281259 135.776266)">İnsan etiketleri tahminlerden ayrı tutulur.</text>
+   </g>
+   <g id="text_7">
+    <text style="font-weight: 700; font-size: 9.2px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #243749" x="124.217018" y="201.045075" transform="rotate(-0 124.217018 201.045075)">Çıkarıcıların ayrı eğitimi</text>
+   </g>
+   <g id="text_8">
+    <text style="font-size: 8.6px; font-family: 'DejaVu Sans'; fill: #243749" transform="translate(46.930565 225.822516)">TF-IDF ve frozen E5 sınıflandırıcıları,</text>
+    <text style="font-size: 8.6px; font-family: 'DejaVu Sans'; fill: #243749" transform="translate(48.335456 237.378094)">fine-tuned E5 ve Qwen3-8B QLoRA.</text>
+    <text style="font-size: 8.6px; font-family: 'DejaVu Sans'; fill: #243749" transform="translate(49.749753 248.756969)">Her çıkarıcı için bir eğitim tohumu.</text>
+   </g>
+   <g id="text_9">
+    <text style="font-weight: 700; font-size: 9.2px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #243749" x="353.7504" y="200.820825" transform="rotate(-0 353.7504 200.820825)">59 metinde dondurulmuş tahmin</text>
+   </g>
+   <g id="text_10">
+    <text style="font-size: 8.6px; font-family: 'DejaVu Sans'; fill: #243749" transform="translate(279.808541 225.536969)">Eğitilmiş çıkarıcı yalnız metni işler.</text>
+    <text style="font-size: 8.6px; font-family: 'DejaVu Sans'; fill: #243749" transform="translate(260.019806 237.038125)">JSON tahminleri kaynak özetleriyle saklanır.</text>
+    <text style="font-size: 8.6px; font-family: 'DejaVu Sans'; fill: #243749" transform="translate(260.315431 248.648125)">Sabit profil ve kural da aynı görevleri görür.</text>
+   </g>
+   <g id="text_11">
+    <text style="font-weight: 700; font-size: 9.2px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #243749" x="124.217018" y="318.009075" transform="rotate(-0 124.217018 318.009075)">PPO ayrıca eğitilir</text>
+   </g>
+   <g id="text_12">
+    <text style="font-size: 8.6px; font-family: 'DejaVu Sans'; fill: #243749" transform="translate(29.731237 343.526969)">400 fiziksel eğitim bölümü; inşa referansları</text>
+    <text style="font-size: 8.6px; font-family: 'DejaVu Sans'; fill: #243749" transform="translate(37.22869 355.028125)">5 tohum × 3 PPO koşulu × 2 bilgi koşulu</text>
+    <text style="font-size: 8.6px; font-family: 'DejaVu Sans'; fill: #243749" transform="translate(36.312924 366.638125)">30 politika; her biri 151.552 gerçek adım</text>
+   </g>
+   <g id="text_13">
+    <text style="font-weight: 700; font-size: 9.2px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #243749" x="353.7504" y="317.9142" transform="rotate(-0 353.7504 317.9142)">Ortak fiziksel senaryo üretimi</text>
+   </g>
+   <g id="text_14">
+    <text style="font-size: 8.6px; font-family: 'DejaVu Sans'; fill: #243749" transform="translate(281.285322 344.25125)">UCI + BUPT + EUA + NEP özetleri</text>
+    <text style="font-size: 8.6px; font-family: 'DejaVu Sans'; fill: #243749" transform="translate(260.460556 355.136969)">Ayrı fiziksel eğitim/değerlendirme havuzları</text>
+    <text style="font-size: 8.6px; font-family: 'DejaVu Sans'; fill: #243749" transform="translate(293.322634 366.638125)">Temiz ve gürültülü önizleme</text>
+   </g>
+   <g id="text_15">
+    <text style="font-weight: 700; font-size: 9.2px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #243749" x="238.983709" y="437.025075" transform="rotate(-0 238.983709 437.025075)">Eşleştirilmiş offloading değerlendirmesi</text>
+   </g>
+   <g id="text_16">
+    <text style="font-size: 8.6px; font-family: 'DejaVu Sans'; fill: #243749" transform="translate(72.044272 462.542969)">Her çıkarıcı için aynı tohum/koşul içinde aynı PPO ağırlıkları ve fiziksel olaylar.</text>
+    <text style="font-size: 8.6px; font-family: 'DejaVu Sans'; fill: #243749" transform="translate(105.306787 474.044125)">60 bölüm × 64 görev = 3.840 karar/koşul; PPO güncellenmez.</text>
+    <text style="font-size: 8.6px; font-family: 'DejaVu Sans'; fill: #243749" transform="translate(78.598412 485.654125)">Maskeli, ceza tabanlı ve semantiksiz PPO; greedy/fixed/random kontrolleri.</text>
+   </g>
+   <g id="text_17">
+    <text style="font-weight: 700; font-size: 9.2px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #243749" x="238.983709" y="549.7902" transform="rotate(-0 238.983709 549.7902)">Sonuçların insan referansıyla ölçülmesi</text>
+   </g>
+   <g id="text_18">
+    <text style="font-size: 8.6px; font-family: 'DejaVu Sans'; fill: #243749" transform="translate(59.404287 573.242125)">Başarı · kesin ihlal · gecikme · enerji; 2.000 eşleştirilmiş bölüm bootstrap'ı ve Holm.</text>
+    <text style="font-size: 8.6px; font-family: 'DejaVu Sans'; fill: #243749" transform="translate(42.762615 584.960969)">3.840 karar, 3.840 ayrı insan metni değildir: aynı 59 metin farklı fiziksel olaylarda kullanılır.</text>
+    <text style="font-size: 8.6px; font-family: 'DejaVu Sans'; fill: #243749" transform="translate(115.218959 596.570969)">Bu bir geliştirme ölçümüdür; bağımsız final test açık kalır.</text>
+   </g>
+   <g id="text_19">
+    <text style="font-size: 8.1px; font-family: 'DejaVu Sans'; fill: #a13c46" transform="translate(496.899826 394.822523) rotate(-90)">İnsan referansı: yalnız sonuç ölçümüne</text>
+   </g>
+  </g>
+ </g>
+ <defs>
+  <clipPath id="p79e42e0d45">
+   <rect x="7.2" y="7.919062" width="495.072" height="615.6"/>
+  </clipPath>
+ </defs>
+</svg>

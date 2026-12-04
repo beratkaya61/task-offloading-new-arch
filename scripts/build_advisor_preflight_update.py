@@ -213,8 +213,14 @@ LIMITS = """## 13. Güncel sınırlamalar ve eksikler
 
 
 def replace_section(text: str, start: str, end: str, content: str) -> str:
-    left = text.index(start)
-    right = text.index(end, left)
+    first = re.search(r"(?m)^" + re.escape(start), text)
+    if first is None:
+        raise ValueError(f"missing section: {start}")
+    left = first.start()
+    last = re.search(r"(?m)^" + re.escape(end), text[first.end() :])
+    if last is None:
+        raise ValueError(f"missing following section: {end}")
+    right = first.end() + last.start()
     return text[:left] + content + text[right:]
 
 
@@ -323,7 +329,7 @@ def main() -> None:
     text = SOURCE.read_text(encoding="utf-8")
     text = re.sub(
         r"\*\*Güncellik tarihi:\*\* .*",
-        "**Güncellik tarihi:** 02 Aralık 2026",
+        "**Güncellik tarihi:** 04 Aralık 2026 (son deney ölçümleri: 02 Aralık 2026)",
         text,
         count=1,
     )
@@ -334,6 +340,14 @@ def main() -> None:
         count=1,
     )
     text = replace_section(text, "## 1.", "## 2.", intro)
+    architecture_path = ROOT / "docs/OFFLOADING_ARCHITECTURE.md"
+    architecture = architecture_path.read_text(encoding="utf-8")
+    architecture = re.sub(r"(?m)^## ([1-3])\. ", r"### 3.\1 ", architecture)
+    architecture = architecture.replace(
+        "# Uçtan uca mimari", "## 3. Güncel uçtan uca mimari", 1
+    )
+    architecture = architecture.replace("(advisor_assets/", "(docs/advisor_assets/")
+    text = replace_section(text, "## 3.", "## 4.", architecture + "\n\n")
     text = replace_section(text, "## 12.", "## 13.", LITERATURE)
     text = replace_section(text, "## 13.", "## 14.", LIMITS)
     text = replace_section(
@@ -410,7 +424,13 @@ Bu bulgu LLM'nin genel olarak faydasız olduğunu veya bütün hedeflere ulaşı
     write_json_atomic(
         BASE / "offloading/advisor_evidence.v1.json",
         {
-            "date": "2026-12-02",
+            **load_json_object(BASE / "offloading/advisor_evidence.v1.json"),
+            "date": "2026-12-04",
+            "measurements_date": "2026-12-02",
+            "architecture_document_sha256": sha256(architecture_path),
+            "architecture_source_sha256": sha256(
+                ROOT / "scripts/build_current_architecture.py"
+            ),
             "semantic_results_sha256": sha256(
                 BASE / "model_results/comparison.preflight.v1.json"
             ),

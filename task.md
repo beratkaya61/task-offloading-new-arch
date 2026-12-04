@@ -11,6 +11,17 @@ Bu dosya günlük ilerleme listesidir. Bilimsel kurallar için `TODO_ANTIGRAVITY
 - Raw data, model checkpoint ve büyük deney çıktıları Git’e eklenmez.
 - Kullanıcı istemeden commit atılmaz.
 
+## 04.12.2026 — Güncel mimari şemaları ve Markdown/Word eşliği
+
+- [x] Uygulanan MaskablePPO/çıkarıcı ayrımını, etkin alanları, ortak fizik
+  çekirdeğini ve insan referansının ölçümdeki yerini Türkçe şemayla açıkla.
+- [x] Çıkarıcı eğitimi/PPO eğitimi/değerlendirme ayrımını ikinci şemada göster;
+  danışman raporunun Bölüm 3'ünü güncelle, Word'ü Markdown'dan üret ve eşliği
+  doğrula. İki şema PNG/SVG olarak `docs/advisor_assets/` altında, açıklama
+  `docs/OFFLOADING_ARCHITECTURE.md` içindedir. Üç kaynak dosyasının Ruff/strict
+  mypy kontrolü, Word metin eşliği ve yedi gömülü şekil kontrolü geçti.
+  Bu işte yeni eğitim veya performans ölçümü yapılmadı.
+
 ## 02.12.2026 — Yeni Qwen ile ortak offloading ve danışman raporu
 
 - [x] Eski offloading cache'lerinden ayrı, aynı 59 insan referansını ve güncel

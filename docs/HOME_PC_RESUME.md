@@ -11,6 +11,13 @@ dosyası bunun kaynağıdır. Hedef/durum/eksik özeti Bölüm 1, dokuz literat�
 çalışmasının yöntem ve veri farkları Bölüm 12 içindedir. Literatür yöntemleri
 doğrudan yeniden uygulanmış gibi sunulmaz.
 
+**04.12.2026 mimari açıklaması:** Güncel karar ve eğitim/değerlendirme şemaları
+raporun Bölüm 3'ündedir; ayrı açıklama `docs/OFFLOADING_ARCHITECTURE.md`
+dosyasıdır. Ana karar modeli `MaskablePPO + MultiInputPolicy`, Qwen ise gereksinim
+çıkarıcısıdır. Bu belge güncellemesi yeni eğitim/ölçüm içermez. Word açılmıyorsa
+aynı adlı Markdown dosyasını önizleme ile oku; metin eşliği tekrar doğrulanır.
+Şekiller `python scripts/build_current_architecture.py` ile yeniden üretilir.
+
 ## Yapılanlar
 
 - A/B pilotunda kişi başı 40 görev tamamlandı. Ayrı üçüncü hakemin düzeltilmiş
@@ -121,6 +128,7 @@ $env:PYTHONPATH='src'
 .\.venv\Scripts\python.exe scripts\summarize_preflight_offloading.py
 $env:MPLCONFIGDIR=(Join-Path $PWD 'artifacts/matplotlib')
 .\.venv\Scripts\python.exe scripts\build_preflight_advisor_figures.py
+.\.venv\Scripts\python.exe scripts\build_current_architecture.py
 .\.venv\Scripts\python.exe scripts\build_advisor_preflight_update.py
 ```
 
