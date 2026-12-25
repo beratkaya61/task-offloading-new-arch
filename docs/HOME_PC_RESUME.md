@@ -1,4 +1,27 @@
-# Ev bilgisayarında devam — 04.12.2026
+# Ev bilgisayarında devam — 25.12.2026
+
+## Güncel Quadro oturumundan devir
+
+- Taban `0139bd17ba0bb7817c42f3d7ba0c33f7d8545250` (`main`). Güncel kodlar yerel çalışma ağacında. Ev bilgisayarında 16 GB RAM ve GPU yok; CPU ile Greedy, MaskablePPO, Double DQN, fizik testleri, sentetik veri ve TF-IDF modelleri çalıştırılabilir. Beş paralel eğitim yerine başlangıçta tek worker tercih edilmeli. CUDA ortamı olduğu gibi kopyalanmamalı.
+- Tez mimarisi: Türkçe istek → semantik iş akışı sözleşmesi → gözlenen doğrulama/izin maskesi → cihaz/edge/bulut, CPU dilimi ve bekleme kararı. Qwen metni yorumlar; PPO ve DQN karar verir; Greedy güçlü karşılaştırma yöntemidir. Yeni koşullu Qwen henüz karar hattına uçtan uca bağlanmadı. Dinamik CPU ve koşullu izin prototipleri uygulanmış durumda.
+- Güncel çalışmaların odağı Q5–Q7. 64 görevli ilk tam karşılaştırma 810 ayrı sentetik senaryoda Greedy %84,07, PPO %36,37, Double DQN %8,93 verdi (beş eğitim). Görev başına ödülün ilk tam tekrarında %84,07/%52,85/%21,57. Greedy gösterimleriyle başlangıç eğitiminin tek tekrarı 270 senaryoda %84,11/%61,60/%27,97. Bunlar geliştirme sonuçları; kullanıcının kabul ettiği nihai sonuç değildir. Greedy zayıflatılmadan öğrenen yöntemlerin geliştirilmesi kararlaştırıldı.
+- Yeni ortak görev ağı `scripts/run_workflow_rl_comparison.py`: görev başına ortak ağırlıklar, kaynak rekabeti bağlamı, otomatik zorunlu yerel hazırlık ve kaçınılmaz bekleme, gösterimlerle başlangıç, PPO/DQN ayrı eğitim. 64/128/256 görevde aynı ağırlık yapısı destekleniyor. Yeni çeşitli senaryo üreticisi farklı uygulama izinleri, cihaz hızları, edge/bulut ağ/CPU kapasitesi, üç nominal yük, ani gelişler ve izinli nominal yola göre süre bütçeleri içeriyor. 25.920 işte kaynak rekabeti yok sayıldığında iyimser başarı sınırı %89,27. Üstünlüğe ilişkin henüz sonuç yok.
+- Son geçerli başlatılan geniş koşu `artifacts/workflow_v1/multilevel_shared_64_v2/`, 64 görev, 81 hücre x 5 bölüm, 5 eğitim tohumu x 65.536 adım, 128 gösterim bölümü/tohum. `seed_00` … `seed_04` altında manifestler, modeller ve her hücre sonunda kaydedilen sonuçlar; üst dizindeki sonuç dosyası tamamlanmış tohumları birleştirir. Önceki `multilevel_shared_64_dev` ve `multilevel_shared_smoke` koşuları veri üreticisi düzeltilirken durduruldu. Bunları geniş sonuçla birleştirme.
+- Yeni semantik veri `artifacts/workflow_v1/synthetic_workflow_text_v3/`: 10.000 train, 2.000 development, 1.000 ayrılmış holdout; ayrı ifade şablonları ve sayı-normalize metin ayrımı kontrol edildi. Etiketler otomatik sentetik; insan doğrulaması kullanıcı tarafından şimdilik ertelendi. Kelime+karakter TF-IDF geliştirme doğruluğu %91,60 (altı sözleşme sınıfı); ayrılmış veri bu sürümün seçiminde ölçülmedi. Yeni Qwen3-8B QLoRA eğitim betiği `scripts/train_workflow_qwen.py`; 32 örnek teknik kontrol tamamlandı, 10.000 örnekli `artifacts/workflow_v1/qwen_workflow_v3/` eğitimi Quadro'da sürüyor. Bu betik LoRA ağırlıklarını eğitim sonunda kaydeder; çalışan süreç kesilirse henüz kaydedilmemiş eğitim taşınamaz. Eğitim sonucu, yeni adaptör ve tokenizer ayrıca aktarılmalı.
+- Kullanıcı artık ara denemelerin yol haritasına tek tek eklenmesini istemiyor. Ulaşılan/uzlaşılan sonuçlar mevcut görev listesinde tutulacak. PowerPoint ve LaTeX, kullanıcı açıkça isteyince güncellenecek. Git commit/push ancak kullanıcının açık isteğiyle.
+
+Evde başlangıç (CPU): `requirements-cpu-core.txt` ile ortamı kur, CPU PyTorch ve stable-baselines3/sb3-contrib paketlerini kur. `PYTHONPATH=src` ile `tests/phase_5/test_conditional_workflow.py` testlerini çalıştır. Mevcut `docs/QUADRO_NIHAI_GOREV_LISTESI.md` yol haritasını ve bu devir notunu oku. Yeni deneylerde kaynak hash'i/manifesti kontrol et; çalışan Quadro süreçlerinin son modellerini ve sonuçlarını almak için `artifacts/workflow_v1/` klasöründeki son dosyaları ayrıca taşı. Git model ağırlıklarını, yerel artifact verisini veya sohbetin uygulama içindeki tam geçmişini taşımaz. Bu not sohbetin teknik kararlarını özetler.
+
+CPU geliştirme koşusunu yeniden başlatmak gerekiyorsa temiz bir çıktı dizini seç. Aşağıdaki komut beş eğitim içerir ve 16 GB ev bilgisayarında süre uzun olabilir; Quadro'dan alınan tamamlanmış modeller varsa yeniden eğitmeden değerlendirmek tercih edilir.
+
+```powershell
+$env:PYTHONPATH='src'
+.\.venv\Scripts\python.exe scripts/run_workflow_rl_comparison.py --output artifacts/workflow_v1/home_shared_64_dev --task-count 64 --multilevel --diverse --shared-policy --steps 65536 --seeds 5 --workers 1 --episodes-per-cell 5 --success-reward --incomplete-penalty 1 --per-workflow-reward --gamma 0.999 --teacher-episodes 128
+```
+
+`--from-run artifacts/workflow_v1/multilevel_shared_64_v2 --task-count 128` (veya 256), diğer ortak ortam seçenekleriyle tamamlanmış 64 görevli ağırlıkları yeni, farklı tohumlu daha büyük senaryolara uygular. Bu özellik teknik olarak doğrulandı; performans değerlendirmesi henüz tamamlanmadı.
+
+## Tarihsel devir — 04.12.2026
 
 ## Bu oturumun son durumu ve evde başlangıç
 
