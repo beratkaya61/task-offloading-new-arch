@@ -1,0 +1,204 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=24mm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{amsmath,amssymb,booktabs,tabularx,graphicx}
+\usepackage[hidelinks]{hyperref}
+\usepackage{microtype}
+\newcommand{\pp}{\,\mathrm{pp}}
+\title{Semantic Requirement Extraction for Task Offloading in Mobile Edge Computing\\\large A Human-Referenced Turkish Development Study with Paired Policy Evaluation}
+\author{Author names and affiliations to be confirmed}
+\date{Working manuscript --- 25 December 2026}
+\begin{document}
+\maketitle
+\begin{abstract}
+Natural-language service requests may encode execution permissions, deadlines, and quality requirements that affect computation placement in mobile edge computing (MEC). We investigate whether task-specific language models improve constraint-aware offloading when the extraction and decision layers are evaluated separately. We develop a Turkish requirement corpus candidate of 6,539 texts grouped by device and scenario, train four extractors on the same 4,311 automatically labelled training texts, and evaluate them on 59 development texts referenced by two human annotators and a third adjudicator. A common trace-informed hybrid simulator evaluates greedy and proximal policy optimization (PPO) placement policies against the human requirements. Fine-tuned multilingual E5 yields 96.06\% macro-F1, TF-IDF yields 94.60\%, and a QLoRA-adapted Qwen3-8B yields 94.82\%. All three produce identical effective placement inputs on this development set. Relative to a non-semantic PPO control, reference-conditioned PPO improves joint task success by 9.79 percentage points (95\% paired episode bootstrap interval: 8.93--10.67) under exact preview, whereas its 0.39-point advantage over reference-conditioned greedy does not survive multiplicity correction. Qwen's measured extraction latency alone exceeds the stated deadline for all 19 deadline-bearing development texts under synchronous uncached interpretation. These preliminary results motivate evaluating semantic fidelity, effective decision inputs, policy quality and inference cost jointly. Independent human-referenced testing and explicit dynamic resource allocation remain future work.
+\end{abstract}
+\noindent\textbf{Keywords:} mobile edge computing; semantic requirements; task offloading; Turkish natural language; PPO; QLoRA; hybrid simulation.
+
+\section{Introduction}
+Computation offloading can relieve resource-constrained end devices by moving a task to a nearby edge server or a remote cloud. Execution time, communication overhead, energy, quality and data-placement permissions may conflict. A request expressed as natural language can specify that a result must arrive within a given time or that particular execution tiers are prohibited. Translating such requirements into decision inputs adds an interpretation problem before placement.
+
+Recent intent-driven and language-model-assisted MEC research investigates structured requirements, learning-based orchestration and the practical cost of model inference \cite{steps,ledrl,jev,deadline}. This motivates a controlled comparison of interpreters and scheduling policies with identical physical conditions. A high requirement classification score need not translate into better system performance if the differing fields project to identical decision inputs, or if a strong heuristic already chooses a feasible target.
+
+This development study addresses three questions.
+\begin{itemize}
+\item How do rules, TF-IDF, a multilingual encoder and a task-adapted large language model compare on a common Turkish requirement extraction task?
+\item How does access to reference or predicted requirements affect task success, violations, latency and device energy under paired physical episodes?
+\item Do differences in extraction metrics translate into differences in effective decision inputs and offloading outcomes, and what is the measured cost of interpretation?
+\end{itemize}
+Our implemented contribution is an interoperable, auditable extraction-to-placement evaluation pipeline and a development-stage characterization of the semantic benefit and its limits. The corpus candidate and its annotation protocol provide a basis for independent human-referenced evaluation. The present work examines atomic placement only. Dynamic resource allocation and a proposed conditional workflow extension are discussed as prospective research.
+
+\section{Related work}
+STEPS connects interpreted service requirements to joint edge-node selection, computing and communication provisioning using a potential-game formulation \cite{steps}. LeDRL supplies a DRL policy with LLM-derived strategy guidance from task and network states and includes a Jetson prototype \cite{ledrl}. Our extractor receives task and policy text; the physical state is provided to the downstream decision policy. Li et al. compare bounded decision models with generative models on EdgeIntent and a service-execution path, highlighting the cost of fresh interpretation \cite{jev}. Their English benchmark uses generated and independently model-verified requests. Our current usable reference comprises a smaller human-adjudicated Turkish development sample.
+
+Recent work also quantifies personalized privacy in partial offloading using multi-agent learning \cite{privacy}, and addresses graph-structured, risk-aware offloading of LLM-agent workflows using graph/queue-aware PPO and simulated plus prototype evidence \cite{ugqp}. Shafaie et al. explicitly account for the controller deadline and fall back to a greedy action when a direct LLM controller is late \cite{deadline}. Secure placement of cloud-edge function compositions has also been studied using information-flow constraints \cite{securefaas}. These results establish the importance of constraint representations, resource provisioning, workflow dependencies, and inference overhead. Direct numerical ranking across these studies would require matched tasks, action spaces, timing budgets, physical traces and metric definitions. Our comparison uses common local baselines, with literature methods providing research context.
+
+\begin{table}[ht]
+\centering\small
+\caption{Comparison of research settings (as reported by the respective studies).}
+\begin{tabularx}{\linewidth}{@{}lXX@{}}
+\toprule Study & Decision mechanism / evidence & Distinction from the present study \\
+\midrule
+STEPS \cite{steps} & LLM contract, joint placement and resource provisioning & Our implemented policy selects the placement target only. \\
+LeDRL \cite{ledrl} & LLM guidance and attention-enhanced DRL, edge prototype & We isolate language extraction from knowledge of physical state. \\
+Jev \cite{jev} & 8,280 verified English requests and OCR path & Human-referenced Turkish development, separate physical simulator. \\
+UGQP \cite{ugqp} & DAG, risk/queue-aware PPO and prototype & Atomic tasks in our current experiment; workflow extension is prospective. \\
+Deadline-aware \cite{deadline} & Direct LLM placement controller with timeout/fallback & Current physical latency is measured with cached requirements; extraction cost is diagnosed separately. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Corpus construction and human references}
+The Expanded-v2 corpus candidate covers eight application domains: agriculture, consumer, healthcare, industrial, public safety, smart city, transportation and other. Device--operation scenarios are combined with controlled semantic profiles, then expressed through templates, paraphrases and model-generated natural rewrites. Qwen3-8B is used for train/development rewrites and Turkish-Llama-8B for test rewrites. The candidate contains related variants; its rows are not independent human requests. Device and scenario grouping prevents related variants crossing splits. Nine recorded overlap checks returned zero collisions. Construction labels are assigned during generation and remain distinct from human references. Prior provisional scoring against construction-labelled test examples requires care in establishing a fresh independent final test.
+
+\begin{table}[ht]
+\centering\small
+\caption{Expanded-v2 corpus candidate.}
+\begin{tabular}{lrrrr}
+\toprule Split & Texts & Subject groups & Scenario families & Natural rewrites \\
+\midrule
+Training & 4,311 & 186 & 378 & 1,287 \\
+Development & 1,088 & 32 & 96 & 320 \\
+Test & 1,140 & 32 & 96 & 372 \\
+\midrule Total & 6,539 & 250 & 570 & 1,979 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Two annotators independently labelled a 40-text pilot, agreeing on 303/320 fields and 26/40 exact records. An independent adjudicator resolved 17 field disagreements. The subsequent 96-text preflight comprised 64 development texts and 32 sampled training audits. Agreement was 761/768 fields and 89/96 records. The adjudicator resolved seven field disagreements, with written rationales unavailable. Five development texts deemed unnatural by both annotators were excluded, leaving 59 development texts (32 template and 27 natural rewrites). The 32 training audits agreed with construction labels and did not alter training targets. Raw submissions were preserved. The larger planned human annotation of 384 development, 384 test, and 192 sampled training records remains incomplete. The current sample is a development reference rather than a final independent test.
+
+\section{Extraction-to-offloading framework}
+\begin{figure}[ht]
+\centering
+\includegraphics[width=\linewidth]{figures/framework.pdf}
+\caption{Implemented extraction-to-placement architecture. Reference requirements are used for evaluating actual outcomes; predicted requirements feed the corresponding policy. Resource provisioning is outside the implemented action space.}
+\label{fig:framework}
+\end{figure}
+Each extractor maps task and policy text $x$ to an eight-field structured prediction $\widehat{z}=g(x)$, comprising domain, latency, privacy, execution policy, reliability, accuracy, energy priority and divisibility. The decision projection $\phi(\widehat{z})$ translates the predicted structure into the allowed execution tiers, deadline, minimum success probability and minimum accuracy. A shared deterministic parser extracts numeric values from visible text. Domain, energy priority and divisibility are not directly used by the current policy. Privacy class is separate from explicit execution permission, and privacy fallback is disabled in the main comparison. The confidence feature is fixed to 1.0 across sources in the decision experiment because the new extractors lack a common independent calibration. Thresholds are normalized to 12 decimals.
+
+The physical observation $o_t$ and projected requirements are supplied to a decision policy. Its discrete action set consists of local execution, three edge servers and cloud. Maskable PPO \cite{ppo,mask} excludes targets prohibited by the predicted permissions and physical feasibility. Reference-conditioned, penalty-only and non-semantic conditions allow controlled comparisons. The reference requirements are isolated from the model observation and mask in predicted-source conditions; they are used to evaluate actual success and violations. PPO training uses construction references for training scenarios. The policy does not receive the 59 human development labels during training.
+
+\subsection{Physical model and objectives}
+The deterministic transition core uses trace-informed sources for computation heterogeneity (UCI), workload and arrival variation (BUPT), topology (EUA), and background load/RTT (NEP) \cite{uci,bupt,eua,nep}. These are independent sources matched into a hybrid simulation; their rows are not co-observed natural-language executions. Workload mapping, queueing, failures, quality capacities and battery consumption include simulated assumptions. The source device's energy is the reported energy measure.
+
+For remote execution, latency includes queueing, input transmission, computing, return transmission and, for cloud execution, backhaul. Let $T$ denote total simulated latency (s), $E$ device energy (J), and $v_d,v_r,v_a,v_f,v_h$ indicate deadline violation, reliability violation, accuracy violation, failure to complete, and hard execution-permission violation. The implemented reward is
+\begin{equation}
+r=-\left(\frac{T}{0.2}+\frac{E}{0.1}+5v_d+5(v_r+v_a)+10v_f+20v_h\right).
+\end{equation}
+Joint success is measured independently against the true requirement contract:
+\begin{equation}
+S=\mathbb{1}\{\text{completed and }v_d=v_r=v_a=v_h=0\}.
+\end{equation}
+The reward weights are fixed across tasks. Joint placement and CPU/bandwidth provisioning is not part of the implemented policy.
+
+\section{Experimental design}
+\subsection{Extractors}
+The fixed profile and rule parser are baseline controls. Four learned extractors use the same 4,311 construction-labelled training texts: TF-IDF (character 3--5 grams, 20,000 features, class-balanced logistic regression), frozen multilingual-E5-small \cite{e5} with logistic heads, fine-tuned E5 (four epochs, batch 16, AdamW learning rate $3\times 10^{-5}$), and Qwen3-8B \cite{qwen} with QLoRA \cite{qlora}. Qwen uses NF4, rank 8, alpha 16, dropout 0.05, two epochs, learning rate $2\times10^{-4}$ and gradient accumulation 8. The QLoRA run used a Quadro RTX 4000 8 GB GPU (approximately 116 minutes, 1,078 optimizer updates and 6.39 GiB peak allocated memory). Other extraction timing measurements used CPU. Training examples are equal across learned extractors, while compute and hardware budgets differ.
+
+\subsection{Decision policies and paired evaluation}
+Maskable PPO uses MultiInputPolicy, rollouts of 2,048 steps, batch size 256, learning rate $3\times10^{-4}$, discount 0.95 and entropy coefficient 0.01. Three learned policy conditions (semantic mask, semantic penalty, non-semantic), two preview conditions (exact and log-normal noise with $\sigma=0.5$), and five seeds give 30 training runs. Each reaches 151,552 actual training steps. For each preview and seed, the same semantic-policy weights evaluate every prediction source on the same 60 episodes of 64 decisions (3,840 decisions per condition/seed). The physical workload, true requirement and exogenous events are paired. Exact-preview information excludes future unforeseen failures. Greedy is supplied the same information. Model predictions are cached. The 3,840 physical decisions reuse the 59 language examples and do not represent additional independently annotated text.
+
+\subsection{Metrics and uncertainty}
+Semantic metrics include field-averaged macro-F1, exact-record accuracy, schema validity, abstention and critical field recall. We report the mean extraction time separately. System metrics include joint task success, hard permission violations, each quality violation, device energy and simulated latency. Semantic 95\% intervals use 1,000 subject-group bootstrap resamples over 32 groups. Each extractor is trained once. System intervals use 2,000 episode-paired bootstrap resamples conditional on the fixed 59 texts, averaging PPO training seeds within each episode. Holm-adjusted comparisons address multiplicity; reported marginal intervals are not simultaneous Holm-adjusted intervals. Extractor training variance and new language-sample variance are outside the respective intervals.
+
+\section{Development results}
+\subsection{Requirement extraction}
+\begin{table}[ht]
+\centering\small
+\caption{Shared 59-text human-referenced development set. Timing is on the recorded CPU/GPU configurations.}
+\label{tab:extractors}
+\begin{tabular}{@{}lrrr@{}}
+\toprule Extractor & Macro-F1 (\%) [95\% CI] & Exact record & Mean time (ms)\\
+\midrule
+Fixed profile & 20.13 [19.38,23.68] & 0/59 & 0.03\\
+Rules & 84.52 [80.05,89.64] & 34/59 & 0.22\\
+TF-IDF + LR & 94.60 [91.66,99.66] & 54/59 & 2.70\\
+Frozen E5 & 87.62 [81.52,93.80] & 41/59 & 31.22\\
+Fine-tuned E5 & 96.06 [94.64,100.00] & 56/59 & 29.61\\
+Qwen3-8B QLoRA & 94.82 [93.05,98.94] & 51/59 & 7,500.79\\
+\bottomrule
+\end{tabular}
+\end{table}
+Table~\ref{tab:extractors} shows that fine-tuned E5 has the largest observed macro-F1 and exact-record accuracy. TF-IDF offers high observed accuracy with low interpretation time. Qwen makes eight field errors, five of which classify consumer-domain tasks as other. The raw output confidence estimates were not jointly calibrated; no new calibration-based superiority claim is made. All transformed outputs are schema-valid, which measures format compliance rather than semantic correctness.
+
+\subsection{Effective decision inputs}
+The extraction metrics conceal an important structural equivalence. TF-IDF, fine-tuned E5 and Qwen produce identical effective inputs on all 59 development texts, including the same single erroneous deadline specification relative to reference. Frozen E5 differs on four tasks. The training audit finds 176 distinct effective contracts across 4,311 texts, with only two effective permission patterns. Only 60 texts across 18 subject groups contain all three numerical bounds. The observed text-level variation therefore overstates variation that affects the current physical decision model. In a doorbell example, Qwen changes the domain classification while all three accurate extractors produce a 500 ms deadline and identical tier permissions. Domain classification is not part of the current decision input.
+
+\subsection{Placement performance}
+\begin{table}[ht]
+\centering\small
+\caption{Paired offloading outcomes (\%). All PPO entries are five-seed averages; data are development-stage.}
+\label{tab:system}
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule & \multicolumn{3}{c}{Exact preview} & \multicolumn{2}{c}{Noisy preview}\\
+\cmidrule(lr){2-4}\cmidrule(l){5-6}
+Source & Greedy $S$ & PPO $S$ & PPO hard & Greedy $S$ & PPO $S$\\
+\midrule
+Reference & 90.70 & 91.09 & 0.00 & 90.39 & 90.88\\
+Fixed & 75.60 & 63.22 & 30.05 & 75.00 & 62.84\\
+Rules & 85.36 & 79.13 & 13.11 & 85.13 & 78.15\\
+TF-IDF & 90.70 & 91.10 & 0.00 & 90.39 & 90.88\\
+Frozen E5 & 90.70 & 91.10 & 0.00 & 90.39 & 90.88\\
+Fine-tuned E5 & 90.70 & 91.10 & 0.00 & 90.39 & 90.88\\
+Qwen3-8B QLoRA & 90.70 & 91.10 & 0.00 & 90.39 & 90.88\\
+Non-semantic & 75.60 & 81.30 & 0.06 & 75.00 & 81.28\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[ht]
+\centering\small
+\caption{Paired success differences in percentage points, with marginal 95\% intervals and Holm-adjusted $p$.}
+\label{tab:paired}
+\begin{tabular}{@{}llrr@{}}
+\toprule Preview & Comparison & Difference [CI] & $p$ \\
+\midrule
+Exact & Reference PPO -- non-semantic PPO & 9.79 [8.93,10.67] & $<0.001$\\
+Noisy & Reference PPO -- non-semantic PPO & 9.59 [8.75,10.47] & $<0.001$\\
+Exact & Reference PPO -- reference greedy & 0.39 [$-0.00$,0.78] & 0.748\\
+Noisy & Reference PPO -- reference greedy & 0.48 [0.03,0.93] & 0.738\\
+Exact & Qwen -- TF-IDF (shared PPO) & 0.00 [0.00,0.00] & 1.000\\
+Noisy & Qwen -- TF-IDF (shared PPO) & 0.00 [0.00,0.00] & 1.000\\
+Exact & Masked -- penalty PPO (reference) & $-0.09$ [$-0.19$,$-0.01$] & 0.702\\
+Noisy & Masked -- penalty PPO (reference) & 0.07 [$-0.14$,0.26] & 1.000\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The measured reference-conditioned semantic benefit is consistent across both previews (Tables~\ref{tab:system} and \ref{tab:paired}). The small PPO--greedy difference is not significant after multiplicity correction. Identical effective inputs yield identical Qwen and TF-IDF results through the shared policy. This is an equivalence of the input representations in this particular experiment, rather than a general equivalence of the interpreters. Zero observed hard violations should be interpreted in light of the restricted contracts and sampled physical events.
+
+\begin{table}[ht]
+\centering\small
+\caption{Physical and constraint metrics, exact preview. Reference-conditioned greedy and PPO are compared with non-semantic PPO.}
+\label{tab:physical}
+\begin{tabular}{@{}lrrr@{}}
+\toprule Metric & Greedy & PPO & Non-semantic PPO\\
+\midrule
+Mean latency (ms) & 74.79 & 92.01 & 279.52\\
+Mean episode p95 latency (ms) & 133.30 & 186.09 & 564.57\\
+Device energy (mJ/task) & 6.68 & 7.59 & 18.01\\
+Deadline violation (\%) & 5.08 & 4.76 & 10.02\\
+Reliability violation (\%) & 3.88 & 3.92 & 10.16\\
+Accuracy violation (\%) & 0.03 & 0.01 & 2.09\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The reference greedy policy incurs lower mean latency and energy than reference PPO in the exact-preview condition (Table~\ref{tab:physical}). This illustrates a strong baseline and the multiple terms in the reward. The simulator uses cached requirements. For 19 development texts with explicit deadlines, Qwen's measured interpretation time alone exceeds the deadline in 19 cases, compared with none for TF-IDF and two each for frozen and fine-tuned E5. This is a lower-bound diagnostic for synchronous uncached interpretation. An operational evaluation would include interpretation, model queueing, admission, physical execution and failures on a shared timeline.
+
+\section{Discussion and limitations}
+The first finding is the value of accurate semantic information rather than an isolated gain from using a generative LLM. The second is the distinction between classification metrics and decision-relevant information. The third is the need to measure inference cost in addition to physical task latency. These observations suggest that stronger interpretive models or additional training data should be justified by changes in decision-relevant fidelity under independent evaluation. The human sample is currently small and development-only. The generation pipeline may favor regular wording and does not establish typical real user language. The training labels are automatically constructed, the final human annotation remains incomplete, and each learned extractor was trained once. Physical trace sources are combined through simulated assumptions. Reliability/accuracy are simulated quality capacities, and the reported metric is device-side energy. The current action set is atomic target selection. Direct evaluation against literature implementations, concurrent resource sharing, live end-to-end execution and independent human testing are outstanding.
+
+\section{Prospective extension}
+The registered thesis also concerns dynamic resource allocation. We propose to examine conditional requirements whose permissions change upon verified data transformation, for example a request that initially prohibits external transmission but permits a transformed output after successful verification. The proposed contract represents the task stages, their dependencies, data state, condition and workflow deadline. A runtime transition changes the permission state only when the condition has been observed and verified. The policy then chooses a ready stage, execution site and allocated CPU share $f_{i,j}$ subject to $\sum_i f_{i,j}\le F_j$ at each site $j$. The computation latency component depends on the allocated rate. Failed verification leaves the restricted data state in place. This prospective architecture must be compared with static strict/loose contracts, condition-aware greedy and small-instance exact optimization, penalty-based and masked learning under equivalent observations and actions. Existing graph/risk and information-flow work \cite{ugqp,securefaas} motivates carefully defining the mechanism and distinguishing its benefit. No results for this extension are reported here; novelty and efficacy remain to be tested.
+
+\section{Conclusion}
+Our paired development study establishes that reference semantic requirements can improve joint task success in a shared simulated environment. It also identifies an effective-input equivalence across three learned interpreters and a limited incremental gain of PPO over a strong greedy baseline. The results provide a basis for a larger independent benchmark, including conditional workflow representation, explicit resource allocation and end-to-end interpretation overhead. The final claims will depend on that independent evaluation.
+
+\section*{Data and code availability}
+The project maintains versioned manifests, human-reference provenance, cached predictions and paired results. The development results are recorded under \path{data/semantic_benchmark/expanded_v2/annotation/preflight/} in the project repository. Large external raw data, model weights and full PPO trajectories are maintained separately. Public release location, licences for derived data, access terms, ethics statement and author contributions must be confirmed prior to submission. The article uses results dated 2 December 2026; literature review updated on 25 December 2026.
+
+\bibliographystyle{plain}
+\bibliography{references}
+\end{document}

@@ -12,6 +12,27 @@ Bu dosya günlük ilerleme listesidir. Bilimsel kurallar için `TODO_ANTIGRAVITY
 - Kullanıcının her commit/push için açık talebi gerekir. 04.12.2026 tarihinde
   önceki genel commit/push onayı geri çekildi; otomatik commit/push yapılmaz.
 
+## 25.12.2026 — Quadro'da nihai tez ve makale yol haritası
+
+**Bundan sonraki etkin görev listesi:** [QUADRO_NIHAI_GOREV_LISTESI.md](docs/QUADRO_NIHAI_GOREV_LISTESI.md).
+Önceki fazlar ve işaretler tarihsel ölçüm/protokollerine aittir. Yeni tez
+hipotezi, dinamik CPU tahsisi ve aşamalı veri-durumuna bağlı yürütme
+izinlerini birlikte uygulayıp ortak koşullarda sınamaktır. Nihai test ve
+algoritmik üstünlük henüz tamamlanmadı.
+
+- [x] 25 Aralık literatür güncellemesi, mevcut deney özeti ve ön sunum/makale
+  taslağı oluşturuldu; makale PDF olarak derlendi.
+- [x] Quadro'da çalışma sırası, her işin kabul ölçütü, yeni yöntem hipotezleri,
+  bağımsız deney tasarımı, sunum içeriği ve yayın yol haritası kaydedildi.
+- [x] Danışman görüşmesine hazırlık için birinci şahıs anlatım rehberi yazıldı.
+- [ ] Quadro'da yeni liste üzerinden Q0 ortam/kayıt kontrolü ve Q1 yeni protokol
+  ile başlanacak; sonraki işlerin ilerlemesi ayrıntılı listede takip edilecek.
+
+Anlatım ve mevcut kanıtlar: [Benim ağzımdan tez anlatımı](docs/advisor_2026_12_25/BENIM_AGZIMDAN_TEZ_ANLATIMI.md),
+[25 Aralık ayrıntılı durum notu](docs/advisor_2026_12_25/CALISMAYI_HATIRLAMA_VE_DANISMAN_NOTU.md).
+Sunum ve makale nihai deney sonuçları geldikten sonra güncellenecek. Bu belge
+işi yeni algoritma geliştirmesi veya yeni performans deneyi değildir.
+
 ## 04.12.2026 — Sade anlatımı koruyarak teknik ayrıntıları geri ekleme
 
 - [x] Son sürümleri yeniden tarayıp planımızla örtüşen işleri ve tarihlerini
