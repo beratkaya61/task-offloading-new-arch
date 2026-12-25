@@ -1140,3 +1140,111 @@ ben sohbetin birebir geçmişini istemiştim senden
 
 ===== 230 | 2026-12-25 18:47:57 | ASISTAN (ara mesaj) | 180 karakter =====
 Haklısın, sen özet değil, bugünkü sohbetin birebir metnini istedin. Yerel oturum kayıtlarından bu konuşmayı bulup kullanıcı ve asistan mesajlarını orijinal sıralarıyla aktaracağım.
+===== 231 | 2026-12-25 18:49:28 | ASISTAN (ara mesaj) | 245 karakter =====
+Yerel kayıttan bugünkü 230 mesajı buldum. Metinlerin her birini oturumdaki orijinal kopyasıyla karşılaştırdım. 64 kullanıcı mesajı, 118 ara asistan mesajı ve 48 asistan yanıtı birebir yazılmış durumda. Şimdi bu tek metin dosyasını commitliyorum.
+===== 232 | 2026-12-25 18:49:56 | ASISTAN (yanit) | 419 karakter =====
+Bu kez **birebir sohbet geçmişini** yerel oturum kaydından çıkardım ve commitledim.
+
+- Tarih: **25.12.2026**
+- 64 kullanıcı mesajı ve 166 asistan mesajı
+- Mesajların orijinal metinleri ve saatleri korundu.
+- Commit: `8a91752`
+
+[Sohbet geçmişinin tamamı](/D:/task-offloading-new-arch/docs/SOHBET_GECMISI_2026-12-25.txt)
+
+Kaynak kod ve sohbet geçmişi artık iki ayrı yerel committe bulunuyor. Henüz GitHub'a push edilmedi.
+===== 233 | 2026-12-25 18:52:44 | KULLANICI (mesaj) | 29 karakter =====
+çalışmaya devam ediyor muusn
+
+===== 234 | 2026-12-25 18:52:46 | ASISTAN (ara mesaj) | 55 karakter =====
+Çalışan Qwen, PPO ve DQN eğitimlerini kontrol ediyorum.
+===== 235 | 2026-12-25 18:52:59 | KULLANICI (mesaj) | 37 karakter =====
+onlar da bitince commit atacak mıısn
+
+===== 236 | 2026-12-25 18:53:12 | ASISTAN (ara mesaj) | 220 karakter =====
+Evet. Yeni beş PPO eğitiminin tamamı bitti, DQN eğitimleri devam ediyor. Qwen de 3.440/10.000 örnekte. Sonuçlar tamamlandığında ilgili kanıtları kaydedip ayrı commit oluşturması için mevcut takip görevini genişletiyorum.
+===== 237 | 2026-12-25 18:53:59 | ASISTAN (ara mesaj) | 269 karakter =====
+Takip görevini kontrol ettim. İlk çalıştırması Quadro’nun yerel dosyalarına erişemediği için otomatik commit yapamamış. Bu nedenle işi doğrudan Quadro üzerinde çalışan yerel bir takip süreciyle tamamlayacağım; böylece eğitimler bittiğinde ayrı ayrı kaydedilebilecekler.
+===== 238 | 2026-12-25 18:54:23 | KULLANICI (mesaj) | 107 karakter =====
+hepsi aynı veri üzerinde mi çalışıyor, motivasyomuz nedir bunları gerçekleştiriken, ne olmasını bekliyoruz
+
+===== 239 | 2026-12-25 18:54:27 | ASISTAN (ara mesaj) | 499 karakter =====
+PPO, DQN ve Greedy aynı değerlendirme senaryolarında çalışıyor. Qwen ise farklı bir görevi yerine getirdiği için etiketli Türkçe metinlerle eğitiliyor. Yeni karşılaştırmada asıl beklentimiz, öğrenen yöntemlerin yoğun kaynak rekabetinde hangi işi önce çalıştıracağını ve CPU’yu nasıl paylaştıracağını daha iyi öğrenmesi. Qwen’in amacı da yeni koşullu izinleri doğru çıkarmak. Bu iki ayrı yeteneği daha sonra aynı uçtan uca mimaride birleştireceğiz. Yerel takip sürecini de hazırlamaya devam ediyorum.
+===== 240 | 2026-12-25 18:55:54 | ASISTAN (yanit) | 1143 karakter =====
+Evet, **Greedy, PPO ve DQN aynı 25.920 görev üzerinde değerlendirilecek.** PPO ve DQN beşer bağımsız eğitimden geçiyor, değerlendirme senaryoları ise ortak.
+
+Şu anda üç amacı sınamaya çalışıyoruz:
+
+| Yöntem | Beklediğimiz katkı |
+|---|---|
+| Greedy | Mevcut kaynak ve süre bilgisiyle güçlü karşılaştırma sonucu |
+| PPO | Görevler arasındaki rekabeti öğrenerek daha iyi kaynak tahsisi |
+| DQN | Farklı kararların uzun vadeli faydasını öğrenerek başarıyı artırmak |
+| Qwen | Kullanıcı metninden görev aşamalarını, izinleri ve koşulları doğru çıkarmak |
+
+**Yeni çeşitlendirilmiş ortamda Greedy'nin başarısı %60,49 çıktı.** Kaynak rekabeti yok sayıldığında teorik üst sınır %89,27. Dolayısıyla önceki deneye göre öğrenen yöntemlerin iyileştirme sağlayabileceği çok daha geniş bir alan var.
+
+Qwen ayrı olarak 10.000 etiketli metinle eğitiliyor. Sonrasında Qwen'in semantik çıkarımlarını PPO'nun kaynak tahsisi kararlarıyla birleştirerek tezimizin bütünleşik mimarisini değerlendireceğiz.
+
+Ayrıca eğitimler tamamlandığında sonuçları arşivleyip commit oluşturacak **yerel takip sürecini başlattım**. Quadro açık kaldığı sürece çalışmaya devam edecek.
+===== 241 | 2026-12-25 18:56:16 | KULLANICI (mesaj) | 52 karakter =====
+bunlar eğitilirken yeni sentetik veri oluşturduk mu
+
+===== 242 | 2026-12-25 18:56:21 | ASISTAN (yanit) | 704 karakter =====
+Evet, iki farklı sentetik veri oluşturduk.
+
+| Veri kümesi | Kullanıldığı yer | Büyüklük |
+|---|---|---:|
+| Türkçe etiketli görev metinleri | Qwen eğitimi | 10.000 eğitim, 2.000 geliştirme, 1.000 ayrılmış değerlendirme örneği |
+| Çok seviyeli görev senaryoları | PPO ve DQN eğitimi ve Greedy karşılaştırması | 405 ortak değerlendirme senaryosu, 25.920 görev |
+
+PPO ve DQN ayrıca eğitim sırasında yeni sentetik senaryolar üretiyor. Görevlerin işlem yükleri, geliş zamanları, süre sınırları, izinleri, cihaz hızları ve ağ kapasiteleri değişiyor.
+
+**Eğitim ve değerlendirme senaryolarını farklı rastgele tohumlarla üretiyoruz.** Üç karar yöntemini ise aynı değerlendirme görevleri üzerinde karşılaştırıyoruz.
+===== 243 | 2026-12-25 18:57:41 | KULLANICI (mesaj) | 76 karakter =====
+ilk izlenim oalrak sence bi artış var mı eğittimiz modellerin başarılarında
+
+===== 244 | 2026-12-25 18:57:44 | ASISTAN (ara mesaj) | 115 karakter =====
+Kaydedilmiş son sonuçları kontrol ediyorum. Eğitim ilerlemesiyle gerçek değerlendirme başarısını ayrı ele alacağım.
+===== 245 | 2026-12-25 18:58:05 | ASISTAN (ara mesaj) | 192 karakter =====
+PPO’nun kaydedilmiş ilk modelini yeni veri kümesindeki 81 farklı koşulda Greedy ile eşleştirerek ölçüyorum. DQN’nin ağırlıkları henüz kaydedilmediği için onun yeni başarısını hesaplayamıyoruz.
+===== 246 | 2026-12-25 18:59:24 | ASISTAN (ara mesaj) | 142 karakter =====
+İlk 27 koşul tamamlandı. Kalan koşullarda da ölçüm devam ediyor; sonucu ilk bir modelin 5.184 görevdeki başarı ve ihlal oranıyla paylaşacağım.
+===== 247 | 2026-12-25 19:00:17 | ASISTAN (ara mesaj) | 158 karakter =====
+Ön değerlendirmenin üçte ikisi bitti. Bu ölçüm aynı görevlerde Greedy ile karşılaştırılıyor, dolayısıyla yeni PPO’nun ne kadar yaklaşabildiğini görebileceğiz.
+===== 248 | 2026-12-25 19:01:32 | ASISTAN (yanit) | 840 karakter =====
+İlk izlenim umut verici, özellikle PPO’nun görevleri tamamlama konusunda. Ancak henüz Greedy’yi geçemedik.
+
+Yeni eğitilen ilk PPO modelini **5.184 ortak görevde** değerlendirdim.
+
+| Kaynak yükü | Greedy | PPO |
+|---|---:|---:|
+| Düşük | %76,39 | %64,12 |
+| Orta | %56,94 | %47,51 |
+| Yüksek | %41,90 | %33,91 |
+| **Genel** | **%58,41** | **%48,51** |
+
+PPO bütün görevleri tamamladı. Başarı farkı Greedy ile **9,90 yüzde puana** indi. Önceki deneylerde bu fark çok daha büyüktü, ancak veri kümesi de değiştiği için farkın ne kadarının model iyileştirmesinden kaynaklandığını henüz kesinleştiremiyoruz.
+
+DQN eğitimi sürüyor. Qwen'de eğitim kaybı belirgin biçimde düştü, gerçek doğruluk oranını eğitim sonrasındaki değerlendirmede göreceğiz.
+
+Şimdilik PPO açısından olumlu bir işaret var. Beş eğitimin ortalaması daha güvenilir sonucu verecek.
+===== 249 | 2026-12-25 19:03:10 | KULLANICI (mesaj) | 188 karakter =====
+yalnız bu başarım oranları yine düşük bilgin olsun bunu çok daha yukarı çekmemiz lazım, ppo, dqn çok daha yukarılarda olmalı başarı olarak, ne yap et yukarı dopru başarım oranlarını artır
+
+===== 250 | 2026-12-25 19:03:24 | ASISTAN (ara mesaj) | 313 karakter =====
+İlk ölçümde PPO’nun Greedy’nin gerisinde kalmasının nedenini karar bazında inceleyeceğim. Ardından görevlerin zamanında tamamlanma olasılığını ve CPU’yu diğer görevler için ne kadar süre meşgul edeceklerini daha açık biçimde kullanan bir öğrenme seçeneği geliştireceğim. Greedy aynı güçlü referans olarak kalacak.
+===== 251 | 2026-12-25 19:06:01 | KULLANICI (mesaj) | 93 karakter =====
+çalışma bitince commit atarsın değil mi, ben şimdi bu makinadan ayrılıyorum ve eve geçiyorum
+
+===== 252 | 2026-12-25 19:06:07 | ASISTAN (ara mesaj) | 258 karakter =====
+Evet, tamamlanan deneyleri commit edecek yerel takip süreci çalışıyor. Şu an geliştirdiğim yeni başarı odaklı seçeneği de kullanılabilir durumda bırakacağım; evde devam ederken yarım kalmış kodla uğraşmayacaksın. Quadro açık kalırsa mevcut eğitimler sürecek.
+===== 253 | 2026-12-25 19:06:33 | KULLANICI (mesaj) | 91 karakter =====
+İlk ölçümde PPO’nun Greedy’nin gerisinde kalmasının nedenini karar bazında incele tamam mı
+
+===== 254 | 2026-12-25 19:06:36 | ASISTAN (ara mesaj) | 243 karakter =====
+Tamam. Hazırladığım inceleme, PPO’nun seçtiği her hedefi, CPU payını, zamanında bitirebilecek başka bir seçeneği kaçırıp kaçırmadığını ve bekleme kararlarını sayıyor. Sonuçları alıp hangi davranışın düzeltmeye ihtiyaç duyduğunu belirleyeceğim.
+===== 255 | 2026-12-25 19:06:53 | ASISTAN (ara mesaj) | 509 karakter =====
+Karar incelemesinde iki belirgin sorun çıktı. İlk PPO modeli 1.267 uzak işlem seçiminin tamamında iki CPU dilimi kullandı; tek dilim hiç seçmedi. Ayrıca 4.263 bekleme kararının 2.159’unda o anda zamanında bitebilecek en az bir iş vardı. Her bekleme yanlış sayılmaz, ancak bu davranışın süre kayıplarına katkısını incelemek gerekiyor. Yeni düzen, yerelde zamanında bitebilecek işleri bağımsız yürütüyor ve uzak kaynakları süre sınırına uyan daha ekonomik CPU tahsislerine yönlendiren örneklerle eğitim veriyor.
+===== 256 | 2026-12-25 19:08:27 | ASISTAN (ara mesaj) | 336 karakter =====
+İlk kontrollü iyileştirme ölçümünde Greedy %60,01 iken, yerel işleri güvenli biçimde ayıran kural %75,23 ve CPU kapasitesini daha ekonomik kullanan kural %74,25 başarı verdi. Bu sonuçlar aynı 1.728 göreve ait. Öğrenen modelleri şimdi bu iki karar yaklaşımından örneklerle eğiteceğim; ikisini de karşılaştırma referansı olarak tutacağım.

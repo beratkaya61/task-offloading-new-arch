@@ -21,6 +21,12 @@ $env:PYTHONPATH='src'
 
 `--from-run artifacts/workflow_v1/multilevel_shared_64_v2 --task-count 128` (veya 256), diğer ortak ortam seçenekleriyle tamamlanmış 64 görevli ağırlıkları yeni, farklı tohumlu daha büyük senaryolara uygular. Bu özellik teknik olarak doğrulandı; performans değerlendirmesi henüz tamamlanmadı.
 
+**25 Aralık son teknik teşhis.** Yeni ortak ağla eğitilmiş ilk PPO modeli 81 koşul/5.184 işte %48,51, aynı örneklerde Greedy %58,41 başarı verdi. 27 eşleştirilmiş koşulda (1.728 iş) PPO'nun 5.991 kararından 4.263'ü beklemeydi; 2.159 bekleme anında en az bir yasal ve süreye uyan dispatch vardı. Bu beklemelerin tamamı hatalı sayılmaz. 1.267 uzak dispatch'in tamamı iki CPU dilimi kullandı, 89'unda yerel seçenek de süreye uyuyordu. 897 dispatch başladığında seçilen hedefin tahmini bitişi geçti; yalnız 32'sinde aynı iş için anlık uygun alternatif, ikisinde uygun bekleme tahmini vardı. Bu nedenle süre kaybını ve ortak kaynak israfını hedefleyen yeni seçenek eklendi.
+
+Yerel kaynak bağımsız ve arızasız olduğunda süreye uyan işleri yerelde, hiçbir izinli planlı seçeneğin süreye uymadığı işleri de uzak CPU harcamadan yerelde yürütme kuralı uygulandı. Bu ortak başarı öncelikli hibrit deneydir; enerji/gecikme ödünleri ayrıca ölçülecek. Ön 27 koşulda orijinal Greedy %60,01, aynı bilgiyle yerel ayrımı kullanan Greedy %75,23, CPU rezervasyon maliyetini de kullanan kural %74,25. Bu iki kural yeni PPO/DQN için karma gösterim öğretmeni ve ayrı referans olarak kullanılıyor. Zamanında bitebilecek iş varken isteğe bağlı beklemeye 0,02 ceza eklendi. Tüm sonuçlar geliştirme niteliğinde; değişikliklerin ayrı katkıları ve öğrenenlerin üstünlüğü henüz kanıtlanmadı.
+
+Yeni koşu `artifacts/workflow_v1/multilevel_shared_success_aware/` aynı 405 bölüm/25.920 işte beş bağımsız tohumla başlatıldı. Ayarları `--success-aware --capacity-teacher --avoidable-wait-penalty 0.02` ve önceki 64 işli ortak eğitim ayarlarıdır. Eski ortak ağ koşusu ve Qwen arka planda sürüyor. Yerel tamamlanma takibi yalnız gerçek bitiş sonuçlarını, model arşivini ve devir notunu commit eder. Mevcut Git commitlerine ait ilk tam sohbet dökümü `docs/SOHBET_GECMISI_2026-12-25.txt` dosyasındadır.
+
 ## Tarihsel devir — 04.12.2026
 
 ## Bu oturumun son durumu ve evde başlangıç

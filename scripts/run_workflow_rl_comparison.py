@@ -213,8 +213,72 @@ def teacher_action(env: WorkflowEnv, deferred: set[str]) -> int:
         return env.dispatch_indices[chosen]
 
 
+def capacity_aware_action(env: WorkflowEnv, deferred: set[str]) -> int:
+    """Prefer independent successful work and save shared CPU for feasible jobs."""
+    sim = env.sim
+    feasible = []
+    delayed = False
+    local_fallback = []
+    previews = sim.preview_available()
+    for action, outcome in previews.items():
+        flow = sim.beliefs[action.workflow_id]
+        slack = flow.arrival_s + flow.deadline_s - sim.now_s
+        if action.target.target_id == "local":
+            if outcome.completed and outcome.total_latency_s <= slack:
+                return env.dispatch_indices[action]
+            local_fallback.append(action)
+        elif outcome.completed and outcome.total_latency_s <= slack:
+            feasible.append((action, outcome, slack))
+    if feasible:
+        # CPU share times reservation duration approximates opportunity cost.
+        # Select an urgent job and the cheapest share that still meets its deadline.
+        choices = {}
+        for action, outcome, slack in feasible:
+            rank = (
+                action.slices * outcome.total_latency_s,
+                outcome.total_latency_s,
+                action.target.target_id,
+                action.slices,
+            )
+            previous = choices.get(action.workflow_id)
+            if previous is None or rank < previous[0]:
+                choices[action.workflow_id] = (
+                    rank,
+                    action,
+                    slack,
+                    outcome.total_latency_s,
+                )
+        _, action, _, _ = min(
+            choices.values(),
+            key=lambda item: (item[2] - item[3], item[0], item[1].workflow_id),
+        )
+        return env.dispatch_indices[action]
+    for key in {action.workflow_id for action in previews}:
+        flow = sim.beliefs[key]
+        deadline = flow.arrival_s + flow.deadline_s
+        if any(
+            forecast.outcome.completed and forecast.finish_s <= deadline
+            for forecast in sim.preview_released_cpu(key)
+        ):
+            delayed = True
+            break
+    if delayed and sim.next_event_s() is not None:
+        return env.wait_index
+    if local_fallback:
+        action = min(
+            local_fallback,
+            key=lambda a: (
+                sim.beliefs[a.workflow_id].arrival_s
+                + sim.beliefs[a.workflow_id].deadline_s,
+                a.workflow_id,
+            ),
+        )
+        return env.dispatch_indices[action]
+    return teacher_action(env, deferred)
+
+
 def teacher_examples(
-    env: WorkflowEnv, episodes: int, seed: int
+    env: WorkflowEnv, episodes: int, seed: int, *, capacity_teacher: bool = False
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     observations, actions, masks = [], [], []
     for episode in range(episodes):
@@ -223,7 +287,11 @@ def teacher_examples(
         deferred: set[str] = set()
         while not done:
             mask = env.action_masks()
-            action = teacher_action(env, deferred)
+            action = (
+                capacity_aware_action(env, deferred)
+                if capacity_teacher and episode % 2
+                else teacher_action(env, deferred)
+            )
             if not mask[action]:
                 raise AssertionError("teacher selected an invalid action")
             observations.append(obs)
@@ -234,6 +302,39 @@ def teacher_examples(
             if env.sim.now_s != now:
                 deferred.clear()
     return np.asarray(observations), np.asarray(actions), np.asarray(masks)
+
+
+def summarize_outcomes(outcomes) -> dict:
+    return {
+        "tasks": len(outcomes),
+        "successes": sum(row.success for row in outcomes),
+        "hard_violations": sum(row.hard_violation for row in outcomes),
+        "completed": sum(row.completed for row in outcomes),
+        "deadline_misses": sum(row.deadline_missed for row in outcomes),
+        "mean_latency_ms": 1000
+        * sum(row.latency_s for row in outcomes)
+        / len(outcomes),
+        "mean_device_energy_mj": 1000
+        * sum(row.energy_j for row in outcomes)
+        / len(outcomes),
+    }
+
+
+def evaluate_rule(env, physical, flows, events, *, capacity: bool) -> dict:
+    env.start_scenario(WorkflowSimulator(physical, flows, verification=events))
+    deferred: set[str] = set()
+    done = False
+    while not done:
+        now = env.sim.now_s
+        action = (
+            capacity_aware_action(env, deferred)
+            if capacity
+            else teacher_action(env, deferred)
+        )
+        _, _, done, _, info = env.step(action)
+        if env.sim.now_s != now:
+            deferred.clear()
+    return summarize_outcomes(info["workflow_results"])
 
 
 def fit_teacher_ppo(
@@ -420,6 +521,9 @@ def main() -> None:
     p.add_argument("--workers", type=int, default=1)
     p.add_argument("--seed-offset", type=int, default=0)
     p.add_argument("--from-run", type=Path)
+    p.add_argument("--success-aware", action="store_true")
+    p.add_argument("--capacity-teacher", action="store_true")
+    p.add_argument("--avoidable-wait-penalty", type=float, default=0.0)
     args = p.parse_args()
     if args.incomplete_penalty < 0:
         p.error("incomplete penalty must be nonnegative")
@@ -431,6 +535,14 @@ def main() -> None:
         p.error("shared and diverse experiments require --multilevel")
     if args.from_run is not None and not args.shared_policy:
         p.error("checkpoint transfer requires the size-independent shared policy")
+    if args.success_aware and not (args.shared_policy and args.diverse):
+        p.error(
+            "success-aware dispatch requires the shared diverse no-failure simulator"
+        )
+    if args.capacity_teacher and not args.success_aware:
+        p.error("capacity-aware teacher requires success-aware dispatch")
+    if args.avoidable_wait_penalty < 0:
+        p.error("wait penalty must be nonnegative")
     if (
         min(args.steps, args.seeds, args.episodes_per_cell, args.workers) < 1
         or args.seed_offset < 0
@@ -489,6 +601,8 @@ def main() -> None:
             per_workflow_reward=args.per_workflow_reward,
             structured=args.shared_policy,
             auto_prepare=args.shared_policy,
+            success_aware=args.success_aware,
+            avoidable_wait_penalty=args.avoidable_wait_penalty,
         )
         ppo = MaskablePPO(
             SharedWorkflowPolicy if args.shared_policy else "MlpPolicy",
@@ -535,7 +649,10 @@ def main() -> None:
             examples = None
             if args.teacher_episodes:
                 examples = teacher_examples(
-                    env, args.teacher_episodes, 900000 + model_seed * 10000
+                    env,
+                    args.teacher_episodes,
+                    900000 + model_seed * 10000,
+                    capacity_teacher=args.capacity_teacher,
                 )
                 fit_teacher_ppo(ppo, examples, 1100 + model_seed)
                 print(
@@ -552,6 +669,8 @@ def main() -> None:
                     per_workflow_reward=args.per_workflow_reward,
                     structured=args.shared_policy,
                     auto_prepare=args.shared_policy,
+                    success_aware=args.success_aware,
+                    avoidable_wait_penalty=args.avoidable_wait_penalty,
                 ),
                 2100 + model_seed,
                 args.steps,
@@ -605,6 +724,13 @@ def main() -> None:
                                 "mean_device_energy_mj",
                             )
                         }
+                    if args.success_aware:
+                        row["greedy_success_aware"] = evaluate_rule(
+                            env, physical, flows, events, capacity=False
+                        )
+                        row["capacity_aware_rule"] = evaluate_rule(
+                            env, physical, flows, events, capacity=True
+                        )
                 for method in ("ppo", "dqn"):
                     obs = env.start_scenario(
                         WorkflowSimulator(physical, flows, verification=events)
@@ -623,19 +749,7 @@ def main() -> None:
                             action = int(np.argmax(np.where(mask, values, -np.inf)))
                         obs, _, done, _, info = env.step(action)
                     outcomes = info["workflow_results"]
-                    row[method] = {
-                        "tasks": len(outcomes),
-                        "successes": sum(x.success for x in outcomes),
-                        "hard_violations": sum(x.hard_violation for x in outcomes),
-                        "completed": sum(x.completed for x in outcomes),
-                        "deadline_misses": sum(x.deadline_missed for x in outcomes),
-                        "mean_latency_ms": 1000
-                        * sum(x.latency_s for x in outcomes)
-                        / len(outcomes),
-                        "mean_device_energy_mj": 1000
-                        * sum(x.energy_j for x in outcomes)
-                        / len(outcomes),
-                    }
+                    row[method] = summarize_outcomes(outcomes)
                 results.append(row)
             temporary = args.output / "results.tmp"
             temporary.write_text(json.dumps(results), encoding="utf-8")

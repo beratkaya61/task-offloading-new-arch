@@ -33,6 +33,8 @@ class WorkflowEnv(gym.Env[Observation, np.int64]):
         per_workflow_reward: bool = False,
         structured: bool = False,
         auto_prepare: bool = False,
+        success_aware: bool = False,
+        avoidable_wait_penalty: float = 0.0,
     ) -> None:
         super().__init__()
         self.factory = factory
@@ -41,6 +43,12 @@ class WorkflowEnv(gym.Env[Observation, np.int64]):
         self.per_workflow_reward = per_workflow_reward
         self.structured = structured
         self.auto_prepare = auto_prepare
+        self.success_aware = success_aware
+        if avoidable_wait_penalty < 0:
+            raise ValueError("wait penalty must be nonnegative")
+        self.avoidable_wait_penalty = avoidable_wait_penalty
+        if success_aware and not auto_prepare:
+            raise ValueError("success-aware dispatch requires the event adapter")
         self.sim = factory(0)
         self.workflow_ids = tuple(self.sim.workflows)
         self.targets = (
@@ -99,7 +107,7 @@ class WorkflowEnv(gym.Env[Observation, np.int64]):
             raise ValueError("scenario terminated before a policy decision")
         return self._observe()
 
-    def _advance_to_choice(self) -> None:
+    def _advance_to_choice(self, *, screen_compute: bool = False) -> None:
         """Run mandatory independent local preparation and unavoidable waits."""
         sim = self.sim
         while not sim.done:
@@ -116,11 +124,59 @@ class WorkflowEnv(gym.Env[Observation, np.int64]):
                             "automatic preparation needs a unique local action"
                         )
                     sim.dispatch(actions[0])
+                elif screen_compute and self.success_aware:
+                    self._dispatch_independent_local(key)
             if any(sim.ready(key) for key in ready):
                 return
             if sim.next_event_s() is None:
                 raise RuntimeError("workflow scheduler stalled")
             sim.wait()
+
+    def _dispatch_independent_local(self, key: str) -> None:
+        """Save shared CPU for jobs that can benefit from it in deterministic runs.
+
+        This rule prioritizes joint completion success over energy or latency.
+        It is intended for the one-workflow-per-device, no-failure scenarios.
+        """
+        sim = self.sim
+        workflow = sim.beliefs[key]
+        if (
+            workflow.min_accuracy is not None
+            or workflow.min_success_probability is not None
+        ):
+            return
+        actions = sim.actions_for(key)
+        local = next(
+            (
+                action
+                for action in actions
+                if action.target.tier is ExecutionTier.DEVICE
+            ),
+            None,
+        )
+        if local is None:
+            return
+        deadline = workflow.arrival_s + workflow.deadline_s
+        outcome = sim.preview(local)
+        if not outcome.completed:
+            return
+        if sim.now_s + outcome.total_latency_s <= deadline:
+            sim.dispatch(local)
+            return
+        for action in actions:
+            if action == local:
+                continue
+            preview = sim.preview(action)
+            if preview.completed and sim.now_s + preview.total_latency_s <= deadline:
+                return
+        if any(
+            forecast.outcome.completed and forecast.finish_s <= deadline
+            for forecast in sim.preview_released_cpu(key)
+        ):
+            return
+        # Even the earliest currently schedulable remote alternative is late.
+        # Complete locally so a doomed task does not consume shared CPU.
+        sim.dispatch(local)
 
     def action_masks(self) -> NDArray[np.bool_]:
         mask = np.zeros(self.action_space.n, dtype=np.bool_)
@@ -239,14 +295,23 @@ class WorkflowEnv(gym.Env[Observation, np.int64]):
             for key, progress in self.sim.progress.items()
             if progress.finish_s is not None
         }
+        wait_cost = 0.0
         if action < self.wait_index:
             self.sim.dispatch(self.dispatches[action])
         elif action == self.wait_index:
+            if self.avoidable_wait_penalty and any(
+                outcome.completed
+                and self.sim.now_s + outcome.total_latency_s
+                <= self.sim.beliefs[candidate.workflow_id].arrival_s
+                + self.sim.beliefs[candidate.workflow_id].deadline_s
+                for candidate, outcome in self.sim.preview_available().items()
+            ):
+                wait_cost = self.avoidable_wait_penalty
             self.sim.wait()
         else:
             self.sim.reject(self.workflow_ids[action - self.wait_index - 1])
         if self.auto_prepare:
-            self._advance_to_choice()
+            self._advance_to_choice(screen_compute=True)
         reward = 0.0
         info: dict[str, Any] = {}
         if self.per_workflow_reward:
@@ -297,4 +362,4 @@ class WorkflowEnv(gym.Env[Observation, np.int64]):
             if not self.per_workflow_reward:
                 reward = terminal_reward
             info["workflow_results"] = results
-        return self._observe(), reward, self.sim.done, False, info
+        return self._observe(), reward - wait_cost, self.sim.done, False, info
