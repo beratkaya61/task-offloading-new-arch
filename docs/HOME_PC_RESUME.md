@@ -319,3 +319,5 @@ Qwen taban modelinin bu koşudaki tek yerel snapshot sürümü
 referansından ayrıca kaydedildi; yöntem `runtime_environment.v1.json` içinde
 açıkça belirtilir. Başka GPU'lu makinede tekrar üretirken aynı taban sürümü
 kullanılır.
+
+**Tamamlandı: multilevel_shared_64_v2.** 405 ortak senaryo, 25920 ayrı sentetik iş, beş PPO/DQN eğitim tekrarı. greedy_wait: başarı %60.49, ihlal %0.25, tamamlanma %100.00; ppo: başarı %51.94, ihlal %0.25, tamamlanma %100.00, tohum başarıları [50.29, 63.27, 46.92, 40.23, 59.02]; dqn: başarı %61.98, ihlal %0.23, tamamlanma %100.00, tohum başarıları [63.74, 62.91, 59.88, 59.61, 63.76]. Geliştirme karşılaştırmasıdır. Aktarım: `artifacts/multilevel_shared_64_v2_transfer.zip`, SHA-256 `3333be4891a7d3b1643278b34aec7a0eed3c58957af2b085255d79ff896c08da`.
