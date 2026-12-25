@@ -1,0 +1,172 @@
+{
+  "date": "2026-12-04",
+  "status": "descriptive_training_and_existing_development_audit_only",
+  "data_contract": {
+    "training_rows": 4311,
+    "validation_rows": 59,
+    "validation_devices": 32,
+    "training_fingerprint": "50bea387b2ae10f6b3d398978f79dc63085d525ab8bee7e42fd43155e1075db9",
+    "validation_fingerprint": "d11afa760041b2c7dc2ad832857490450e96c3f2d953a7f7f45ed463f1d0521a",
+    "training_label_status": "machine_construction_with_sampled_human_audit",
+    "human_audited_training_rows": 32,
+    "validation_label_status": "double_human_with_referee_resolution",
+    "evaluation_labels_used_for_training": false,
+    "test_data_used": false
+  },
+  "training": {
+    "rows": 4311,
+    "subject_groups": 186,
+    "domain_row_counts": {
+      "agriculture": 528,
+      "consumer": 543,
+      "healthcare": 534,
+      "industrial": 540,
+      "other": 554,
+      "public_safety": 540,
+      "smart_city": 531,
+      "transportation": 541
+    },
+    "distinct_effective_contracts": 176,
+    "effective_permissions": {
+      "cloud+device+edge": {
+        "rows": 3552,
+        "subject_groups": 186
+      },
+      "device+edge": {
+        "rows": 759,
+        "subject_groups": 134
+      }
+    },
+    "numeric_bound_combinations": {
+      "accuracy": {
+        "rows": 599,
+        "subject_groups": 123
+      },
+      "deadline": {
+        "rows": 522,
+        "subject_groups": 121
+      },
+      "deadline+accuracy": {
+        "rows": 232,
+        "subject_groups": 69
+      },
+      "deadline+reliability": {
+        "rows": 227,
+        "subject_groups": 67
+      },
+      "deadline+reliability+accuracy": {
+        "rows": 60,
+        "subject_groups": 18
+      },
+      "no_numeric_bound": {
+        "rows": 1712,
+        "subject_groups": 172
+      },
+      "reliability": {
+        "rows": 706,
+        "subject_groups": 136
+      },
+      "reliability+accuracy": {
+        "rows": 253,
+        "subject_groups": 68
+      }
+    },
+    "labels_are_machine_construction_with_sampled_human_audit": true,
+    "distinct_contracts_are_not_independent_subject_groups": true
+  },
+  "existing_development": {
+    "rows": 59,
+    "subject_groups": 32,
+    "model_effective_errors": {
+      "tfidf": {
+        "field_error_counts": {
+          "allowed_tiers": 0,
+          "max_latency_s": 1,
+          "min_success_probability": 0,
+          "min_accuracy": 0
+        },
+        "error_task_ids": [
+          "exp2_transportation_new_01_op2_profile_03_natural"
+        ]
+      },
+      "e5_finetuned": {
+        "field_error_counts": {
+          "allowed_tiers": 0,
+          "max_latency_s": 1,
+          "min_success_probability": 0,
+          "min_accuracy": 0
+        },
+        "error_task_ids": [
+          "exp2_transportation_new_01_op2_profile_03_natural"
+        ]
+      },
+      "qwen3_8b_qlora": {
+        "field_error_counts": {
+          "allowed_tiers": 0,
+          "max_latency_s": 1,
+          "min_success_probability": 0,
+          "min_accuracy": 0
+        },
+        "error_task_ids": [
+          "exp2_transportation_new_01_op2_profile_03_natural"
+        ]
+      }
+    },
+    "common_error_details": [
+      {
+        "task_id": "exp2_transportation_new_01_op2_profile_03_natural",
+        "reference_latency_annotation": {
+          "class": "relaxed",
+          "confidence": 0.9,
+          "evidence": [
+            "Yanıt verisi en fazla dört saniyelik gecikmeyle sunulmalıdır."
+          ],
+          "max_ms": null,
+          "status": "explicit"
+        },
+        "reference_projected_deadline_s": 4.0,
+        "predicted_projected_deadline_s": {
+          "tfidf": null,
+          "e5_finetuned": null,
+          "qwen3_8b_qlora": null
+        }
+      }
+    ],
+    "equivalent_effective_inputs": [
+      [
+        "constant"
+      ],
+      [
+        "rule"
+      ],
+      [
+        "tfidf",
+        "e5_finetuned",
+        "qwen3_8b_qlora"
+      ],
+      [
+        "e5_frozen"
+      ]
+    ]
+  },
+  "source_sha256": {
+    "data/semantic_benchmark/expanded_v2/annotation/preflight/adjudication/preflight_reference.v1.jsonl": "ed172ef523d2a31aaaa43fbf7d7cf5c60bf2908e7822608bde68876aff00c756",
+    "data/semantic_benchmark/expanded_v2/annotation/preflight/model_input_manifest.v1.json": "3ec5a608ff4a0f7407a65d543cf28b14f457f371e0c1d87e2d75db90f19f9543",
+    "data/semantic_benchmark/expanded_v2/candidates.construction_labels.jsonl": "253028674802676b9a0b08da51a41fafdc472318774c583e2f3bdfc5b0f93f8d",
+    "data/semantic_benchmark/expanded_v2/candidates.tasks.jsonl": "d3924dca429abdd0000974b7b27f047090f2560afb8c4df94e69de097cb975f8",
+    "scripts/audit_contribution_readiness.py": "403638fa81f65e83015e3bfaec8e27c12d8646057997219d248af639f0f9d06d",
+    "src/task_offloading/domain/models.py": "9184bcebc10e783337489f007b0bf2ac0ec6825bb76a4e3fa4ea82cba16cc909",
+    "src/task_offloading/semantic/offloading_preflight.py": "0d5e7804b10ab4f2e27c17553a58372204185dcff607ac0eea396e4e10248c7d",
+    "src/task_offloading/semantic/preflight_data.py": "4413d3d787b115c50187000dfba553a4f573650082405945553dbf601db6dfba",
+    "src/task_offloading/sim/trace_hybrid.py": "73aa46bc93b41b79e03799dbbff9b39583b25316d221d19bb62d4ba09c56e611"
+  },
+  "prediction_sha256": {
+    "tfidf": "e4b4893769788c26fb2b20f6ce6fdb7180ed1ff7deeafe6f272ae2fc0ccd59ad",
+    "e5_finetuned": "a6574c4a804af344790f83fe858f078e38994e09f4aa60a4f14fd5bd1de625e7",
+    "qwen3_8b_qlora": "d7ae872356f7733c3a3a4018ed9ce03f2debed62a0da8575be98a9ea96026de5"
+  },
+  "final_test_scored": false,
+  "new_training_or_predictions": false,
+  "dynamic_resource_allocation_implemented": false,
+  "novelty_or_superiority_demonstrated_by_this_audit": false
+}

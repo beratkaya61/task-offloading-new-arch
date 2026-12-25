@@ -9,7 +9,56 @@ Bu dosya günlük ilerleme listesidir. Bilimsel kurallar için `TODO_ANTIGRAVITY
 - Test/kanıt tamamlanmadan kutu işaretlenmez.
 - Eski depodan kod yalnız satır satır yeniden doğrulanarak taşınabilir; toplu kopyalama yapılmaz.
 - Raw data, model checkpoint ve büyük deney çıktıları Git’e eklenmez.
-- Kullanıcı istemeden commit atılmaz.
+- Kullanıcının her commit/push için açık talebi gerekir. 04.12.2026 tarihinde
+  önceki genel commit/push onayı geri çekildi; otomatik commit/push yapılmaz.
+
+## 04.12.2026 — Sade anlatımı koruyarak teknik ayrıntıları geri ekleme
+
+- [x] Son sürümleri yeniden tarayıp planımızla örtüşen işleri ve tarihlerini
+  rapora ekle; STEPS v1/v2 ile v3/v4 eklerini karşılaştır. Semantik alan/sektör
+  ayrımı, uygulanmış framework katkısı ve artıyı sınayacak modelden bağımsız
+  benchmark tablosunu ekle. Qwen çağrı yönlendirmesi ana katkı olarak kullanıcı
+  tarafından reddedildi; koşullu/aşamalı mimari yalnız incelenecek öneridir.
+  Bölüm 2.1–2.3, 8.1 ve Ek G.9–G.10 güncellendi. 14 Eylül `fdd27ea`
+  sözleşmesi ve STEPS sürümleri kontrol edildi. Word/Markdown eşliği, tek
+  gömülü şekil, iki Python dosyasında Ruff/strict mypy ve yeniden üretim
+  kararlılığı doğrulandı. Sayısal deneyler, fizik/eğitim kodu ve mevcut
+  etiketleme planı değişmedi; yeni benchmark/etiket/eğitim başlatılmadı.
+
+- [x] Semantik eğitim kaybı ile mevcut PPO ödülünü açıkça ayır; yakın
+  literatürün zaten yaptığı hata etkisi analizini yenilik diye sunma. Eğitim
+  çeşitliliğini ve mevcut geliştirmedeki etkin hataları yeniden üretilebilir
+  denetimle say; tek katkı iddiası ve dört kapanış adımını aynı raporda açıkla.
+  Nihai test, kaynak tahsisi uygulaması ve katkı deneyi bu belge işiyle bitmiş
+  sayılmaz; commit/push yapılmayacak.
+  Yeniden üretilebilir denetim: 4.311 eğitim metni, 186 cihaz/konu grubu,
+  176 etkin sözleşme, iki etkin izin deseni; üç sayısal sınır birlikte
+  60 metin/18 grupta. Mevcut geliştirmede TF-IDF/E5/Qwen aynı tek etkin
+  son tarih hatasına sahip. Bu sayımlar yeni performans/üstünlük kanıtı değil.
+
+- [x] Yayınların train/geliştirme/test ve etiket türlerini karşılaştır;
+  nihai veri kapsamını ve sınanabilir tek katkı adayını Ek G'de taslak olarak
+  kaydet. 4.311/1.088/1.140 havuzuna önerilen insan kontrolü, iki etiketleyici
+  ve ayrı hakem kapasitesi, 8.959 brüt inceleme hesabı açıklandı. Bunlar taslak;
+  mevcut 960 kayıtlık plan ve sayısal sonuçlar değişmedi. Word/Markdown eşliği
+  ve üretici kontrolleri geçti. Etiketleme paketi/eğitim başlatılmadı.
+
+- [x] Bölüm 2 tablosuna dört çalışma için sentetik/gerçek/hibrit veri türünü,
+  veriyi kimin ürettiğini ve mevcut veri kaynaklarını birincil yayınlardan
+  doğrulayarak ekle. Yalnız Bölüm 2 değişti; teknik ekler aynen korundu.
+  Word/Markdown metin eşliği doğrulandı. Commit/push yapılmadı.
+
+- [x] Veri/etiket üretimi, kaynaklar, eğitim ayarları ve karşılaştırma
+  kontrollerini aynı raporun teknik eklerinde geri getir.
+- [x] Aynı güncel verinin ayrıntılı metriklerini, güven aralıklarını ve
+  kontrollü deneylerini kayıtlı sonuçlardan üret; eski skorları karıştırma.
+- [x] Dokuz çalışmanın literatür karşılaştırmasını, yöntem kaynaklarını ve
+  yeniden üretme kanıtlarını ekle; Markdown/Word eşliğini doğrula.
+- Ana raporun Bölüm 1–8'i önceki sürümle birebir korundu. Ek A–F, aynı
+  güncel kayıtlara bağlandı; sayısal sonuçlar ve deney kodları değişmedi.
+  Üretici Ruff/strict mypy kontrolünden geçti; yeniden üretim kararlılığı,
+  Word metin eşliği ve tek gömülü şekil doğrulandı.
+- Bu çalışma kullanıcı incelemesi içindir; commit veya push yapılmayacak.
 
 ## 04.12.2026 — Resmî tez kapsamı ve sade güncel rapor
 

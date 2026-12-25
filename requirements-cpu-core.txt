@@ -1,0 +1,12 @@
+# Windows / Python 3.12 starter environment, observed 2026-12-04 versions.
+# Supports core physics tests and lightweight data/report audits.
+# Install the PPO / encoder / LLM stacks separately when their work starts.
+numpy==2.5.5
+gymnasium==1.4.0
+jsonschema==4.26.0
+duckdb==1.5.6
+py7zr==1.1.4
+scikit-learn==1.9.1
+pytest==9.2.0
+hypothesis==6.170.17
+ruff==0.17.6

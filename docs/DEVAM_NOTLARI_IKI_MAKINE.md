@@ -1,5 +1,10 @@
 # Devam Notları — İki Makineli Çalışma (27.11.2026)
 
+> **04.12.2026 güncel devir:** [HOME_PC_RESUME.md](HOME_PC_RESUME.md) dosyasının
+> ilk bölümünü kullan. Ev makinesi Windows/16 GB/GPU'suzdur; bu oturumun
+> değişiklikleri henüz commit/push edilmedi. Aşağıdaki otomatik commit ve eski
+> eğitim zincirleri tarihsel kayıttır; güncel devam komutu değildir.
+
 > **04.12.2026 resmî kapsam:** Dinamik kaynak tahsisi henüz uygulanmadı ve ana
 > insan etiketlemesi tamamlanmadı. Tamamlanan küçük deneyler tezin tamamlandığı
 > anlamına gelmez. Tek güncel özet ve kalan işler depo kökündeki danışman

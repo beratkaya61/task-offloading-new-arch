@@ -1,5 +1,114 @@
 # Ev bilgisayarında devam — 04.12.2026
 
+## Bu oturumun son durumu ve evde başlangıç
+
+**Ev bilgisayarı:** Windows, 16 GB RAM, GPU yok. İlk iş rapor/kod incelemesi ve
+küçük fizik/karar prototipidir. Bunun için Qwen ağırlıklarını taşımak gerekmez.
+PPO'nun mevcut küçük politika eğitimi CPU'dadır; Qwen LoRA kodu CUDA ister.
+
+**Aktarım durumu:** Bu oturumdaki değişiklikler henüz commit/push edilmedi.
+Taban commit `3555e4c68261b4495495ea9fb829c82525cfbf4c`, dal `main`.
+Kullanıcının her commit/push için açık isteği gerekir. Bu dosya aktarımın
+GitHub'a yapılmış olduğunu veya ev bilgisayarının güncellendiğini göstermez.
+
+### Devralınacak kararlar
+
+- Resmî tez başlığı görev boşaltma ve dinamik kaynak tahsisini içeriyor.
+  Mevcut MaskablePPO yalnız hedef seçiyor; CPU/bant genişliği tahsisi yok.
+- Kullanıcı Gazi Üniversitesi Bilgisayar Mühendisliği yüksek lisansında;
+  makale şartı olduğunu belirtti. Tek, sınırları belirli bir araştırma sorusu
+  ve aynı deneylerden çıkarılacak makale hedeflenmeli.
+- Çalışan altyapı, 4.311 makine etiketli eğitim metni ve 59 insan referanslı
+  geliştirme metnindeki sonuçlar korunuyor. Bunlar nihai bağımsız test değil.
+- LLM'nin küçük modellere ve PPO'nun güçlü Greedy'ye üstünlüğü kanıtlanmadı.
+  Gereksinim bilgisinin faydası ile LLM'ye özgü fayda birbirine yazılmayacak.
+- Qwen'e ne zaman başvurulacağını optimize etmek ana katkı olarak reddedildi.
+  Daha büyük model veya GNN eklemek de kendiliğinden yenilik sayılmayacak.
+- Yeni **koşullu/aşamalı, modelden bağımsız mimari** yalnız öneridir.
+  Örnek: ham veri çıkamaz; tanımlı dönüşüm doğrulanınca izinli çıktı çıkabilir.
+  Henüz yeni şema, fizik, eğitim veya etiketleme uygulanmadı.
+- İnsan kapasitesi iki bağımsız nitelikli etiketleyici ve ayrı hakemdir.
+  Mevcut 960 kayıtlık plan değişmedi; geniş kapsam sayıları öneridir.
+
+### Önce okunacak yerler
+
+1. `task.md` ve `TODO_ANTIGRAVITY_TASK_OFFLOADING_UPGRADE.md`.
+2. Danışman raporunda Bölüm **2.1**: planla örtüşen yayınlar ve sürüm tarihleri;
+   **2.2**: semantik alanlar; **2.3**: mevcut katkı;
+   **8.1**: önerilen benchmark; **8.2**: tez/makale için dar tamamlama önerisi.
+3. Aynı raporda **Ek G.10**: yeni mimari adayı ve öncül çalışmalarla sınırı.
+4. `docs/OFFLOADING_ARCHITECTURE.md`: bugün uygulanmış mimari.
+
+### Dosyalar iki makine arasında nasıl taşınır?
+
+**GitHub yolu:** Kullanıcı açıkça commit/push istediğinde güncel değişiklikler
+gönderilir. Evde yeni klon veya temiz çalışma kopyasında `git pull --ff-only`
+ile alınır. Çalışan süreç, sanal ortam ve model ağırlıkları Git ile taşınmaz.
+
+**Commit olmadan yerel aktarım:** Bu oturum için hazırlanan
+`artifacts/home_resume_20261204.patch` dosyası ve `.sha256` dosyası USB vb.
+yerel yolla taşınabilir. Patch, değişen belgeleri, Word ikilisini ve yeni küçük
+dosyaları içerir. ZIP veya model arşivi değildir. Yeni/temiz klonda:
+
+```powershell
+git clone https://github.com/beratkaya61/task-offloading-new-arch.git
+Set-Location task-offloading-new-arch
+git switch -c home-resume-20261204 3555e4c68261b4495495ea9fb829c82525cfbf4c
+git apply --check 'C:\aktarim\home_resume_20261204.patch'
+git apply 'C:\aktarim\home_resume_20261204.patch'
+git status --short
+```
+
+`C:\aktarim` örnek yoldur; taşınan dosyanın gerçek yolu kullanılır. Evdeki
+değişiklikler varsa önce `git status` incelenir; mevcut işler silinmez veya
+üstlerine yazılmaz. Patch SHA-256'sı `Get-FileHash` ile yanındaki kayıtla
+karşılaştırılır. Patch uygulamak commit veya push yapmaz. GitHub'a daha sonra
+gönderilmiş bir sürüm alınıyorsa aynı patch ikinci kez uygulanmaz.
+
+### Windows / 16 GB için küçük başlangıç ortamı
+
+Mevcut çalışan ortam varsa önce onu incele. Yeni ortamda, depo kökünden:
+
+```powershell
+py -3.12 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements-cpu-core.txt
+$env:PYTHONPATH='src'
+$env:PYTHONIOENCODING='utf-8'
+.\.venv\Scripts\python.exe -m pytest -q tests/phase_2
+```
+
+Bu başlangıç listesi fizik testleri ve küçük veri denetimleri içindir.
+PPO için CPU PyTorch/SB3; E5 veya LLM için kendi paket/model gereksinimleri iş
+başladığında ayrıca kurulur. Bütün testleri veya uzun eğitimi otomatik başlatma.
+Bu makinedeki CUDA'lı `.venv` ev bilgisayarına kopyalanmaz.
+
+### Git dışında gerçekten gerekli olanlar
+
+Rapor okumak ve küçük elle tanımlı prototip/testler için depo yeterlidir.
+Mevcut trace-driven deneyleri tekrar kullanmak istenirse yalnız şu iki yerel
+dosya ayrıca taşınabilir; büyük ham arşivleri veya tüm modelleri taşımak gerekmez:
+
+- `artifacts/preflight_offloading/physical_pools.pkl` — yaklaşık 13,4 MB.
+- `artifacts/preflight_offloading/physical_pools.manifest.json`.
+
+Pool'un SHA-256'sı manifestteki `pool_sha256` ile kontrol edilir. Dosya
+iş yeri makinesinden üretilmiş güvenilir yerel önbellektir; Git'e eklenmez.
+Qwen/E5'nin mevcut küçük tahmin ve sonuç dosyaları depodadır. Yeni şemada yeni
+tahmin gerektiğinde GPU makinesinde üretilip küçük JSON çıktıları aktarılır.
+
+### Evde yeni Codex oturumuna yapıştırılacak başlangıç metni
+
+> Bu depoda kaldığımız yerden devam et. Önce docs/HOME_PC_RESUME.md, task.md,
+> bilimsel TODO ve danışman raporunun 2.1–2.3, 8.1–8.2, Ek G.10 bölümlerini oku.
+> Windows ve 16 GB RAM kullanıyorum, GPU yok. Koşullu/aşamalı mimari henüz
+> öneri; bunu uygulanmış veya özgünlüğü kanıtlanmış sayma. Qwen çağrı seçimi
+> ana katkı olarak reddedildi. Önce tek tez/makale iddiasını ve küçük CPU
+> prototipinin kabul ölçütlerini netleştir. Geçmiş ölçümleri koru; yeni büyük
+> etiketleme, LLM eğitimi veya tam benchmark başlatma. Ben açıkça istemeden
+> commit/push yapma. Önce devraldığın durumu ve ilk teknik adımı açıkla.
+
+## Önceki denemelerin ayrıntıları ve isteğe bağlı yeniden üretim
+
 **Önce güncel danışman raporunu oku.** Rapor artık yalnız Expanded-v2 üzerindeki
 güncel yöntemleri ve resmî tez başlığını esas alır. Ana insan etiketlemesi ve
 dinamik kaynak tahsisi bitmedi; PPO/LLM üstünlüğü gösterilmedi. Aşağıda tamamlandı
@@ -98,8 +207,9 @@ Yeni büyük etiketleme başlatılmadı.
    sınırlarını değerlendir. Tamamlanan 96 görev korunur; aynı görevler için
    yeniden A/B etiketlemesi istenmez.
 
-Mevcut Python ortamı çalışıyorsa paketleri yeniden kurma. Yeni ortam gerekiyorsa
-`requirements-dev.txt` kullanılır. Quadro'da toplu paket kurulumu CUDA'lı torch'u
+Mevcut Python ortamı çalışıyorsa paketleri yeniden kurma. Evde küçük başlangıç
+için yukarıdaki `requirements-cpu-core.txt` kullanılır. `requirements-dev.txt`
+tam deney yığınıdır; ilgili çalışma gerektiğinde kurulur. Quadro'da toplu paket kurulumu CUDA'lı torch'u
 CPU sürümüyle değiştirebildiğinden çalışan ortam korunur.
 
 ## CPU ile tabloyu yeniden üretme ve veri denetimi
@@ -124,24 +234,21 @@ isteyenin anahtarı üretmesi de gerekmez.
 
 Bu adımlar yalnız sonuçları okumak için gerekli değildir. GPU veya yeni Qwen
 eğitimi gerekmez: Git'teki sabit model tahminleri kullanılır. Ham fiziksel
-kaynaklar sabit SHA-256 özetleriyle indirilir; beş CPU işlemi 30 PPO politikasını
-eğitir. Yerel checkpoint'ler ve yaklaşık 20 MB ayrıntılı bölüm sonuçları Git'e
+kaynaklar sabit SHA-256 özetleriyle edinilir veya yerel pool taşınır. Aşağıdaki
+tekrar komutu beş tohumu sırayla çalıştırır; ilk başlangıç adımı değildir.
+Yerel checkpoint'ler ve yaklaşık 20 MB ayrıntılı bölüm sonuçları Git'e
 konmaz; küçük karşılaştırma tabloları ve denetimler depoda tutulur.
 
 ```powershell
 $env:PYTHONPATH='src'
 .\.venv\Scripts\python.exe scripts\prepare_expansion_v2_annotation.py
 .\.venv\Scripts\python.exe scripts\restore_preflight_physical_pools.py --download-missing
-.\.venv\Scripts\python.exe scripts\run_preflight_offloading_parallel.py --tag paired_20261202
-.\.venv\Scripts\python.exe scripts\summarize_preflight_offloading.py
-$env:MPLCONFIGDIR=(Join-Path $PWD 'artifacts/matplotlib')
-.\.venv\Scripts\python.exe scripts\build_preflight_advisor_figures.py
-.\.venv\Scripts\python.exe scripts\build_current_architecture.py
-.\.venv\Scripts\python.exe scripts\build_advisor_preflight_update.py
+.\.venv\Scripts\python.exe scripts\run_preflight_offloading.py --tag home_repeat_20261204 --seeds 5 --resume
 ```
 
 Deney komutu aynı sözleşmeli mevcut checkpoint'lerden devam eder. Farklı deney
 ayarlarında yeni `--tag` kullanılır; özet komutuna da aynı etiket verilir.
+16 GB makinede varsayılan beş paralel işçi yerine bu sıralı yol tercih edilir.
 Önceki karşılaştırmayı korumak için yeniden üretimi ayrı bir checkout'ta yap.
 Word dosyası mevcut `scripts/build_advisor_report.py` ile üretilir; `pandoc`
 PATH üzerinde olmalıdır. Bu makinede `pypandoc` paketinin `files/pandoc.exe`

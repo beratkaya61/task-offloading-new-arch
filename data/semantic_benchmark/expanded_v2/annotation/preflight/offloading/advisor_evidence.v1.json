@@ -2,11 +2,11 @@
   "date": "2026-12-04",
   "semantic_results_sha256": "b5968d18671896c72d45b6ba38cfbaf2436f4b0d5131f6729f88257763c9bd1e",
   "offloading_summary_sha256": "17877bd017a206e36d061b02043ff348b082024c375e731a1cb643fe503df3ee",
-  "advisor_markdown_sha256": "545e35ebdd2d677cbe3240a8294be72f8ae40559dc5c899f729de21052622fce",
+  "advisor_markdown_sha256": "677eb3fa7170f5393025e3f8351e3b3db50b64e5607a712172399ff306a4e9a3",
   "phase_report_sha256": "0aa8faaac5dcc71c8d8ede95192daf11efa071c4934a4090524248cb34342014",
   "historical_publication_evidence_left_as_a_versioned_snapshot": true,
   "final_artifact_sha256": {
-    "TEZ_DANISMANI_MEVCUT_DURUM_VE_LITERATUR_OZETI.docx": "e9f0058b3bb4743862deda4ca2adaefd33a376cf43509a2bbb3804797c08abe9",
+    "TEZ_DANISMANI_MEVCUT_DURUM_VE_LITERATUR_OZETI.docx": "30c4d26315ecd32db001597d0ea1f652a575177a413110813a7de7dad224eade",
     "docs/advisor_assets/preflight_semantic_20261202.png": "44a4b8367c345aa83f79fe80636460e9a1a717d309d806fd5a8bd506b82fbf50",
     "docs/advisor_assets/preflight_offloading_20261202.png": "4623514ed1354b62f4152be511e84624690ee400816fa891ebb3f1acf81c2a88",
     "data/semantic_benchmark/expanded_v2/annotation/preflight/offloading/comparison.paired_20261202.csv": "22abd4590abb08d08c52c84b944c5f2b02f808e92764a60012f1e0487e072afd",
@@ -62,8 +62,8 @@
   "architecture_document_sha256": "5fd631ec601a72716c6aaa52af19b32b803872eec15f93b206b6c8527dfeaaa7",
   "architecture_source_sha256": "40cc41ec5e25c2a96fa4bf1c365017ff1703b1befc9f6ae45ffa20096972219e",
   "report_edition": "single_dataset_registered_thesis_scope",
-  "advisor_template_sha256": "71345778aa799548d6882164df3a2b9609cc1a3b536eda2fd3d8124a87a56a86",
-  "advisor_generator_sha256": "347678fde604518a5d464e4c2da81d36e7eee13d348de31040a4628eccdfdf24",
+  "advisor_template_sha256": "36be88ef184442c8a94738abedaad867ecd92cfe94c5b1c3905207bed203256e",
+  "advisor_generator_sha256": "23a3ed654e50d19f816e99590707855af2fc25b0f9fd06db0d401c49367d404f",
   "diagnostic_sha256": "7c108fb501af4c6cb8ab3e4d492b532d1cd019a5a0f6fa99a654653b08c1aa1f",
   "registered_thesis_scope_sha256": "b5110c19ccd2a5d88a1f78ba67a52d114a3de428c463b488d95df13e03d3c32e",
   "historical_architecture_update_verification": {
@@ -89,5 +89,190 @@
     "generator_idempotence_verified": true,
     "official_title_confirmed_by_user": true,
     "new_training_or_measurements": false
+  },
+  "technical_appendix_sources_sha256": {
+    "data/semantic_benchmark/expanded_v2/split_manifest.candidate.json": "04235ae909d7f76ff1770371cabbf59b6e29a65e8cde8e176937d28d8d0a66ea",
+    "data/semantic_benchmark/expanded_v2/annotation/annotation_plan.v2.json": "e024467405e197bf6ef736cb257441ac7ae771c2f10244ea8991ad7c51476c25",
+    "data/semantic_benchmark/expanded_v2/annotation/preflight/model_results/comparison.preflight.v1.json": "b5968d18671896c72d45b6ba38cfbaf2436f4b0d5131f6729f88257763c9bd1e",
+    "data/semantic_benchmark/expanded_v2/annotation/preflight/model_results/runtime_environment.v1.json": "00d4109d83fa16db9a56a32cd143dd1a0c161d255c20582b911013daf982030c",
+    "data/semantic_benchmark/expanded_v2/annotation/preflight/model_results/input_token_audit.v1.json": "a5b1a9949d0d261d2027d6d9f81405cd5ee77d9b81e51acf62d432ab91ebdace",
+    "configs/data_sources.v1.json": "835907baf79d9c8b263e46de244d960cc77bf45010905d208b3090b12b2d2304",
+    "scripts/run_preflight_baselines.py": "bc3139e12b393d995ae7235fb25f1798a75f46ff5929a1d5cc74ee2e73b50fe9",
+    "scripts/train_qwen_lora.py": "7536ab7dd7651c040d9db0b1961b303ebd9cf42c0e7e45e4573f6beef864bab8",
+    "src/task_offloading/semantic/baselines.py": "43d9663a136c89b80cd55ec056fe2356ee3c859e82f61346428414ea7d11ab83",
+    "src/task_offloading/semantic/encoder.py": "56afdbd48c145663e795c01513708f3d1e2bdd6ed7fcc9751c0f9acc2cbafd39",
+    "src/task_offloading/semantic/finetune.py": "396e2ebea0ea21dcbac980cad1b8112c5ad9e6a1f18846af2a8cb6c8c404455c",
+    "src/task_offloading/semantic/evaluation.py": "fddfcbbab760269862531b04452e34ddb9c9631089a4a03d888df9de19308566"
+  },
+  "technical_appendices_included": [
+    "A",
+    "B",
+    "C",
+    "D",
+    "E",
+    "F",
+    "G"
+  ],
+  "historical_technical_appendix_restoration_verification": {
+    "date": "2026-12-04",
+    "base_commit": "3555e4c68261b4495495ea9fb829c82525cfbf4c",
+    "main_sections_1_to_8_byte_for_byte_preserved": true,
+    "appendices": [
+      "A",
+      "B",
+      "C",
+      "D",
+      "E",
+      "F"
+    ],
+    "measured_results_and_experiment_sources_unchanged": true,
+    "generator_ruff_passed": true,
+    "generator_strict_mypy_passed": true,
+    "mypy_python_version": "3.12",
+    "generator_idempotence_verified": true,
+    "word_text_parity_verified": true,
+    "word_embedded_figures": 1,
+    "prepared_without_commit_or_push": true,
+    "scope": "Technical appendix restoration, before the later Section 2 data-origin edit."
+  },
+  "contribution_and_final_data_proposal": {
+    "status": "draft_not_implemented_or_operationally_approved",
+    "proposed_rows": {
+      "train": 4311,
+      "validation": 1088,
+      "test": 1140
+    },
+    "training_primary_human_review_proposed": 4311,
+    "training_secondary_audit_initial_proposed": 192,
+    "validation_test_double_human_review_proposed": 2228,
+    "gross_text_reviews_before_reuse_referee_and_repeats": 8959,
+    "current_annotation_plan_changed": false,
+    "human_capacity_user_confirmed": "two_existing_qualified_annotators_and_independent_referee",
+    "training_primary_review_shared_between_annotators": true,
+    "validation_and_test_independently_reviewed_by_both": true,
+    "approximately_equal_workload_per_annotator_before_reuse": 4480,
+    "new_annotation_packets_distributed": false,
+    "method_candidate": "decision_cost_sensitive_semantic_learning_with_joint_destination_resource_allocation",
+    "initial_method_candidate_not_frozen_as_final": true,
+    "current_architecture_candidate": "model_agnostic_conditional_workflow_contract_state_with_joint_destination_cpu_allocation",
+    "architecture_candidate_status": "proposal_not_selected_or_implemented",
+    "qwen_invocation_routing_as_main_contribution": "rejected_by_user",
+    "novelty_or_performance_proven": false,
+    "new_training_started": false
+  },
+  "historical_literature_data_origin_verification": {
+    "date": "2026-12-04",
+    "main_section_updated": 2,
+    "new_column": "data_type_and_source",
+    "other_sections_and_technical_appendices_unchanged": true,
+    "primary_sources_checked": [
+      "https://arxiv.org/html/2606.09537",
+      "https://arxiv.org/html/2605.05727v2",
+      "https://arxiv.org/html/2609.22753v2",
+      "https://arxiv.org/html/2608.19557"
+    ],
+    "word_text_parity_verified": true,
+    "word_embedded_figures": 1,
+    "prepared_without_commit_or_push": true,
+    "scope": "Historical Section 2 data-origin update, before the later contribution and final-data proposal."
+  },
+  "contribution_protocol_verification": {
+    "date": "2026-12-04",
+    "status": "proposal_only",
+    "human_capacity_confirmed_by_user": "two_annotators_and_separate_referee",
+    "operative_annotation_plan_worktree_sha256": "e024467405e197bf6ef736cb257441ac7ae771c2f10244ea8991ad7c51476c25",
+    "operative_plan_and_measured_results_unchanged_against_git_head": true,
+    "comparison_normalizes_git_crlf_checkout": true,
+    "staff_workload_arithmetic_checked": true,
+    "word_text_parity_verified": true,
+    "word_embedded_figures": 1,
+    "commit_or_push_performed": false
+  },
+  "contribution_readiness_audit": {
+    "artifact": "data/semantic_benchmark/expanded_v2/annotation/preflight/offloading/contribution_readiness.20261204.json",
+    "sha256": "6836c1903caea61ef5ee39e6eae894fda2e7576aff70034f2c433253152e5959",
+    "training_diversity_and_existing_development_only": true,
+    "final_test_scored": false,
+    "new_training_or_measurements": false,
+    "novelty_or_superiority_proven": false,
+    "semantic_training_loss_distinguished_from_ppo_reward": true,
+    "literature_scope": "targeted_primary_source_review_not_exhaustive_novelty_proof",
+    "primary_method_sources_checked_20261204": [
+      "https://arxiv.org/html/2606.09537",
+      "https://arxiv.org/html/2604.07148v2",
+      "https://arxiv.org/html/2605.05727v2",
+      "https://www.cais.usc.edu/wp-content/uploads/2018/11/aaai_diff_opt_final.pdf",
+      "https://www.mdpi.com/2076-3417/16/20/10086"
+    ]
+  },
+  "literature_and_framework_report_update": {
+    "date": "2026-12-04",
+    "search_scope": "targeted_primary_sources_and_recent_versions_not_exhaustive",
+    "local_chronology_anchor": {
+      "commit": "fdd27ea",
+      "date": "2026-09-14",
+      "path": "docs/RESEARCH_CONTRACT.md",
+      "interpretation": "first_repository_record_not_idea_or_university_registration_date"
+    },
+    "steps_version_comparison": {
+      "v1": "2026-06-08",
+      "v2": "2026-06-15",
+      "v3": "2026-10-29",
+      "v4": "2026-11-01",
+      "joint_destination_cpu_bandwidth_already_in_v1": true,
+      "separate_semantic_validation_and_error_propagation_appendix_present_in_v3_not_v2": true,
+      "source_versions": [
+        "https://arxiv.org/html/2606.09537v1",
+        "https://arxiv.org/html/2606.09537v2",
+        "https://arxiv.org/html/2606.09537v3",
+        "https://arxiv.org/html/2606.09537v4"
+      ]
+    },
+    "additional_primary_sources_checked": [
+      "https://arxiv.org/abs/2609.22753",
+      "https://arxiv.org/html/2609.22753v2",
+      "https://arxiv.org/html/2602.03478v2",
+      "https://arxiv.org/html/2607.26865",
+      "https://arxiv.org/html/2608.05439",
+      "https://arxiv.org/html/2609.01082",
+      "https://arxiv.org/html/2611.05392v1",
+      "https://arxiv.org/abs/2611.16414",
+      "https://arxiv.org/abs/2305.06584v3",
+      "https://arxiv.org/html/2602.16100",
+      "https://www.mdpi.com/2673-8732/6/4/108",
+      "https://www.mdpi.com/1999-5903/18/5/265",
+      "https://www.mdpi.com/2078-2489/17/11/1063",
+      "https://dsg.tuwien.ac.at/team/sd/papers/PerCom_2019_C_Tsigkanos_POET.pdf",
+      "https://cdn.aaai.org/ojs/11797/11797-13-15325-1-2-20201228.pdf",
+      "https://docs.wfcommons.org/en/stable/"
+    ],
+    "source_access_or_metadata_limits": [
+      "Nature s42256-026-01340-7: publisher-indexed PDF excerpt reports 2026-12-02; full text unavailable, not used to assert absence of a mechanism.",
+      "Applied Soft Computing S1568494626021484: indexed abstract and January 2027 issue; pre-cutoff online date and full method unverified.",
+      "CRO 2611.05392: submission date and identifier month inconsistent; exact day not used for novelty priority.",
+      "2602.16100: abstract-page body mismatches title; method facts taken from consistent full HTML, not that body."
+    ],
+    "semantic_dimensions_compared_separately_from_application_domains": true,
+    "implemented_contribution_distinguished_from_scientific_novelty": true,
+    "benchmark_status": "proposed_protocol_not_built_or_scored",
+    "model_agnostic_architecture_status": "proposal_not_implemented",
+    "new_benchmark_labels_claimed_completed": false,
+    "existing_dataset_or_experimental_code_changed": false,
+    "publication_acceptance_or_global_first_claimed": false
+  },
+  "literature_and_framework_report_verification": {
+    "date": "2026-12-04",
+    "generator_ruff_passed": true,
+    "generator_strict_mypy_passed": true,
+    "checked_python_files": 2,
+    "audit_and_markdown_idempotence_verified": true,
+    "word_text_parity_verified": true,
+    "word_embedded_figures": 1,
+    "prior_experiment_outputs_and_source_unchanged": true,
+    "operative_annotation_plan_unchanged": true,
+    "local_historical_research_contract_checked": true,
+    "unimplemented_architecture_and_benchmark_labeled_proposals": true,
+    "semantic_dimensions_active_fields_and_application_domains_distinguished": true,
+    "commit_or_push_performed": false
   }
 }

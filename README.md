@@ -12,6 +12,7 @@ Bu depo, MEC/IoT ortamında LLM ile çıkarılan semantik görev gereksinimlerin
 
 Başlangıç belgeleri:
 
+- [Ev bilgisayarında kaldığımız yerden devam](docs/HOME_PC_RESUME.md)
 - [Faz 0 eski depo denetimi ve literatür taraması](phase_reports/PHASE_0_LEGACY_AUDIT_AND_LITERATURE_REVIEW.md)
 - [Faz 1 araştırma sözleşmesi](docs/RESEARCH_CONTRACT.md)
 - [İki insanlı semantik annotasyon protokolü](docs/ANNOTATION_PROTOCOL.md)

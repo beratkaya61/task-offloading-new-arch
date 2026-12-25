@@ -1,5 +1,14 @@
 # MEC Görev Tanımı Veri Setleri ve Semantik Çıkarım Literatür İncelemesi
 
+> **04.12.2026 güncellik notu:** Bu belge önceki literatür taramasını korur.
+> Daha kapsamlı sözleşme, hata etkisi analizi veya LLM+DRL birleşimi tek başına
+> kanıtlanmış yenilik değildir; STEPS ortak kaynak tahsisini ve hata etkisini
+> zaten inceler. Güncel katkı adayı, yakın yöntemlerle sınırı ve kanıt planı
+> [danışman raporunun Ek G bölümündedir](TEZ_DANISMANI_MEVCUT_DURUM_VE_LITERATUR_OZETI.md#ek-g--sınanacak-katkı-ve-nihai-veri-protokolü-önerisi).
+> Yeni sürüm kronolojisi Bölüm 2.1, çıkarılan semantik alanlar Bölüm 2.2,
+> mevcut katkının sınırı Bölüm 2.3 ve önerilen benchmark Bölüm 8.1'dedir.
+> Aday henüz uygulanmadı veya özgün katkı olarak kanıtlanmadı.
+
 **Hazırlanma tarihi:** 30 Eylül 2026  
 **Çalışma:** LLM destekli semantik gereksinim çıkarımı ve DRL tabanlı MEC task offloading  
 **Belgenin amacı:** Tez çalışmasında neden kontrollü görev metinleri ile gerçek MEC izlerinin ayrı katmanlarda ele alındığını, literatürde hangi veri kaynaklarının bulunduğunu ve MEC ekosisteminde “semantik çıkarım” kavramının hangi anlamlarda kullanıldığını açıklamak.
