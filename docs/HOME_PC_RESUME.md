@@ -1,4 +1,15 @@
-# Ev bilgisayarında devam — 25.12.2026
+# Ev bilgisayarında devam — 28.12.2026
+
+Güncel deney 50 cihaz, 5 edge ve 1 bulut üzerinde bölüm başına 100 görev kullanıyor. İş yerindeki koşular yerel olarak sürüyor. Evde `git pull --ff-only` ile kodu güncelle. Ağırlıklar ve deney çıktıları `artifacts/` altında yerel olarak tutuluyor. Ayrı bir çıktı klasöründe tek CPU çalışanıyla aşama karşılaştırmasını yeniden üretmek için PowerShell'de aşağıdaki komutları kullan.
+
+```powershell
+$env:PYTHONPATH='src;scripts'
+.\.venv\Scripts\python.exe scripts/run_workflow_rl_comparison.py --output artifacts/workflow_v1/home_network_stages --task-count 100 --multilevel --diverse --expanded-scenarios --fixed-topology --shared-policy --action-policy --resource-aware --curriculum --stage-comparison --steps 65536 --seeds 1 --workers 1 --episodes-per-cell 3 --success-reward --incomplete-penalty 1 --per-workflow-reward --gamma 0.999 --teacher-episodes 32 --capacity-teacher --teacher-epochs 3 --ppo-imitation-weight 0.1 --dqn-nstep 3 --select-checkpoint --dispatch-shaping --remote-cost 0.04 --avoidable-wait-penalty 0.02 --energy-weight 0.05 --late-remote-cost 0.15 --latency-weight 0.1 --energy-greedy
+```
+
+`--parallel-models` eklenirse PPO ve DQN aynı anda eğitilir. Aşama sonları 512 adımlık PPO güncellemelerine hizalanır. `stage_comparison_0.json` içinde aynı 42 doğrulama senaryosunda (4.200 görev) ölçülen başarı oranları yer alır. Greedy hem beklemeli hem enerjiye duyarlıdır. 378 senaryolu geliştirme karşılaştırması ayrıca çalışır.
+
+Qwen v4 için önce `scripts/run_synthetic_workflow_text.py --output artifacts/workflow_v1/synthetic_workflow_text_v3`, ardından aynı betikle `--robust-reference artifacts/workflow_v1/synthetic_workflow_text_v3 --output artifacts/workflow_v1/synthetic_workflow_text_robust_holdout` ve son olarak `--network-reference artifacts/workflow_v1/synthetic_workflow_text_v3 --robust-test artifacts/workflow_v1/synthetic_workflow_text_robust_holdout --output artifacts/workflow_v1/synthetic_workflow_text_v4` kullan. Mevcut veri klasörlerini koru. QLoRA eğitimi iş yerinde ayrı bir süreçte çalışıyor.
 
 ## Güncel Quadro oturumundan devir
 

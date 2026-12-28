@@ -10,7 +10,7 @@ import time
 from pathlib import Path
 
 import torch
-from peft import LoraConfig, get_peft_model
+from peft import LoraConfig, PeftModel, get_peft_model
 from torch.utils.data import DataLoader, Dataset
 from transformers import AutoModelForCausalLM, AutoTokenizer, BitsAndBytesConfig
 
@@ -78,6 +78,118 @@ class WorkflowDataset(Dataset):  # type: ignore[type-arg]
         return self.rows[index]
 
 
+def evaluate_adapter(args) -> None:
+    """Measure the saved workflow adapter on a separate labeled split."""
+    split_path = args.data / f"{args.split}.jsonl"
+    rows = [
+        json.loads(line) for line in split_path.read_text(encoding="utf-8").splitlines()
+    ]
+    if args.limit:
+        rows = rows[: args.limit]
+    args.output.mkdir(parents=True, exist_ok=False)
+    tokenizer = AutoTokenizer.from_pretrained(
+        args.evaluate_adapter, local_files_only=True
+    )
+    tokenizer.padding_side = "left"
+    if tokenizer.pad_token_id is None:
+        tokenizer.pad_token = tokenizer.eos_token
+    base = AutoModelForCausalLM.from_pretrained(
+        "Qwen/Qwen3-8B",
+        cache_dir=ROOT / "models/huggingface",
+        local_files_only=True,
+        dtype=torch.float16,
+        device_map={"": torch.cuda.current_device()},
+        quantization_config=BitsAndBytesConfig(
+            load_in_4bit=True,
+            bnb_4bit_quant_type="nf4",
+            bnb_4bit_use_double_quant=True,
+            bnb_4bit_compute_dtype=torch.float16,
+        ),
+    )
+    model = PeftModel.from_pretrained(base, args.evaluate_adapter)
+    model.eval()
+    from collections import Counter
+
+    correct, totals = Counter(), Counter()
+    predictions = []
+    started = time.perf_counter()
+    for offset in range(0, len(rows), args.eval_batch_size):
+        batch = rows[offset : offset + args.eval_batch_size]
+        prompts = [
+            tokenizer.apply_chat_template(
+                [
+                    {"role": "system", "content": SYSTEM},
+                    {"role": "user", "content": row["text"]},
+                ],
+                add_generation_prompt=True,
+                tokenize=False,
+                enable_thinking=False,
+            )
+            for row in batch
+        ]
+        inputs = tokenizer(
+            prompts, padding=True, return_tensors="pt", add_special_tokens=False
+        ).to(model.device)
+        with torch.inference_mode():
+            generated = model.generate(
+                **inputs,
+                max_new_tokens=256,
+                do_sample=False,
+                pad_token_id=tokenizer.pad_token_id,
+            )
+        outputs = tokenizer.batch_decode(
+            generated[:, inputs["input_ids"].shape[1] :], skip_special_tokens=True
+        )
+        for row, raw in zip(batch, outputs, strict=True):
+            reference = row["label"]
+            try:
+                prediction = json.loads(raw.strip())
+            except (ValueError, TypeError):
+                prediction = None
+            valid = isinstance(prediction, dict)
+            correct["valid_json"] += int(valid)
+            correct["exact_contract"] += int(prediction == reference)
+            totals.update(("valid_json", "exact_contract"))
+            for field, expected in reference.items():
+                totals[field] += 1
+                correct[field] += int(
+                    valid and field in prediction and prediction[field] == expected
+                )
+            predictions.append(
+                {
+                    "id": row["id"],
+                    "reference": reference,
+                    "prediction": prediction,
+                    "raw": raw,
+                }
+            )
+        if len(predictions) % 100 == 0 or len(predictions) == len(rows):
+            print(f"Qwen evaluation {len(predictions)}/{len(rows)}", flush=True)
+    (args.output / "predictions.json").write_text(
+        json.dumps(predictions, ensure_ascii=False), encoding="utf-8"
+    )
+    (args.output / "results.json").write_text(
+        json.dumps(
+            {
+                "split": args.split,
+                "rows": len(rows),
+                "data_sha256": hashlib.sha256(split_path.read_bytes()).hexdigest(),
+                "metrics": {
+                    key: {
+                        "correct": correct[key],
+                        "total": total,
+                        "accuracy": correct[key] / total,
+                    }
+                    for key, total in totals.items()
+                },
+                "wall_seconds": time.perf_counter() - started,
+            },
+            indent=2,
+        ),
+        encoding="utf-8",
+    )
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--data", type=Path, required=True)
@@ -88,9 +200,19 @@ def main() -> None:
     parser.add_argument("--accumulation", type=int, default=8)
     parser.add_argument("--max-length", type=int, default=512)
     parser.add_argument("--seed", type=int, default=20261226)
+    parser.add_argument("--evaluate-adapter", type=Path)
+    parser.add_argument(
+        "--split", choices=("development", "holdout"), default="holdout"
+    )
+    parser.add_argument("--eval-batch-size", type=int, default=4)
     args = parser.parse_args()
     if not torch.cuda.is_available():
         raise RuntimeError("CUDA required")
+    if args.evaluate_adapter is not None:
+        if args.eval_batch_size < 1 or args.limit < 0:
+            parser.error("invalid evaluation arguments")
+        evaluate_adapter(args)
+        return
     if (
         args.accumulation < 1
         or args.epochs < 1

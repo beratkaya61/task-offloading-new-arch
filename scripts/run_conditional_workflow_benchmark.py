@@ -15,6 +15,7 @@ from typing import Any
 
 import numpy as np
 from run_workflow_prototype import EXPANDED, cpu_scenario
+from run_workflow_prototype import physical as base_physical
 
 from task_offloading.domain import (
     ExecutionTier,
@@ -35,6 +36,26 @@ from task_offloading.sim.workflow import (
 )
 
 VERIFIERS = ("all_pass", "honest_mixed", "false_approval")
+FIXED_DEVICE_COUNT = 50
+FIXED_DEVICE_GHZ = 1.8  # One Raspberry Pi 4B core reserved for this workload.
+FIXED_EDGE_GHZ = (10.2,) * 5  # Jetson Orin Nano Super: 6 x 1.7 GHz.
+FIXED_CLOUD_GHZ = 25.6  # EC2 c7i.4xlarge: 8 physical cores x 3.2 GHz.
+FIXED_ARRIVAL_REFERENCE_GHZ = 48.0
+FIXED_DEADLINE_DEVICE_GHZ = 1.5
+FIXED_DEADLINE_EDGE_GHZ = 6.0
+FIXED_DEADLINE_CLOUD_GHZ = 16.0
+FIXED_TASK_CPU_POWER_W = 0.9
+FIXED_TX_POWER_W = 0.5
+FIXED_RX_POWER_W = 0.3
+FIXED_WAIT_POWER_W = 0.05
+# Episode-level task energy allowances, not the capacity of a physical battery.
+FIXED_NORMAL_ENERGY_J = (30.0, 120.0)
+FIXED_LIMITED_ENERGY_J = (5.0, 20.0)
+FIXED_LIMITED_ENERGY_PROBABILITY = 0.3
+FIXED_NEAR_RATE_MBPS = (50, 200)
+FIXED_OTHER_RATE_MBPS = (10, 100)
+FIXED_BACKHAUL_MBPS = (100, 1000)
+FIXED_CLOUD_ONE_WAY_MS = (5, 25)
 DEADLINE_PROFILES = {"stress": (0.9, 1.8, 4.0), "relaxed": (1.8, 3.0, 5.0)}
 METHODS = tuple(
     f"{mode.value}_{cpu}" for mode in PermissionMode for cpu in ("fixed", "dynamic")
@@ -68,7 +89,7 @@ def isolated_duration(
         spec = server.spec
         if spec.tier not in allowed:
             continue
-        link = physical.link(spec.server_id)
+        link = physical.link(spec.server_id, workflow.source_device_id)
         duration = (
             final.compute_cycles / spec.cpu_hz
             + final.input_bits / link.uplink_rate_bps
@@ -84,12 +105,13 @@ def isolated_duration(
 
 
 def scenario(
-    cell: tuple[int, int, float, str],
+    cell: tuple[int, float, float, str],
     seed: int,
     *,
     multilevel: bool = False,
     offered_load: float = 1.0,
     diverse: bool = False,
+    expanded: bool = False,
 ) -> tuple[SystemState, tuple[Workflow, ...], dict[str, VerificationEvent]]:
     count, capacity, factor, verifier = cell
     physical, atomic = cpu_scenario((count, capacity, factor, offered_load), seed)
@@ -142,6 +164,29 @@ def scenario(
                 for device in physical.devices
             ),
         )
+        if expanded:
+            physical = replace(
+                physical,
+                devices=tuple(
+                    replace(device, battery_j=rng.uniform(0.03, 0.25))
+                    if rng.random() < 0.3
+                    else device
+                    for device in physical.devices
+                ),
+                links=tuple(
+                    replace(
+                        link,
+                        metrics=replace(
+                            link.metrics,
+                            uplink_rate_bps=link.metrics.uplink_rate_bps
+                            * rng.uniform(0.2, 1.5),
+                            downlink_rate_bps=link.metrics.downlink_rate_bps
+                            * rng.uniform(0.2, 1.5),
+                        ),
+                    )
+                    for link in physical.links
+                ),
+            )
         if seed % 2 == 0:
             # Alternate short bursts and quieter periods at the same nominal load.
             adjusted = []
@@ -213,6 +258,145 @@ def scenario(
     return physical, tuple(flows), events
 
 
+def fixed_network_scenario(
+    cell: tuple[int, float, float, str], seed: int, *, offered_load: float = 1.0
+) -> tuple[SystemState, tuple[Workflow, ...], dict[str, VerificationEvent]]:
+    """Hardware-informed CPU capacity with independent arrivals and deadlines."""
+    count, capacity, factor, verifier = cell
+    if capacity != FIXED_CLOUD_GHZ:
+        raise ValueError("fixed network uses the declared cloud capacity")
+    _, original_flows, events = scenario(
+        (count, FIXED_ARRIVAL_REFERENCE_GHZ, factor, verifier),
+        seed,
+        multilevel=True,
+        offered_load=offered_load,
+        diverse=True,
+        expanded=True,
+    )
+    rng = Random(seed + 2500000000)
+    devices = tuple(
+        replace(
+            device,
+            spec=replace(
+                device.spec,
+                cpu_hz=FIXED_DEVICE_GHZ * 1e9,
+                energy_coefficient_j_per_cycle_hz2=FIXED_TASK_CPU_POWER_W
+                / (FIXED_DEVICE_GHZ * 1e9) ** 3,
+                tx_power_w=FIXED_TX_POWER_W,
+                rx_power_w=FIXED_RX_POWER_W,
+                idle_power_w=FIXED_WAIT_POWER_W,
+            ),
+            battery_j=rng.uniform(
+                *(
+                    FIXED_LIMITED_ENERGY_J
+                    if rng.random() < FIXED_LIMITED_ENERGY_PROBABILITY
+                    else FIXED_NORMAL_ENERGY_J
+                )
+            ),
+        )
+        for device in base_physical(FIXED_DEVICE_COUNT).devices
+    )
+    servers = (
+        *(
+            ServerState(ServerSpec(f"edge_{i}", ExecutionTier.EDGE, ghz * 1e9))
+            for i, ghz in enumerate(FIXED_EDGE_GHZ)
+        ),
+        ServerState(
+            ServerSpec(
+                "cloud",
+                ExecutionTier.CLOUD,
+                FIXED_CLOUD_GHZ * 1e9,
+                backhaul_rate_bps=rng.uniform(*FIXED_BACKHAUL_MBPS) * 1e6,
+                one_way_propagation_s=rng.uniform(*FIXED_CLOUD_ONE_WAY_MS) * 1e-3,
+            )
+        ),
+    )
+    source_links = {}
+    for index, device in enumerate(devices):
+        links = {}
+        for target_index, server in enumerate(servers):
+            if server.spec.tier is ExecutionTier.CLOUD:
+                links[server.spec.server_id] = links[
+                    f"edge_{index % len(FIXED_EDGE_GHZ)}"
+                ]
+                continue
+            nearest = target_index == index % len(FIXED_EDGE_GHZ)
+            low, high = FIXED_NEAR_RATE_MBPS if nearest else FIXED_OTHER_RATE_MBPS
+            links[server.spec.server_id] = LinkMetrics(
+                rng.uniform(low, high) * 1e6,
+                rng.uniform(low, high) * 1e6,
+                20,
+                10 if nearest else 100,
+                40 if nearest else 60,
+            )
+        source_links[device.spec.device_id] = links
+    # Generic link features describe the mean of the device-specific rates.
+    representatives = tuple(
+        TargetLink(
+            server.spec.server_id,
+            LinkMetrics(
+                sum(
+                    links[server.spec.server_id].uplink_rate_bps
+                    for links in source_links.values()
+                )
+                / len(devices),
+                sum(
+                    links[server.spec.server_id].downlink_rate_bps
+                    for links in source_links.values()
+                )
+                / len(devices),
+                20,
+                100,
+                60,
+            ),
+        )
+        for server in servers
+    )
+    physical = SystemState(
+        0, devices, servers, representatives, source_links=source_links
+    )
+    # Freeze the service-level reference separately from provisioned resources.
+    # Capacity sensitivity must not resample arrivals or shorten deadlines.
+    deadline_reference = replace(
+        physical,
+        devices=tuple(
+            replace(
+                device,
+                spec=replace(device.spec, cpu_hz=FIXED_DEADLINE_DEVICE_GHZ * 1e9),
+            )
+            for device in devices
+        ),
+        servers=tuple(
+            replace(
+                server,
+                spec=replace(
+                    server.spec,
+                    cpu_hz=(
+                        FIXED_DEADLINE_EDGE_GHZ
+                        if server.spec.tier is ExecutionTier.EDGE
+                        else FIXED_DEADLINE_CLOUD_GHZ
+                    )
+                    * 1e9,
+                ),
+            )
+            for server in servers
+        ),
+    )
+    device_ids = [device.spec.device_id for device in devices]
+    assignment = []
+    while len(assignment) < count:
+        rng.shuffle(device_ids)
+        assignment.extend(device_ids)
+    flows = []
+    for original, source in zip(original_flows, assignment, strict=False):
+        flow = replace(original, source_device_id=source)
+        nominal = isolated_duration(
+            deadline_reference, flow, flow.stages[-1].verified_tiers
+        )
+        flows.append(replace(flow, deadline_s=nominal * factor * rng.uniform(0.8, 1.2)))
+    return physical, tuple(flows), events
+
+
 def evaluate_method(
     physical: SystemState,
     flows: tuple[Workflow, ...],
@@ -220,6 +404,7 @@ def evaluate_method(
     mode: PermissionMode,
     dynamic: bool,
     wait_aware: bool = False,
+    energy_aware: bool = False,
 ) -> dict[str, Any]:
     sim = WorkflowSimulator(
         physical, flows, verification=events, mode=mode, dynamic_cpu=dynamic
@@ -244,14 +429,21 @@ def evaluate_method(
             candidates = [a for a in actions if a.workflow_id == flow_id]
             previews = {a: sim.preview(a) for a in candidates}
             flow = sim.beliefs[flow_id]
+            deadline = flow.arrival_s + flow.deadline_s
+
+            def rank(outcome, finish, deadline=deadline):
+                late = finish > deadline
+                cost = (
+                    (outcome.device_energy_j, finish)
+                    if energy_aware and not late
+                    else (finish, outcome.device_energy_j)
+                )
+                return (not outcome.completed, late, *cost)
+
             chosen = min(
                 candidates,
                 key=lambda a: (
-                    not previews[a].completed,
-                    sim.now_s + previews[a].total_latency_s
-                    > flow.arrival_s + flow.deadline_s,
-                    previews[a].total_latency_s,
-                    previews[a].device_energy_j,
+                    *rank(previews[a], sim.now_s + previews[a].total_latency_s),
                     a.target.target_id,
                     a.slices,
                 ),
@@ -260,21 +452,10 @@ def evaluate_method(
                 immediate = previews[chosen]
                 deadline = flow.arrival_s + flow.deadline_s
                 immediate_finish = sim.now_s + immediate.total_latency_s
-                immediate_rank = (
-                    not immediate.completed,
-                    immediate_finish > deadline,
-                    immediate_finish,
-                    immediate.device_energy_j,
-                )
+                immediate_rank = rank(immediate, immediate_finish)
                 forecasts = sim.preview_released_cpu(flow_id)
                 if any(
-                    (
-                        not forecast.outcome.completed,
-                        forecast.finish_s > deadline,
-                        forecast.finish_s,
-                        forecast.outcome.device_energy_j,
-                    )
-                    < immediate_rank
+                    rank(forecast.outcome, forecast.finish_s) < immediate_rank
                     for forecast in forecasts
                 ):
                     deferred.add(flow_id)

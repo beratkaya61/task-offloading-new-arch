@@ -8,6 +8,7 @@ named records so that distance cannot accidentally be consumed as SNR.
 from __future__ import annotations
 
 import math
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from enum import StrEnum
 
@@ -272,6 +273,8 @@ class SystemState:
     servers: tuple[ServerState, ...]
     links: tuple[TargetLink, ...]
     previous_action_label: str | None = None
+    # Optional per-device link overrides; generic links remain the legacy default.
+    source_links: Mapping[str, Mapping[str, LinkMetrics]] = field(default_factory=dict)
 
     def __post_init__(self) -> None:
         _require_nonnegative("now_s", self.now_s)
@@ -303,7 +306,11 @@ class SystemState:
                 return item
         raise KeyError(f"unknown server: {server_id}")
 
-    def link(self, target_id: str) -> LinkMetrics:
+    def link(self, target_id: str, source_device_id: str | None = None) -> LinkMetrics:
+        if source_device_id is not None:
+            override = self.source_links.get(source_device_id, {}).get(target_id)
+            if override is not None:
+                return override
         for item in self.links:
             if item.target_id == target_id:
                 return item.metrics

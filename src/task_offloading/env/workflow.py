@@ -35,6 +35,12 @@ class WorkflowEnv(gym.Env[Observation, np.int64]):
         auto_prepare: bool = False,
         success_aware: bool = False,
         avoidable_wait_penalty: float = 0.0,
+        shaping_gamma: float | None = None,
+        remote_cost: float = 0.0,
+        energy_weight: float = 0.0,
+        late_remote_cost: float = 0.0,
+        latency_weight: float = 0.0,
+        urgent_shaping: float = 0.0,
     ) -> None:
         super().__init__()
         self.factory = factory
@@ -47,6 +53,31 @@ class WorkflowEnv(gym.Env[Observation, np.int64]):
         if avoidable_wait_penalty < 0:
             raise ValueError("wait penalty must be nonnegative")
         self.avoidable_wait_penalty = avoidable_wait_penalty
+        if shaping_gamma is not None and (
+            not per_workflow_reward or not 0 < shaping_gamma <= 1
+        ):
+            raise ValueError(
+                "dispatch shaping requires per-workflow rewards and valid gamma"
+            )
+        if remote_cost < 0:
+            raise ValueError("remote resource cost must be nonnegative")
+        self.shaping_gamma = shaping_gamma
+        self.remote_cost = remote_cost
+        if energy_weight < 0:
+            raise ValueError("energy weight must be nonnegative")
+        self.energy_weight = energy_weight
+        if late_remote_cost < 0:
+            raise ValueError("late remote cost must be nonnegative")
+        self.late_remote_cost = late_remote_cost
+        if latency_weight < 0:
+            raise ValueError("latency weight must be nonnegative")
+        self.latency_weight = latency_weight
+        if urgent_shaping < 0 or (urgent_shaping and shaping_gamma is None):
+            raise ValueError(
+                "urgent shaping requires dispatch shaping and a nonnegative weight"
+            )
+        self.urgent_shaping = urgent_shaping
+        self._running_potential: dict[str, float] = {}
         if success_aware and not auto_prepare:
             raise ValueError("success-aware dispatch requires the event adapter")
         self.sim = factory(0)
@@ -72,6 +103,8 @@ class WorkflowEnv(gym.Env[Observation, np.int64]):
         self.workflow_feature_width = 9 + len(DataState) + 6 + len(self.targets) - 1
         if self.structured:
             self.workflow_feature_width += 8
+            if len(self.targets) > 3:
+                self.workflow_feature_width += 2
         self.action_space = gym.spaces.Discrete(
             self.wait_index + 1 + len(self.workflow_ids)
         )
@@ -89,6 +122,7 @@ class WorkflowEnv(gym.Env[Observation, np.int64]):
 
     def start_scenario(self, sim: WorkflowSimulator) -> Observation:
         self.sim = sim
+        self._running_potential.clear()
         current_targets = (
             ActionTarget(ExecutionTier.DEVICE, "local"),
             *(
@@ -245,6 +279,21 @@ class WorkflowEnv(gym.Env[Observation, np.int64]):
             else:
                 values.extend((0.0,) * (6 + len(self.targets) - 1))
             if self.structured:
+                if len(self.targets) > 3:
+                    values.extend(
+                        (
+                            max(
+                                0.0,
+                                sim.local_until.get(workflow.source_device_id, 0.0)
+                                - sim.now_s,
+                            ),
+                            max(
+                                0.0,
+                                sim.remote_until.get(workflow.source_device_id, 0.0)
+                                - sim.now_s,
+                            ),
+                        )
+                    )
                 final = workflow.stages[-1]
                 running = sim.running.get(workflow_id)
                 values.extend(
@@ -296,8 +345,65 @@ class WorkflowEnv(gym.Env[Observation, np.int64]):
             if progress.finish_s is not None
         }
         wait_cost = 0.0
+        resource_cost = 0.0
+        potential_before = sum(self._running_potential.values())
         if action < self.wait_index:
-            self.sim.dispatch(self.dispatches[action])
+            dispatch = self.dispatches[action]
+            if (
+                self.shaping_gamma is not None
+                or self.remote_cost
+                or self.late_remote_cost
+            ):
+                workflow = self.sim.beliefs[dispatch.workflow_id]
+                progress = self.sim.progress[dispatch.workflow_id]
+                outcome = self.sim.preview(dispatch)
+                finish = self.sim.now_s + outcome.total_latency_s
+                if (
+                    self.shaping_gamma is not None
+                    and progress.next_stage == len(workflow.stages) - 1
+                ):
+                    # Only observable previews are used for shaping. The real
+                    # outcome is still scored at the simulator completion event.
+                    self._running_potential[dispatch.workflow_id] = float(
+                        outcome.completed
+                        and finish <= workflow.arrival_s + workflow.deadline_s
+                        and (
+                            workflow.min_success_probability is None
+                            or progress.success_probability
+                            * outcome.achieved_success_probability
+                            >= workflow.min_success_probability
+                        )
+                        and (
+                            workflow.min_accuracy is None
+                            or min(progress.accuracy, outcome.achieved_accuracy)
+                            >= workflow.min_accuracy
+                        )
+                    )
+                    if self.urgent_shaping:
+                        margin = (
+                            workflow.arrival_s + workflow.deadline_s - finish
+                        ) / workflow.deadline_s
+                        urgency = 1.0 - min(1.0, max(0.0, margin))
+                        self._running_potential[dispatch.workflow_id] *= (
+                            1.0 + self.urgent_shaping * urgency
+                        )
+                if (
+                    self.remote_cost
+                    and dispatch.target.tier is not ExecutionTier.DEVICE
+                ):
+                    resource_cost = self.remote_cost * min(
+                        2.0,
+                        dispatch.slices
+                        / self.sim.cpu.slices
+                        * outcome.total_latency_s
+                        / workflow.deadline_s,
+                    )
+                if dispatch.target.tier is not ExecutionTier.DEVICE and (
+                    not outcome.completed
+                    or finish > workflow.arrival_s + workflow.deadline_s
+                ):
+                    resource_cost += self.late_remote_cost
+            self.sim.dispatch(dispatch)
         elif action == self.wait_index:
             if self.avoidable_wait_penalty and any(
                 outcome.completed
@@ -312,6 +418,17 @@ class WorkflowEnv(gym.Env[Observation, np.int64]):
             self.sim.reject(self.workflow_ids[action - self.wait_index - 1])
         if self.auto_prepare:
             self._advance_to_choice(screen_compute=True)
+        shaping = 0.0
+        if self.shaping_gamma is not None:
+            self._running_potential = {
+                key: value
+                for key, value in self._running_potential.items()
+                if key in self.sim.running
+            }
+            shaping = (
+                self.shaping_gamma * sum(self._running_potential.values())
+                - potential_before
+            )
         reward = 0.0
         info: dict[str, Any] = {}
         if self.per_workflow_reward:
@@ -336,6 +453,10 @@ class WorkflowEnv(gym.Env[Observation, np.int64]):
                     float(success)
                     - 2 * float(progress.hard_violation)
                     - self.incomplete_penalty * float(not progress.completed)
+                    - self.energy_weight * progress.energy_j / 0.05
+                    - self.latency_weight
+                    * (progress.finish_s - workflow.arrival_s)
+                    / 0.5
                     - (
                         0.0
                         if self.success_reward
@@ -352,6 +473,8 @@ class WorkflowEnv(gym.Env[Observation, np.int64]):
                 float(row.success)
                 - 2 * float(row.hard_violation)
                 - self.incomplete_penalty * float(not row.completed)
+                - self.energy_weight * row.energy_j / 0.05
+                - self.latency_weight * row.latency_s / 0.5
                 - (
                     0.0
                     if self.success_reward
@@ -362,4 +485,10 @@ class WorkflowEnv(gym.Env[Observation, np.int64]):
             if not self.per_workflow_reward:
                 reward = terminal_reward
             info["workflow_results"] = results
-        return self._observe(), reward - wait_cost, self.sim.done, False, info
+        return (
+            self._observe(),
+            reward + shaping - wait_cost - resource_cost,
+            self.sim.done,
+            False,
+            info,
+        )

@@ -287,7 +287,7 @@ CPU_METHODS = ("edf_fixed", "edf_dynamic", "edf_adaptive", "fifo_fixed", "fifo_d
 
 
 def cpu_scenario(
-    cell: tuple[int, int, float, float],
+    cell: tuple[int, float, float, float],
     seed: int,
 ) -> tuple[SystemState, tuple[Workflow, ...]]:
     """Independent synthetic episodes; workload units and generation are explicit."""

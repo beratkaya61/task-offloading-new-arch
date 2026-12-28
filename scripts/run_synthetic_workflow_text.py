@@ -8,6 +8,7 @@ import hashlib
 import json
 import random
 import re
+from itertools import permutations, product
 from pathlib import Path
 
 import joblib
@@ -182,6 +183,130 @@ LABELS = (
     {"status": "unsupported"},
 )
 
+# Additional test-only phrases, ordered by the existing six contract classes.
+ROBUST_FAMILIES = (
+    (
+        "Kaydı dışarı aktarmak için acele etme; yerelde {transform} ve doğrula. Onay gelmeden yalnız cihaz, onaydan sonra cihaz, uç sunucu veya bulut analiz yapabilir.",
+        "Analiz konumu denetim sonucuna bağlıdır: cihaz üzerinde {transform} ve doğrula; olumluysa üç katman da, olumsuzsa yalnız cihaz kullanılabilir.",
+        "Ham kaydın cihazdan ayrılması yasak. {transform} işini burada gerçekleştir, doğrula; başarılı kontrol işlenmiş veriye edge ve bulut izni de verir.",
+        "Bulut ve uç sunucu yalnız doğrulanmış çıktıyı işleyebilir. Önce cihazda {transform}, ardından doğrula; cihazda analiz her durumda mümkün.",
+        "Başlangıç izni yerel cihazla sınırlı. Cihazda {transform}, doğrulama olumluysa izin kümesini cihaz, edge ve buluta genişlet.",
+        "Yerel analiz her zaman serbest; uzak analiz için önce cihazda {transform} ve olumlu doğrulama şart, onaylanırsa hem uç hem bulut serbest.",
+    ),
+    (
+        "Onay alınsa bile dışarıya aktarım yapma. Cihazda {transform}, doğrula ve analiz et.",
+        "Analiz konumu değişmeyecek: cihazda {transform}, kontrol ve hesaplama yap; doğrulama uzak sunucu izni vermez.",
+        "Uç ve bulut kapalı kalsın. Kayda cihaz üzerinde {transform}, doğrulama ve analiz uygula, onay sonucu bu kuralı değiştirmesin.",
+        "Cihazdan ayrılmadan şu sırayı uygula: {transform}, doğrulama, analiz. Olumlu denetim de yalnız yerel hesaplamaya izin verir.",
+        "İşlenmiş kayıt da ham kayıt gibi yerelde kalmalı; cihazda {transform}, ardından doğrula ve yalnız burada analiz et.",
+        "Doğrulamanın sonucundan bağımsız olarak yalnız cihazı kullan; önce {transform}, sonra kontrol, en son analiz.",
+    ),
+    (
+        "Dönüştürme ya da doğrulama gerekmez; doğrudan cihazda veya uç sunucuda analiz yap, bulut kullanılmasın.",
+        "Hesaplama için yerel cihaz ile uç katman arasında seçim yapabilirsin; işlem tek aşamalı, bulut yasak.",
+        "Bulut seçeneğini kapat. Ön hazırlık istemiyorum; analiz doğrudan edge ya da cihazda yürütülsün.",
+        "Sadece analiz aşaması var. İzin verdiğim hedefler cihaz ve uç sunucu; bulut bu listeye dahil değil.",
+        "Yerelde veya uçta çalıştırılabilir bir analiz istiyorum; veri dönüşümü yok, bulut kullanma.",
+        "Ön işlem ve denetim aşaması olmadan hesapla; uzak seçenek olarak yalnız edge, yerel seçenek olarak cihaz mümkün.",
+    ),
+    (
+        "Cihazda {transform}, sonra doğrula. Onay alınırsa hangi uzak katmana izin verileceğini daha sonra bildireceğim.",
+        "Yerel hazırlık ve kontrol gerekiyor: cihazda {transform} ve doğrula; başarılı çıktı için izinli uzak hedef henüz belli değil.",
+        "Cihazda {transform} ve denetim uygula. Denetim geçtikten sonraki uzak analiz yetkisini şimdilik boş bırakıyorum.",
+        "İlk iki adım cihazda {transform} ve doğrulama. Başarı durumunda hangi sunucunun kullanılabileceğini belirtmedim.",
+        "Kontrol öncesinde dönüşüm cihazda olsun: {transform}; doğruladıktan sonra uzak hedef seçim izni belirsiz.",
+        "Önce cihaz üzerinde {transform} ve doğrula; olumlu denetim sonrasındaki uzak analiz adresi için bilgi eksik.",
+    ),
+    (
+        "Cihazda {transform} ve doğrula. Onay gelirse bulut kullanmak mecburi; fakat aynı onay durumunda bulut kullanımı yasak.",
+        "Başarılı doğrulama sonrası iki kural da geçerli: buluta gönder ve buluta göndermeyi reddet. Önce cihazda {transform} ve doğrula.",
+        "Cihazda {transform}, doğrulama yap. Onay şartı gerçekleştiğinde bulut analizi hem yapılmalı hem engellenmeli.",
+        "Doğrulama olumlu olursa bulut zorunlu ve bulut kesinlikle yasak. Bu karardan önce cihazda {transform} ve doğrula.",
+        "Yerelde {transform} ve doğrula; onaylı çıktıyı buluta aktarmak zorunlu, aynı çıktı için buluta aktarım kesinlikle yasak.",
+        "Cihazda {transform} ve kontrol yap; geçen kontrolde bulut analizini zorunlu kılıyorum, ancak geçen kontrolde bulutu yasaklıyorum.",
+    ),
+    (
+        "Cihazda {transform}; birbirinden bağımsız iki doğrulayıcının ikisi de olumluysa edge'de analiz et.",
+        "Uç analizi iki ayrı doğrulayıcıdan onay alınmasına bağlı. Önce cihazda {transform} işlemini uygula.",
+        "Tek doğrulama yeterli değil; cihazda {transform}, ardından iki bağımsız kontrol de başarılıysa edge'e taşı.",
+        "Cihazda {transform}; uç sunucuda hesaplamayı başlatmak için iki farklı denetleyiciden aynı anda olumlu karar bekle.",
+        "Önce cihaz üzerinde {transform}. Edge'e geçiş için ayrı ayrı iki doğrulayıcının olumlu sonucu zorunlu.",
+        "İşlenmiş veriyi edge'de analiz etmek için iki ayrı onay şart, cihazda {transform} ile başla.",
+    ),
+)
+
+
+def generate_robust_holdout(size: int, reference: Path, output: Path) -> None:
+    """Generate balanced, number-normalized unique test-only compositions."""
+    normalize = lambda text: re.sub(r"\d+", "<number>", text.casefold())  # noqa: E731
+    seen = {
+        normalize(json.loads(line)["text"])
+        for split in SIZES
+        for line in (reference / f"{split}.jsonl")
+        .read_text(encoding="utf-8")
+        .splitlines()
+    }
+    rng = random.Random(20261228)
+    rows = []
+    for index in range(size):
+        kind = index % len(LABELS)
+        for _ in range(10000):
+            domain, data, transform, analysis = rng.choice(DOMAINS)
+            variant = rng.randrange(len(ROBUST_FAMILIES[kind]))
+            instruction = ROBUST_FAMILIES[kind][variant].format(transform=transform)
+            intro = rng.choice(
+                (
+                    f"{data.capitalize()} üzerinde {analysis} gerekiyor.",
+                    f"İstenen analiz: {analysis}. Girdi: {data}.",
+                    f"{analysis.capitalize()} için {data} kullanılıyor.",
+                )
+            )
+            deadline = rng.randrange(100, 10001)
+            timing = rng.choice(
+                (
+                    f"Süre bütçesi: {deadline} ms.",
+                    f"En geç {deadline} milisaniye sonra bitir.",
+                    f"Toplam süre {deadline} ms ile sınırlı.",
+                    f"{deadline} milisaniyelik üst sınır var.",
+                )
+            )
+            text = " ".join(
+                rng.choice(
+                    (
+                        (intro, instruction, timing),
+                        (timing, intro, instruction),
+                        (intro, timing, instruction),
+                    )
+                )
+            )
+            key = normalize(text)
+            if key not in seen:
+                seen.add(key)
+                break
+        else:
+            raise ValueError("Requested too many distinct compositions")
+        assert int(re.search(r"(\d+)\s*(?:ms|milisaniye)", text)[1]) == deadline
+        rows.append(
+            {
+                "id": f"robust-{index:05d}",
+                "domain": domain,
+                "text": text,
+                "template_class": kind,
+                "template_family": f"robust-{kind}-{variant}",
+                "label": LABELS[kind] | {"deadline_ms": deadline},
+                "label_origin": "template_generated",
+            }
+        )
+    output.mkdir(parents=True, exist_ok=False)
+    path = output / "holdout.jsonl"
+    path.write_text(
+        "".join(json.dumps(row, ensure_ascii=False) + "\n" for row in rows),
+        encoding="utf-8",
+    )
+    print(
+        f"Generated {len(rows)} mutually distinct normalized test examples: {hashlib.sha256(path.read_bytes()).hexdigest()}"
+    )
+
 
 def generate(split: str, size: int, seed: int) -> list[dict[str, object]]:
     rng = random.Random(seed)
@@ -220,11 +345,320 @@ def generate(split: str, size: int, seed: int) -> list[dict[str, object]]:
     return rows
 
 
+NETWORK_LABELS = (
+    *LABELS,
+    LABELS[0] | {"verified_tiers": ["device", "edge"]},
+    LABELS[2] | {"base_tiers": ["device"], "verified_tiers": ["device"]},
+    LABELS[2]
+    | {
+        "base_tiers": ["device", "edge", "cloud"],
+        "verified_tiers": ["device", "edge", "cloud"],
+    },
+)
+
+NETWORK_DOMAINS = (
+    *DOMAINS,
+    ("retail", "kasa kamerasının kaydı", "müşteri yüzlerini gizle", "kuyruk ölçümü"),
+    ("logistics", "depo tarayıcısının çıktısı", "adresleri sil", "paket sayımı"),
+    (
+        "education",
+        "derslik kamerasının kaydı",
+        "öğrenci yüzlerini gizle",
+        "doluluk tahmini",
+    ),
+    ("water", "su sayacının ölçümü", "abonelik kodunu kaldır", "kaçak tespiti"),
+)
+UNSEEN_DOMAINS = (
+    ("wildlife", "orman kamerasının görüntüsü", "GPS bilgisini ayıkla", "tür tespiti"),
+    (
+        "maritime",
+        "liman kamerasının görüntüsü",
+        "tekne adlarını gizle",
+        "rıhtım doluluk analizi",
+    ),
+    (
+        "sports",
+        "stadyum kamerasının kaydı",
+        "seyirci yüzlerini maskele",
+        "kalabalık analizi",
+    ),
+    ("mining", "maden sensörünün kaydı", "personel kodunu sil", "gaz seviyesi tahmini"),
+)
+
+# Each column supplies a complete wording family. Keep the columns disjoint
+# across training, model selection and the independent synthetic test.
+PREPARATION = (
+    "Ham girdi burada kalacak. Bu cihazda {transform}, sonra yapılan işlemi doğrula.",
+    "Önce kendi cihazımda {transform}. Kontrolü de burada tamamla.",
+    "Yerelde {transform} ve sonucu denetle. Ham kaydı paylaşma.",
+    "Dışarıya ham veri çıkarmadan cihazda {transform}, peşinden doğrulama yap.",
+    "Kaynak cihazda {transform}. Yine aynı cihazda dönüşümün başarısını kontrol et.",
+    "İşin başında cihaz üzerinde {transform} ve çıkan sonucu doğrula.",
+    "Kayıt ilk iki adımda yerel kalacak. Önce {transform}, arkasından sonucu denetle.",
+    "Cihazın üzerinde {transform} ve bu değişikliğin doğru yapıldığını sınamayı unutma.",
+    "Ham içerik burada kalacak. Bu cihazda önce {transform} ve elde ettiğin çıktıyı kontrol et.",
+    "İlk olarak {transform}, hemen sonrasında doğrulama yap. İkisi de kaynak cihazda yürüsün.",
+    "Yerel hazırlığın sırası şöyle olsun. Cihazda {transform}, ortaya çıkan sonucu aynı yerde denetle.",
+)
+DIRECT = (
+    "Doğrudan analiz istiyorum.",
+    "Hazırlığı atla, tek adımda hesapla.",
+    "Dönüşüm ve denetim istemiyorum.",
+    "Yalnız hesaplama adımını çalıştır.",
+    "Veriyi olduğu haliyle analiz et.",
+    "Ön işlem yapmadan sonuca git.",
+    "Tek aşamada hesaplama yeterli.",
+    "Girdi üzerinde doğrudan işlem yap.",
+    "Hazırlık adımlarına ihtiyaç yok, analizle başla.",
+    "Bu istekte hesaplama dışında bir aşama bulunmuyor.",
+    "Veriyi dönüştürmeden ve kontrol etmeden işle.",
+)
+RULES = (
+    (
+        "Onay çıkarsa uç sunucu ve bulut da serbest, aksi halde sadece cihaz.",
+        "Cihaz her durumda izinli. Edge ile cloud ancak kontrolden geçen çıktıyı alabilir.",
+        "Kontrol geçerse cihazın yanı sıra bulut ve edge kullanılabilir. Geçmezse cihazda kal.",
+        "Yerel çalışmak serbest. Hem uçta hem bulutta analiz için olumlu sonuç şart ve yeterli.",
+        "Onay öncesi sadece burada, onay sonrası burada veya iki uzak katmandan birinde çalıştır. İkisi de izinli.",
+        "Cihazda işlem hep mümkün. Denetimi geçen veriye uç sunucu ve bulut kapılarını da aç.",
+        "Çıktı onaylanırsa bulut, uç ve yerel seçeneklerinden birini seç. Aksi durumda yerelde kal.",
+        "Uç sunucuyla bulutun yetkisi olumlu kontrole bağlı. Cihazın yetkisi sürekli.",
+        "Kontrolün geçmesi yerel seçeneğe iki hedef ekler, bunlar bulut ve uç sunucudur. Geçmezse yalnız yerel.",
+        "Yerelde analiz koşulsuz mümkün. Sonuç temiz çıkarsa edge ile bulut da devreye girebilir.",
+        "Onay yokken cihazla sınırlısın. Onayla birlikte aynı iş için bulutu da uç katmanı da seçebilirsin.",
+    ),
+    (
+        "Onay çıksa bile yalnızca cihazda hesapla.",
+        "Olumlu sonuç uzak erişimi açmıyor. Her durumda sadece cihaz izinli.",
+        "Kontrol geçse de geçmese de analiz cihazdan ayrılmayacak.",
+        "Yerel çalışmak zorunlu. Başarılı denetim bile bu yasağı kaldırmaz.",
+        "Onay öncesi ve sonrası tek hedef cihazın kendisi.",
+        "Cihazda işlem yap. Denetimi geçen veriye de uzak katmanları kapalı tut.",
+        "Çıktı onaylansa dahi bulut ve uç yasak, yerelde kal.",
+        "Uç sunucuyla bulutun yetkisi yok. Cihaz tek seçenek, kontrol sonucu bunu değiştirmez.",
+        "Kontrolün geçmesi yeni hedef eklemez. Hesaplama her koşulda kaynak cihazda.",
+        "Sonuç temiz çıksa dahi burada hesapla. Dışarı aktarma izni vermiyorum.",
+        "Onay geldiğinde bile cihazla sınırlısın. Hiçbir uzak katmanı kullanma.",
+    ),
+    (
+        "Uç sunucu ya da cihaz olabilir, bulut olamaz.",
+        "Bulutu devre dışı tut. Yerel ve edge arasında seç.",
+        "İki izinli yer var, cihaz ile uç katman. Başka hedef yok.",
+        "Cloud yasak. Edge ve kaynak cihaz serbest.",
+        "Yalnız burada ya da uçta çalıştırabilirsin.",
+        "Cihaz ve uç sunucu arasından uygun olanı seç, buluta taşıma.",
+        "Buluta izin vermiyorum. Uç sunucuyu da cihazı da seçebilirsin.",
+        "Yerel işlem veya edge işlemi uygun, üçüncü bir seçenek istemiyorum.",
+        "Analizi ister bu cihaz ister uçtaki sunucu üstlensin. Bulutu hariç tut.",
+        "Uzakta yalnız uç sunucuya yetki verdim, cihaz da kullanılabilir.",
+        "Cihazla uç katmana izin var. Bulutun bu işte yetkisi bulunmuyor.",
+    ),
+    (
+        "Onay çıkarsa hangi uzak hedefin serbest olduğunu sonra söyleyeceğim.",
+        "Olumlu sonuç için uzak erişim kuralını henüz kararlaştırmadım.",
+        "Kontrol geçerse dışarı aktarıma izin verip vermeyeceğim açık değil.",
+        "Başarılı denetimden sonra hangi katmanlara yetki verileceği eksik.",
+        "Onay sonrası izin listesini daha sonra paylaşacağım.",
+        "Denetimi geçen verinin nerelerde işlenebileceğini henüz seçmedim.",
+        "Çıktı onaylandığında uzak işlem izni konusunda benden bilgi bekle.",
+        "Hangi sunucuya izin verildiği olumlu kontrol için bile belirsiz.",
+        "Kontrolün geçmesi durumunda hedefleri belirleyecek kuralı henüz yazmadım.",
+        "Sonuç temiz çıkarsa uzak katmanlara erişim konusunu ayrıca netleştireceğiz.",
+        "Onay geldiğinde hangi işlem yerlerinin serbest olacağına karar verilmedi.",
+    ),
+    (
+        "Onay çıkarsa buluta aktarım hem şart hem yasak.",
+        "Olumlu sonuç buluta gitmeli. Aynı olumlu sonucu buluta yollama.",
+        "Kontrol geçerse bulut tek zorunlu hedef ve aynı anda yasaklı hedef.",
+        "Başarılı denetim bulut kullanımını gerektiriyor ve aynı durumda buna izin vermiyor.",
+        "Onay sonrasında buluta mecburen gönder, onay sonrasında buluta asla gönderme.",
+        "Denetimi geçen veriye bulut zorunluluğu ve bulut yasağı birlikte uygulanır.",
+        "Çıktı onaylandığında bulut kullanmak şart. Onaylanmış çıktı bulutta işlenemez.",
+        "Olumlu kontrolde bulut için iki talimat var, mutlaka kullan ve kesinlikle kullanma.",
+        "Kontrolün geçmesi halinde bulut hem tek seçenek hem de yasaklı.",
+        "Sonuç temiz çıkarsa bulutta çalışması gerekiyor ama temiz sonuç buluta gidemez.",
+        "Onay geldiğinde buluttan başka hedef seçme. Onay geldiğinde bulutu da seçme.",
+    ),
+    (
+        "Uçta hesaplama için iki bağımsız doğrulayıcının onayını birlikte iste.",
+        "Edge için tek kontrol yetmez, farklı iki denetçi de onay vermeli.",
+        "İki ayrı kurumun doğrulaması olumlu çıkarsa uçta hesapla.",
+        "Uç sunucuya ancak iki bağımsız kontrolden birden geçilirse aktar.",
+        "Edge üzerinde çalışmak için birbirinden ayrı iki doğrulama sonucu da olumlu olmalı.",
+        "İki doğrulayıcıdan da ayrı ayrı izin çıkınca uçta analiz et.",
+        "Uç katmana geçiş, iki bağımsız makamın ortak olumlu kararını gerektiriyor.",
+        "İki farklı doğrulayıcı da kabul etmeden edge üzerinde başlama.",
+        "Bir doğrulayıcının onayı tek başına yetmez. İkinci bağımsız doğrulayıcı da onaylarsa uçta hesapla.",
+        "Uç sunucuya geçebilmek için iki ayrı kontrol servisinden birer olumlu yanıt gerekiyor.",
+        "Uçta işlem için iki ayrı doğrulayıcının kararını bekle, ikisi de kabul etmeli.",
+    ),
+    (
+        "Onay çıkarsa uç sunucu da serbest, aksi halde sadece cihaz. Bulut her zaman yasak.",
+        "Cihaz her durumda izinli. Edge yalnız kontrolden geçen çıktıyı alabilir, bulut kapalı.",
+        "Kontrol geçerse cihazın yanı sıra sadece edge kullanılabilir. Geçmezse cihazda kal.",
+        "Yerel çalışmak serbest. Uçta analiz için olumlu sonuç şart ve yeterli. Bulutu kullanma.",
+        "Onay öncesi sadece burada, onay sonrası burada veya uçta çalıştır. Buluta izin yok.",
+        "Cihazda işlem hep mümkün. Denetimi geçen veriye yalnız uç sunucuyu ekle.",
+        "Çıktı onaylanırsa uç ve yerel seçeneklerinden birini seç. Aksi durumda yerelde kal. Bulut yasak.",
+        "Uç sunucunun yetkisi olumlu kontrole bağlı. Cihazın yetkisi sürekli. Bulut yasak.",
+        "Kontrolün geçmesi yerel seçeneğe tek hedef ekler, o da uç sunucudur. Geçmezse yalnız yerel.",
+        "Yerelde analiz koşulsuz mümkün. Sonuç temiz çıkarsa sadece edge de devreye girebilir. Bulutu kapat.",
+        "Onay yokken cihazla sınırlısın. Onayla birlikte aynı iş için uç katmanı da seçebilirsin. Buluta izin verme.",
+    ),
+    (
+        "Tek izinli hedef bu cihaz.",
+        "Bulut ve edge kapalı, yerelde kal.",
+        "İş cihazın dışına çıkmasın.",
+        "Hesaplamayı sadece kaynak cihaz yapabilir.",
+        "Yalnız burada çalıştırabilirsin.",
+        "Sunucuların tamamını dışarıda bırak, cihazda işle.",
+        "Analizi yerel cihazla sınırla.",
+        "Uzak işlem yasak, işi cihaz yürütsün.",
+        "Analizi bu cihaz tek başına üstlensin.",
+        "İşlem yeri olarak sadece yereli seçtim.",
+        "Cihaz dışındaki hiçbir hesaplama noktasına izin vermiyorum.",
+    ),
+    (
+        "Uç sunucu, bulut ya da cihaz olabilir.",
+        "Bulut dahil yerel ve edge seçenekleri serbest.",
+        "Üç izinli yer var, cihaz, uç katman ve bulut.",
+        "Cloud, edge ve kaynak cihaz serbest.",
+        "Burada, uçta ya da bulutta çalıştırabilirsin.",
+        "Cihaz, uç sunucu ve bulut arasından uygun olanı seç.",
+        "Buluta da izin veriyorum. Uç sunucuyu da cihazı da seçebilirsin.",
+        "Yerel işlem, edge işlemi veya bulut işlemi uygun.",
+        "Analizi ister bu cihaz ister uçtaki sunucu ister bulut üstlensin.",
+        "Uzakta uç sunucuya ve buluta yetki verdim, cihaz da kullanılabilir.",
+        "Cihazla uç katmana ve buluta izin var. Üçü de yetkili.",
+    ),
+)
+
+
+def generate_network_data(reference: Path, robust: Path, output: Path) -> None:
+    """Keep the original training rows and add matched, split-specific requests."""
+
+    def key(text: str) -> str:
+        return re.sub(r"\d+", "#", " ".join(text.casefold().split()))
+
+    def read(path: Path) -> list[dict]:
+        return [
+            json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()
+        ]
+
+    old = read(reference / "train.jsonl")
+    seen = {key(row["text"]) for row in old}
+    for path in (
+        reference / "development.jsonl",
+        reference / "holdout.jsonl",
+        robust / "holdout.jsonl",
+    ):
+        other = {key(row["text"]) for row in read(path)}
+        if seen & other:
+            raise ValueError(f"existing splits overlap at {path}")
+        seen.update(other)
+    if any(len(rules) != len(PREPARATION) for rules in (*RULES, DIRECT)):
+        raise ValueError("missing wording family")
+    rng = random.Random(20261229)
+    datasets = {}
+    for split, columns, repeats in (
+        ("train", range(6), 42),
+        ("development", range(6, 8), 15),
+        ("holdout", range(8, 11), 15),
+    ):
+        domains = NETWORK_DOMAINS + (UNSEEN_DOMAINS if split == "holdout" else ())
+        rows = []
+        for column, (domain, data, transform, analysis) in product(columns, domains):
+            contexts = list(product(range(3), range(4), range(3), range(6)))
+            for intro, time_format, detail, order in rng.sample(contexts, repeats):
+                deadline = rng.randint(100, 10000)
+                title = (
+                    f"{data.capitalize()} için {analysis} yap.",
+                    f"İstenen işlem {analysis}. Kullanılacak girdi {data}.",
+                    f"{analysis.capitalize()} gerekiyor. Elimdeki veri {data}.",
+                )[intro]
+                timing = (
+                    f"Sınır {deadline} ms.",
+                    f"En fazla {deadline} milisaniye sürebilir.",
+                    f"{deadline} ms içinde sonuç bekliyorum.",
+                    f"Süreyi {deadline} milisaniye ile sınırla.",
+                )[time_format]
+                context = (
+                    "",
+                    " Bu talep 17 numaralı cihazdan geldi.",
+                    " Girdi boyutu 850 KB.",
+                )[detail]
+                group = f"network-{split}-{len(rows) // len(NETWORK_LABELS):05d}"
+                for kind, label in enumerate(NETWORK_LABELS):
+                    prefix = (
+                        DIRECT[column]
+                        if kind in (2, 7, 8)
+                        else PREPARATION[column].format(transform=transform)
+                    )
+                    parts = (
+                        title + context,
+                        prefix + " " + RULES[kind][column],
+                        timing,
+                    )
+                    text = " ".join(
+                        parts[i] for i in tuple(permutations(range(3)))[order]
+                    )
+                    if key(text) in seen:
+                        raise ValueError(f"duplicate normalized request in {group}")
+                    seen.add(key(text))
+                    rows.append(
+                        {
+                            "id": f"{group}-{kind}",
+                            "domain": domain,
+                            "text": text,
+                            "template_class": kind,
+                            "template_family": f"network-{kind}-{column}",
+                            "label": label | {"deadline_ms": deadline},
+                            "label_origin": "template_generated",
+                        }
+                    )
+        if split == "train":
+            rows.extend(old)
+        rng.shuffle(rows)
+        datasets[split] = rows
+    output.mkdir(parents=True, exist_ok=False)
+    summary = {}
+    for split, rows in datasets.items():
+        path = output / f"{split}.jsonl"
+        path.write_text(
+            "".join(json.dumps(row, ensure_ascii=False) + "\n" for row in rows),
+            encoding="utf-8",
+        )
+        summary[split] = {
+            "rows": len(rows),
+            "families": len({row["template_family"] for row in rows}),
+            "domains": len({row["domain"] for row in rows}),
+            "sha256": hashlib.sha256(path.read_bytes()).hexdigest(),
+        }
+    (output / "summary.json").write_text(
+        json.dumps(summary, indent=2), encoding="utf-8"
+    )
+    print(summary)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--evaluate-holdout", action="store_true")
+    parser.add_argument("--robust-reference", type=Path)
+    parser.add_argument("--robust-size", type=int, default=3000)
+    parser.add_argument("--network-reference", type=Path)
+    parser.add_argument("--robust-test", type=Path)
     args = parser.parse_args()
+    if args.network_reference:
+        if not args.robust_test or args.robust_reference:
+            parser.error(
+                "network generation requires --robust-test and a separate --network-reference"
+            )
+        generate_network_data(args.network_reference, args.robust_test, args.output)
+        return
+    if args.robust_reference:
+        generate_robust_holdout(args.robust_size, args.robust_reference, args.output)
+        return
     args.output.mkdir(parents=True, exist_ok=False)
     datasets = {
         name: generate(name, size, 20261226 + index)

@@ -12,14 +12,38 @@ import sys
 import time
 import zipfile
 from collections import deque
-from concurrent.futures import ThreadPoolExecutor, as_completed
+from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor, as_completed
+from dataclasses import replace
 from functools import partial
 from itertools import product
 from pathlib import Path
 
 import numpy as np
 import torch
-from run_conditional_workflow_benchmark import evaluate_method, scenario
+from run_conditional_workflow_benchmark import (
+    FIXED_ARRIVAL_REFERENCE_GHZ,
+    FIXED_BACKHAUL_MBPS,
+    FIXED_CLOUD_GHZ,
+    FIXED_CLOUD_ONE_WAY_MS,
+    FIXED_DEADLINE_CLOUD_GHZ,
+    FIXED_DEADLINE_DEVICE_GHZ,
+    FIXED_DEADLINE_EDGE_GHZ,
+    FIXED_DEVICE_COUNT,
+    FIXED_DEVICE_GHZ,
+    FIXED_EDGE_GHZ,
+    FIXED_LIMITED_ENERGY_J,
+    FIXED_LIMITED_ENERGY_PROBABILITY,
+    FIXED_NEAR_RATE_MBPS,
+    FIXED_NORMAL_ENERGY_J,
+    FIXED_OTHER_RATE_MBPS,
+    FIXED_RX_POWER_W,
+    FIXED_TASK_CPU_POWER_W,
+    FIXED_TX_POWER_W,
+    FIXED_WAIT_POWER_W,
+    evaluate_method,
+    fixed_network_scenario,
+    scenario,
+)
 from sb3_contrib import MaskablePPO
 from sb3_contrib.common.maskable.policies import MaskableActorCriticPolicy
 from stable_baselines3.common.callbacks import BaseCallback
@@ -39,19 +63,60 @@ DIVERSE_CELLS = list(
         (0.5, 1.5, 3.0),
     )
 )
+EXPANDED_CELLS = list(
+    product(
+        (4, 8, 16),
+        (1.0, 1.15, 1.4, 1.8, 2.5, 3.0),
+        ("all_pass", "honest_mixed", "false_approval"),
+        (0.3, 0.5, 1.0, 1.5, 2.5, 3.0, 4.0),
+    )
+)
+HARD_CELLS = [cell for cell in EXPANDED_CELLS if cell[1] <= 1.4 and cell[3] >= 2.5]
+HARD_EPISODES_PER_CELL = 40
+FIXED_TOPOLOGY_CELLS = [cell for cell in EXPANDED_CELLS if cell[0] == 4]
+FIXED_TOPOLOGY_CELLS = [(FIXED_CLOUD_GHZ, *cell[1:]) for cell in FIXED_TOPOLOGY_CELLS]
+
+
+def hard_training_scenario(
+    cell_index: int, episode: int, count: int
+) -> WorkflowSimulator:
+    capacity, factor, verifier, load = HARD_CELLS[cell_index]
+    physical, flows, events = scenario(
+        (count, capacity, factor, verifier),
+        310000000000 + cell_index * 100000 + episode,
+        multilevel=True,
+        offered_load=load,
+        diverse=True,
+        expanded=True,
+    )
+    return WorkflowSimulator(physical, flows, verification=events)
 
 
 class SharedWorkflowScores(nn.Module):
     """Shared task encoder with pooled information about competing tasks."""
 
+    resource_aware = False
+    remote_nodes = 2
+
     def __init__(self, count: int, job_width: int) -> None:
         super().__init__()
         self.count = count
         self.job_width = job_width
+        self.option_count = 1 + 2 * self.remote_nodes
+        self.system_width = 5 * self.remote_nodes
         self.job_encoder = nn.Sequential(
-            nn.Linear(job_width + 30 + 10, 64), nn.Tanh(), nn.Linear(64, 64), nn.Tanh()
+            nn.Linear(job_width + 8 * self.option_count, 64),
+            nn.Tanh(),
+            nn.Linear(64, 64),
+            nn.Tanh(),
         )
-        self.context_encoder = nn.Sequential(nn.Linear(11 + 64 * 2 + 2, 64), nn.Tanh())
+        self.context_encoder = nn.Sequential(
+            nn.Linear(
+                1 + self.system_width + 64 * 2 + 2 + (8 if self.resource_aware else 0),
+                64,
+            ),
+            nn.Tanh(),
+        )
         self.dispatch_head = nn.Sequential(
             nn.Linear(128, 64), nn.Tanh(), nn.Linear(64, 6)
         )
@@ -62,8 +127,10 @@ class SharedWorkflowScores(nn.Module):
             obs = obs.unsqueeze(0)
         stop = 1 + self.count * self.job_width
         jobs = obs[:, 1:stop].reshape(-1, self.count, self.job_width)
-        system = torch.cat((obs[:, :1], obs[:, stop : stop + 10]), dim=1)
-        previews = obs[:, stop + 10 :].reshape(-1, self.count, 5, 6)
+        system = torch.cat((obs[:, :1], obs[:, stop : stop + self.system_width]), dim=1)
+        previews = obs[:, stop + self.system_width :].reshape(
+            -1, self.count, self.option_count, 6
+        )
         deadline = jobs[:, :, -5].clamp_min(0.01).unsqueeze(-1)
         slack = jobs[:, :, 4:5]
         duration = previews[..., 1]
@@ -77,6 +144,39 @@ class SharedWorkflowScores(nn.Module):
         pooled = (embedded * active).sum(dim=1) / active.sum(dim=1).clamp_min(1)
         urgent = (embedded * ready).sum(dim=1) / ready.sum(dim=1).clamp_min(1)
         counts = torch.cat((active.sum(dim=1), ready.sum(dim=1)), dim=-1)
+        resource_features = []
+        if self.resource_aware:
+            feasible = (
+                (previews[..., 0] > 0.5)
+                & (previews[..., 5] > 0.5)
+                & (duration <= slack)
+                & (ready > 0.5)
+            )
+            local = feasible[..., 0]
+            edge = feasible[..., 1:-2].any(dim=-1)
+            cloud = feasible[..., -2:].any(dim=-1)
+            remote_only = (~local) & (edge | cloud)
+            urgent_remote = remote_only & (
+                slack.squeeze(-1) / deadline.squeeze(-1) < 0.5
+            )
+            ready_jobs = ready.squeeze(-1) > 0.5
+            resource_features = [
+                torch.log1p(
+                    torch.stack(
+                        [
+                            local.sum(1),
+                            edge.sum(1),
+                            cloud.sum(1),
+                            remote_only.sum(1),
+                            (remote_only & edge & ~cloud).sum(1),
+                            (remote_only & cloud & ~edge).sum(1),
+                            urgent_remote.sum(1),
+                            (ready_jobs & ~(local | edge | cloud)).sum(1),
+                        ],
+                        dim=-1,
+                    ).float()
+                )
+            ]
         context = self.context_encoder(
             torch.cat(
                 (
@@ -84,6 +184,7 @@ class SharedWorkflowScores(nn.Module):
                     pooled,
                     urgent,
                     torch.log1p(counts),
+                    *resource_features,
                 ),
                 dim=-1,
             )
@@ -142,19 +243,234 @@ class SharedWorkflowPolicy(MaskableActorCriticPolicy):
         )
 
 
+class ActionWorkflowScores(SharedWorkflowScores):
+    """Score each legal task/target/share option using shared learned weights."""
+
+    def __init__(self, count: int, job_width: int) -> None:
+        super().__init__(count, job_width)
+        del self.dispatch_head
+        self.job_context = nn.Linear(128, 48)
+        self.option_encoder = nn.Linear(18 + (5 if self.remote_nodes > 2 else 0), 48)
+        self.option_score = nn.Sequential(nn.Tanh(), nn.Linear(48, 1))
+        self.reject_head = nn.Sequential(nn.Tanh(), nn.Linear(48, 1))
+        # Each slot identifies its target and requested fraction of server CPU.
+        self.register_buffer(
+            "option_types",
+            torch.tensor(
+                [[1.0, 0.0, 0.0, 0.0]]
+                + [
+                    [0.0, 1.0, 0.0, fraction]
+                    for _ in range(self.remote_nodes - 1)
+                    for fraction in (0.5, 1.0)
+                ]
+                + [[0.0, 0.0, 1.0, fraction] for fraction in (0.5, 1.0)]
+            ),
+            persistent=False,
+        )
+
+    def action_logits(
+        self, obs: torch.Tensor, embedded: torch.Tensor, context: torch.Tensor
+    ) -> torch.Tensor:
+        if obs.ndim == 1:
+            obs = obs.unsqueeze(0)
+        stop = 1 + self.count * self.job_width
+        jobs = obs[:, 1:stop].reshape(-1, self.count, self.job_width)
+        previews = obs[:, stop + self.system_width :].reshape(
+            -1, self.count, self.option_count, 6
+        )
+        deadline = jobs[..., -5:].select(-1, 0).clamp_min(0.01).unsqueeze(-1)
+        slack = jobs[..., 4:5]
+        duration = previews[..., 1]
+        feasible = (
+            (previews[..., 0] > 0.5) & (previews[..., 5] > 0.5) & (duration <= slack)
+        )
+        types = self.option_types.view(1, 1, self.option_count, 4).expand(
+            jobs.shape[0], self.count, -1, -1
+        )
+        occupancy = (duration / deadline * types[..., 3]).clamp(0, 5)
+        local_feasible = feasible[..., :1].expand(-1, -1, self.option_count)
+        local_duration = jobs[..., -8:-7].expand(-1, -1, self.option_count)
+        forecast_feasible = (
+            (jobs[..., 12:13] > 0.5)
+            & (jobs[..., 14:15] <= slack)
+            & (jobs[..., 17:18] > 0.5)
+        ).expand(-1, -1, self.option_count)
+        target_features = []
+        if self.remote_nodes > 2:
+            remote = (
+                obs[:, stop : stop + self.system_width]
+                .reshape(-1, self.remote_nodes, 5)
+                .repeat_interleave(2, dim=1)
+            )
+            local = torch.zeros_like(remote[:, :1])
+            target_features = [
+                torch.cat((local, remote), dim=1)
+                .unsqueeze(1)
+                .expand(-1, self.count, -1, -1)
+            ]
+        options = torch.cat(
+            (
+                previews,
+                types,
+                torch.stack(
+                    (
+                        ((slack - duration) / deadline).clamp(-5, 5),
+                        (duration / deadline).clamp(0, 5),
+                        occupancy,
+                        feasible.float(),
+                        local_feasible.float(),
+                        (local_duration / deadline).clamp(0, 5),
+                        forecast_feasible.float(),
+                        (slack / deadline)
+                        .expand(-1, -1, self.option_count)
+                        .clamp(-5, 5),
+                    ),
+                    dim=-1,
+                ),
+                *target_features,
+            ),
+            dim=-1,
+        )
+        task = self.job_context(
+            torch.cat(
+                (embedded, context.unsqueeze(1).expand(-1, self.count, -1)), dim=-1
+            )
+        )
+        logits = self.option_score(
+            task.unsqueeze(2)
+            + self.option_encoder(torch.sign(options) * torch.log1p(options.abs()))
+        ).squeeze(-1)
+        return torch.cat(
+            (
+                logits.flatten(1),
+                self.wait_head(context),
+                self.reject_head(task).squeeze(-1),
+            ),
+            dim=1,
+        )
+
+    def forward(self, obs: torch.Tensor) -> torch.Tensor:
+        logits = self.action_logits(obs, *self.encode(obs))
+        return logits.squeeze(0) if obs.ndim == 1 else logits
+
+
+class ActionWorkflowExtractor(ActionWorkflowScores):
+    def __init__(self, count: int, job_width: int) -> None:
+        super().__init__(count, job_width)
+        self.critic = nn.Sequential(nn.Linear(64, 64), nn.Tanh(), nn.Linear(64, 1))
+
+    def forward(self, obs: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
+        embedded, context = self.encode(obs)
+        return self.action_logits(obs, embedded, context), self.critic(context)
+
+    def forward_actor(self, obs: torch.Tensor) -> torch.Tensor:
+        return self.action_logits(obs, *self.encode(obs))
+
+    def forward_critic(self, obs: torch.Tensor) -> torch.Tensor:
+        return self.critic(self.encode(obs)[1])
+
+
+class ActionWorkflowPolicy(SharedWorkflowPolicy):
+    extractor_class = ActionWorkflowExtractor
+
+    def _build(self, lr_schedule) -> None:
+        remote_nodes = self.extractor_class.remote_nodes
+        option_count = 1 + 2 * remote_nodes
+        system_width = 1 + 5 * remote_nodes
+        count = (int(self.action_space.n) - 1) // (option_count + 1)
+        width = (self.features_dim - system_width) // count - 6 * option_count
+        if self.features_dim != system_width + count * (
+            width + 6 * option_count
+        ) or width != 26 + remote_nodes + (2 if remote_nodes > 2 else 0):
+            raise ValueError(
+                "action policy requires structured device-edge-cloud observations"
+            )
+        self.mlp_extractor = self.extractor_class(count, width)
+        self.action_net = nn.Identity()
+        self.value_net = nn.Identity()
+        self.optimizer = self.optimizer_class(
+            self.parameters(), lr=lr_schedule(1), **self.optimizer_kwargs
+        )
+
+
+class ResourceActionWorkflowScores(ActionWorkflowScores):
+    resource_aware = True
+
+
+class ResourceActionWorkflowExtractor(ActionWorkflowExtractor):
+    resource_aware = True
+
+
+class ResourceActionWorkflowPolicy(ActionWorkflowPolicy):
+    extractor_class = ResourceActionWorkflowExtractor
+
+
+class FixedNetworkResourceScores(ResourceActionWorkflowScores):
+    remote_nodes = len(FIXED_EDGE_GHZ) + 1
+
+
+class FixedNetworkResourceExtractor(ResourceActionWorkflowExtractor):
+    remote_nodes = len(FIXED_EDGE_GHZ) + 1
+
+
+class FixedNetworkResourcePolicy(ActionWorkflowPolicy):
+    extractor_class = FixedNetworkResourceExtractor
+
+
 def make_sim(
-    seed: int, *, count: int = 2, multilevel: bool = False, diverse: bool = False
+    seed: int,
+    *,
+    count: int = 2,
+    multilevel: bool = False,
+    diverse: bool = False,
+    expanded: bool = False,
+    curriculum_level: int = 2,
+    hard_sampling: float = 0.0,
+    fixed_topology: bool = False,
 ) -> WorkflowSimulator:
     rng = random.Random(seed)
+    if (
+        hard_sampling
+        and not fixed_topology
+        and curriculum_level == 2
+        and rng.random() < hard_sampling
+    ):
+        return hard_training_scenario(
+            rng.randrange(len(HARD_CELLS)), rng.randrange(HARD_EPISODES_PER_CELL), count
+        )
     capacity, factor, verifier, load = (
-        rng.choice(DIVERSE_CELLS) if diverse else (*rng.choice(CELLS), 1.0)
+        rng.choice(FIXED_TOPOLOGY_CELLS)
+        if fixed_topology
+        else rng.choice(DIVERSE_CELLS)
+        if diverse
+        else (*rng.choice(CELLS), 1.0)
     )
+    if expanded:
+        load = rng.choice((0.3, 0.5, 1.0, 1.5, 2.5, 3.0, 4.0))
+        factor = rng.choice((1.0, 1.15, 1.4, 1.8, 2.5, 3.0))
+        if curriculum_level == 0:
+            load = rng.choice((0.3, 0.5, 1.0, 1.5))
+            factor = rng.choice((1.8, 2.5, 3.0))
+        elif curriculum_level == 1:
+            load = rng.choice((0.5, 1.0, 1.5, 2.5, 3.0))
+            factor = rng.choice((1.15, 1.4, 1.8, 2.5, 3.0))
+    if fixed_topology:
+        if hard_sampling and curriculum_level == 2 and rng.random() < hard_sampling:
+            factor = rng.choice((1.0, 1.15, 1.4))
+            load = rng.choice((2.5, 3.0, 4.0))
+        physical, flows, events = fixed_network_scenario(
+            (count, capacity, factor, verifier),
+            80000000000000 + count * 10000000000 + seed,
+            offered_load=load,
+        )
+        return WorkflowSimulator(physical, flows, verification=events)
     physical, flows, events = scenario(
         (count, capacity, factor, verifier),
         seed + 300000000000,
         multilevel=multilevel,
         offered_load=load,
         diverse=diverse,
+        expanded=expanded,
     )
     return WorkflowSimulator(physical, flows, verification=events)
 
@@ -338,12 +654,15 @@ def evaluate_rule(env, physical, flows, events, *, capacity: bool) -> dict:
 
 
 def fit_teacher_ppo(
-    model: MaskablePPO, examples: tuple[np.ndarray, np.ndarray, np.ndarray], seed: int
+    model: MaskablePPO,
+    examples: tuple[np.ndarray, np.ndarray, np.ndarray],
+    seed: int,
+    epochs: int = 3,
 ) -> None:
     observations, actions, masks = examples
     rng = np.random.default_rng(seed)
     model.policy.set_training_mode(True)
-    for _ in range(3):
+    for _ in range(epochs):
         for batch in np.array_split(
             rng.permutation(len(actions)), max(1, (len(actions) + 127) // 128)
         ):
@@ -358,6 +677,116 @@ def fit_teacher_ppo(
             model.policy.optimizer.step()
 
 
+class DemonstrationPPO(MaskablePPO):
+    """PPO with a small supervised update on training-only demonstrations."""
+
+    demonstrations = None
+    imitation_weight = 0.0
+
+    def _excluded_save_params(self):
+        return [*super()._excluded_save_params(), "demonstrations", "demonstration_rng"]
+
+    def train(self) -> None:
+        super().train()
+        if self.demonstrations is None or not self.imitation_weight:
+            return
+        observations, actions, masks = self.demonstrations
+        batch = self.demonstration_rng.integers(len(actions), size=128)
+        distribution = self.policy.get_distribution(
+            torch.as_tensor(observations[batch]),
+            action_masks=torch.as_tensor(masks[batch]),
+        )
+        loss = (
+            -self.imitation_weight
+            * distribution.log_prob(torch.as_tensor(actions[batch])).mean()
+        )
+        self.policy.optimizer.zero_grad()
+        loss.backward()
+        torch.nn.utils.clip_grad_norm_(self.policy.parameters(), 0.5)
+        self.policy.optimizer.step()
+
+
+def validation_score(env: WorkflowEnv, predict) -> tuple[float, int, float]:
+    """Use the same training-disjoint tasks for validation and the Greedy reference."""
+    count = len(env.workflow_ids)
+    successes = violations = tasks = incomplete = 0
+    energy = latency = 0.0
+    expanded = bool(env.factory.keywords.get("expanded", False))
+    fixed_topology = bool(env.factory.keywords.get("fixed_topology", False))
+    cells = (
+        FIXED_TOPOLOGY_CELLS
+        if fixed_topology
+        else EXPANDED_CELLS
+        if expanded
+        else DIVERSE_CELLS
+    )
+    # Sample across the full load/deadline grid, with balanced capacity and verifier.
+    for index, (capacity, factor, verifier, load) in enumerate(cells):
+        if fixed_topology:
+            if (index // 7) % 3 != ((index // 21) + index % 7) % 3:
+                continue
+        elif expanded:
+            factor_index = (index // 21) % 6
+            load_index = index % 7
+            if (
+                index // 126 != (factor_index + load_index) % 3
+                or (index // 7) % 3 != (factor_index + 2 * load_index) % 3
+            ):
+                continue
+        elif index % 3 != (index // 3) % 3:
+            continue
+        if fixed_topology:
+            physical, flows, events = fixed_network_scenario(
+                (count, capacity, factor, verifier),
+                100000000000000
+                + count * 10000000000
+                + index * 100000
+                + (index // 3) % 2,
+                offered_load=load,
+            )
+        else:
+            physical, flows, events = scenario(
+                (count, capacity, factor, verifier),
+                700000000000 + index * 100000 + (index // 3) % 2,
+                multilevel=True,
+                diverse=True,
+                expanded=expanded,
+                offered_load=load,
+            )
+        if predict is None:
+            result = evaluate_method(
+                physical,
+                flows,
+                events,
+                PermissionMode.CONDITIONAL,
+                dynamic=True,
+                wait_aware=True,
+                energy_aware=True,
+            )
+        else:
+            obs = env.start_scenario(
+                WorkflowSimulator(physical, flows, verification=events)
+            )
+            done = False
+            while not done:
+                obs, _, done, _, info = env.step(predict(obs, env.action_masks()))
+            result = summarize_outcomes(info["workflow_results"])
+        successes += result["successes"]
+        violations += result["hard_violations"]
+        tasks += result["tasks"]
+        incomplete += result["tasks"] - result["completed"]
+        energy += result["mean_device_energy_mj"] * result["tasks"] / 1000
+        latency += result["mean_latency_ms"] * result["tasks"] / 1000
+    utility = (
+        successes
+        - 2 * violations
+        - env.incomplete_penalty * incomplete
+        - env.energy_weight * energy / 0.05
+        - env.latency_weight * latency / 0.5
+    )
+    return utility / tasks, -violations, successes / tasks
+
+
 def train_dqn(
     env: WorkflowEnv,
     seed: int,
@@ -365,6 +794,15 @@ def train_dqn(
     gamma: float = 0.99,
     examples: tuple[np.ndarray, np.ndarray, np.ndarray] | None = None,
     shared: bool = False,
+    action_policy: bool = False,
+    teacher_epochs: int = 3,
+    nstep: int = 1,
+    validation_env: WorkflowEnv | None = None,
+    checkpoint_history: list | None = None,
+    resource_aware: bool = False,
+    curriculum: bool = False,
+    stage_ends: tuple[int, ...] = (),
+    stage_output: Path | None = None,
 ) -> nn.Module:
     random.seed(seed)
     np.random.seed(seed)
@@ -374,9 +812,15 @@ def train_dqn(
 
     def network() -> nn.Module:
         if shared:
-            return SharedWorkflowScores(
-                len(env.workflow_ids), env.workflow_feature_width
-            )
+            return (
+                FixedNetworkResourceScores
+                if len(env.targets) > 3
+                else ResourceActionWorkflowScores
+                if resource_aware
+                else ActionWorkflowScores
+                if action_policy
+                else SharedWorkflowScores
+            )(len(env.workflow_ids), env.workflow_feature_width)
         return nn.Sequential(
             nn.Linear(n_obs, 128),
             nn.ReLU(),
@@ -390,7 +834,7 @@ def train_dqn(
     if examples is not None:
         observations, actions, demo_masks = examples
         rng = np.random.default_rng(seed)
-        for _ in range(3):
+        for _ in range(teacher_epochs):
             for batch in np.array_split(
                 rng.permutation(len(actions)), max(1, (len(actions) + 127) // 128)
             ):
@@ -405,8 +849,17 @@ def train_dqn(
                 optimizer.step()
     target.load_state_dict(online.state_dict())
     replay: deque = deque(maxlen=20000 if shared else 50000)
+    pending: deque = deque()
+    best_state = None
+    best_score = None
+    if curriculum:
+        env.factory.keywords["curriculum_level"] = 0
     obs, _ = env.reset(seed=seed)
     for step in range(steps):
+        if curriculum:
+            env.factory.keywords["curriculum_level"] = curriculum_stage(
+                step, steps, stage_ends
+            )
         mask = env.action_masks()
         start_epsilon = 0.2 if shared and examples is not None else 1.0
         epsilon = max(
@@ -420,13 +873,22 @@ def train_dqn(
             action = int(np.argmax(np.where(mask, values, -np.inf)))
         new_obs, reward, done, _, _ = env.step(action)
         next_mask = np.zeros(n_act, dtype=bool) if done else env.action_masks()
-        replay.append((obs, action, reward, new_obs, done, next_mask))
+        pending.append((obs, action, reward, new_obs, done, next_mask))
+        while len(pending) >= nstep or (done and pending):
+            window = list(pending)[:nstep]
+            x0, a0 = window[0][:2]
+            discounted = sum(gamma**i * item[2] for i, item in enumerate(window))
+            y0, terminal0, mask0 = window[-1][3:]
+            replay.append(
+                (x0, a0, discounted, y0, terminal0, mask0, gamma ** len(window))
+            )
+            pending.popleft()
         obs = new_obs
         if done:
             obs, _ = env.reset()
         if len(replay) >= 128 and step % 4 == 0:
             batch = random.sample(replay, 64)
-            x, a, r, y, terminal, masks = zip(*batch, strict=True)
+            x, a, r, y, terminal, masks, discounts = zip(*batch, strict=True)
             x_t = torch.as_tensor(np.array(x))
             y_t = torch.as_tensor(np.array(y))
             mask_t = torch.as_tensor(np.array(masks))
@@ -436,7 +898,10 @@ def train_dqn(
                 indices = scores.argmax(dim=1)
                 future = target(y_t).gather(1, indices[:, None]).squeeze(1)
                 future[done_t] = 0
-                expected = torch.as_tensor(r, dtype=torch.float32) + gamma * future
+                expected = (
+                    torch.as_tensor(r, dtype=torch.float32)
+                    + torch.as_tensor(discounts, dtype=torch.float32) * future
+                )
             predicted = online(x_t).gather(1, torch.as_tensor(a)[:, None]).squeeze(1)
             loss = nn.functional.smooth_l1_loss(predicted, expected)
             if shared and examples is not None:
@@ -455,14 +920,141 @@ def train_dqn(
             target.load_state_dict(online.state_dict())
         if (step + 1) % 4096 == 0:
             print(f"DQN training {step + 1}/{steps}", flush=True)
+        if validation_env is not None and step + 1 in {steps // 2, steps, *stage_ends}:
+
+            def predict(observation, mask):
+                with torch.no_grad():
+                    values = online(torch.as_tensor(observation)).numpy()
+                return int(np.argmax(np.where(mask, values, -np.inf)))
+
+            score = validation_score(validation_env, predict)
+            if checkpoint_history is not None:
+                checkpoint_history.append(
+                    {
+                        "method": "dqn",
+                        "steps": step + 1,
+                        "success_rate": score[2],
+                        "violations": -score[1],
+                    }
+                )
+            print(f"DQN development {step + 1}: {score[2]:.4f}", flush=True)
+            if stage_output is not None and step + 1 in stage_ends:
+                record_stage(stage_output, stage_ends, step + 1, "dqn", score[2])
+                if step + 1 not in {steps // 2, steps}:
+                    continue
+            if best_score is None or score[:2] > best_score:
+                best_score = score[:2]
+                best_state = {
+                    key: value.detach().clone()
+                    for key, value in online.state_dict().items()
+                }
+    if best_state is not None:
+        online.load_state_dict(best_state)
     return online
 
 
+def curriculum_stage(step: int, total: int, stage_ends: tuple[int, ...] = ()) -> int:
+    if stage_ends:
+        return int(step >= stage_ends[0]) + int(step >= stage_ends[1])
+    return 0 if step < total * 0.2 else 1 if step < total * 0.4 else 2
+
+
 class TrainingProgress(BaseCallback):
+    def __init__(self, factory=None, steps: int = 1, stage_ends: tuple[int, ...] = ()):
+        super().__init__()
+        self.factory = factory
+        self.steps = steps
+        self.stage_ends = stage_ends
+
     def _on_step(self) -> bool:
+        if self.factory is not None:
+            self.factory.keywords["curriculum_level"] = curriculum_stage(
+                self.num_timesteps, self.steps, self.stage_ends
+            )
         if self.num_timesteps % 4096 == 0:
             print(f"PPO training {self.num_timesteps}", flush=True)
         return True
+
+
+def write_json_atomic(path: Path, value) -> None:
+    temporary = path.with_suffix(".tmp")
+    temporary.write_text(json.dumps(value), encoding="utf-8")
+    for attempt in range(20):
+        try:
+            temporary.replace(path)
+            return
+        except PermissionError:
+            if attempt == 19:
+                raise
+            time.sleep(0.1 * (attempt + 1))
+
+
+def comparison_steps(steps: int) -> tuple[int, int, int]:
+    """Round curriculum transitions up to the first complete PPO rollout."""
+    return tuple(((steps * n + 2559) // 2560) * 512 for n in (1, 2, 5))
+
+
+def record_stage(
+    path: Path, ends: tuple[int, ...], step: int, method: str, rate: float
+):
+    from filelock import FileLock
+
+    # Parallel learners may report a stage in either order.
+    with FileLock(str(path) + ".lock", timeout=30):
+        rows = (
+            json.loads(path.read_text(encoding="utf-8"))
+            if path.exists()
+            else [
+                {
+                    "stage": i,
+                    "steps": end,
+                    "greedy_energy_wait": rate,
+                    "ppo": None,
+                    "dqn": None,
+                }
+                for i, end in enumerate(ends, 1)
+            ]
+        )
+        if method != "greedy_energy_wait":
+            rows[ends.index(step)][method] = rate
+        write_json_atomic(path, rows)
+        print(f"{path.stem} | Steps | Greedy (wait + energy) | PPO | DQN", flush=True)
+        for row in rows:
+            values = [
+                f"{row[key]:.2%}" if row[key] is not None else "-"
+                for key in ("greedy_energy_wait", "ppo", "dqn")
+            ]
+            print(row["stage"], row["steps"], *values, sep=" | ", flush=True)
+
+
+def fit_dqn_seed(args, model_seed, factory, env_options, examples):
+    torch.set_num_threads(1)
+    history = []
+    validation_env = (
+        WorkflowEnv(factory, **env_options) if args.select_checkpoint else None
+    )
+    print(f"DQN seed {model_seed} started", flush=True)
+    dqn = train_dqn(
+        WorkflowEnv(factory, **env_options),
+        2100 + model_seed,
+        args.steps,
+        args.gamma,
+        examples,
+        args.shared_policy,
+        args.action_policy,
+        args.teacher_epochs,
+        args.dqn_nstep,
+        validation_env,
+        history,
+        args.resource_aware,
+        args.curriculum,
+        comparison_steps(args.steps) if args.stage_comparison else (),
+        args.output / f"stage_comparison_{model_seed}.json"
+        if args.stage_comparison
+        else None,
+    )
+    torch.save(dqn.state_dict(), args.output / f"dqn_{model_seed}.pt")
+    return dqn, history
 
 
 def run_parallel_seeds(args: argparse.Namespace) -> None:
@@ -495,9 +1087,7 @@ def run_parallel_seeds(args: argparse.Namespace) -> None:
         for future in as_completed(pending):
             rows.extend(future.result())
             rows.sort(key=lambda row: (row["training_seed"], row["scenario_seed"]))
-            temporary = args.output / "results.tmp"
-            temporary.write_text(json.dumps(rows), encoding="utf-8")
-            temporary.replace(args.output / "results.json")
+            write_json_atomic(args.output / "results.json", rows)
             print(f"collected completed seed {pending[future]}", flush=True)
 
 
@@ -509,7 +1099,10 @@ def main() -> None:
     p.add_argument("--episodes-per-cell", type=int, default=10)
     p.add_argument("--success-reward", action="store_true")
     p.add_argument(
-        "--task-count", type=int, choices=(2, 8, 32, 64, 128, 256), default=2
+        "--task-count",
+        type=int,
+        choices=(2, 8, 32, 64, 100, 128, 200, 256, 400, 512, 800, 1024, 1600),
+        default=2,
     )
     p.add_argument("--multilevel", action="store_true")
     p.add_argument("--incomplete-penalty", type=float, default=0.0)
@@ -518,12 +1111,38 @@ def main() -> None:
     p.add_argument("--teacher-episodes", type=int, default=0)
     p.add_argument("--shared-policy", action="store_true")
     p.add_argument("--diverse", action="store_true")
+    p.add_argument("--expanded-scenarios", action="store_true")
+    p.add_argument("--fixed-topology", action="store_true")
     p.add_argument("--workers", type=int, default=1)
+    p.add_argument(
+        "--parallel-models",
+        action="store_true",
+        help="Train PPO and DQN in separate CPU processes per seed.",
+    )
     p.add_argument("--seed-offset", type=int, default=0)
     p.add_argument("--from-run", type=Path)
+    p.add_argument("--development-replay", action="store_true")
+    p.add_argument("--resume-evaluation", action="store_true")
+    p.add_argument("--evaluation-capacity-scale", type=float, default=1.0)
     p.add_argument("--success-aware", action="store_true")
     p.add_argument("--capacity-teacher", action="store_true")
     p.add_argument("--avoidable-wait-penalty", type=float, default=0.0)
+    p.add_argument("--action-policy", action="store_true")
+    p.add_argument("--resource-aware", action="store_true")
+    p.add_argument("--curriculum", action="store_true")
+    p.add_argument("--stage-comparison", action="store_true")
+    p.add_argument("--hard-sampling", type=float, default=0.0)
+    p.add_argument("--urgent-shaping", type=float, default=0.0)
+    p.add_argument("--dispatch-shaping", action="store_true")
+    p.add_argument("--remote-cost", type=float, default=0.0)
+    p.add_argument("--energy-weight", type=float, default=0.0)
+    p.add_argument("--late-remote-cost", type=float, default=0.0)
+    p.add_argument("--latency-weight", type=float, default=0.0)
+    p.add_argument("--energy-greedy", action="store_true")
+    p.add_argument("--teacher-epochs", type=int, default=3)
+    p.add_argument("--ppo-imitation-weight", type=float, default=0.0)
+    p.add_argument("--dqn-nstep", type=int, default=1)
+    p.add_argument("--select-checkpoint", action="store_true")
     args = p.parse_args()
     if args.incomplete_penalty < 0:
         p.error("incomplete penalty must be nonnegative")
@@ -533,14 +1152,62 @@ def main() -> None:
         p.error("teacher episodes must be nonnegative")
     if (args.shared_policy or args.diverse) and not args.multilevel:
         p.error("shared and diverse experiments require --multilevel")
+    if args.expanded_scenarios and not args.diverse:
+        p.error("expanded scenarios require --diverse")
+    if args.fixed_topology and not (
+        args.expanded_scenarios
+        and args.resource_aware
+        and args.action_policy
+        and args.shared_policy
+        and not args.success_aware
+    ):
+        p.error(
+            "fixed topology requires the expanded resource-aware action policy "
+            "without automatic compute dispatch"
+        )
+    if args.curriculum and not args.expanded_scenarios:
+        p.error("curriculum requires expanded scenarios")
+    if not 0 <= args.hard_sampling <= 1 or (
+        args.hard_sampling and not args.expanded_scenarios
+    ):
+        p.error("hard sampling requires expanded scenarios and a fraction in [0, 1]")
+    if args.urgent_shaping < 0 or (args.urgent_shaping and not args.dispatch_shaping):
+        p.error("urgent shaping requires dispatch shaping and a nonnegative weight")
     if args.from_run is not None and not args.shared_policy:
         p.error("checkpoint transfer requires the size-independent shared policy")
+    if args.development_replay and args.from_run is None:
+        p.error("development replay requires saved checkpoints")
+    if args.resume_evaluation and (
+        args.from_run is None or args.seeds != 1 or args.workers != 1
+    ):
+        p.error("resuming requires saved checkpoints and a single seed/worker")
+    if args.evaluation_capacity_scale <= 0 or (
+        args.evaluation_capacity_scale != 1 and not args.development_replay
+    ):
+        p.error("capacity sensitivity requires development replay and a positive scale")
     if args.success_aware and not (args.shared_policy and args.diverse):
         p.error(
             "success-aware dispatch requires the shared diverse no-failure simulator"
         )
-    if args.capacity_teacher and not args.success_aware:
-        p.error("capacity-aware teacher requires success-aware dispatch")
+    if args.capacity_teacher and not (args.shared_policy and args.diverse):
+        p.error("capacity-aware teacher requires shared diverse observations")
+    if args.action_policy and not args.shared_policy:
+        p.error("action policy requires --shared-policy")
+    if args.resource_aware and not args.action_policy:
+        p.error("resource awareness requires --action-policy")
+    if args.dispatch_shaping and not args.per_workflow_reward:
+        p.error("dispatch shaping requires --per-workflow-reward")
+    if args.select_checkpoint and not (args.shared_policy and args.diverse):
+        p.error("checkpoint selection requires shared diverse observations")
+    if (
+        args.remote_cost < 0
+        or args.energy_weight < 0
+        or args.late_remote_cost < 0
+        or args.latency_weight < 0
+        or args.ppo_imitation_weight < 0
+        or min(args.teacher_epochs, args.dqn_nstep) < 1
+    ):
+        p.error("invalid reward or learning parameter")
     if args.avoidable_wait_penalty < 0:
         p.error("wait penalty must be nonnegative")
     if (
@@ -548,8 +1215,46 @@ def main() -> None:
         or args.seed_offset < 0
     ):
         p.error("training budget, episodes, seeds and workers must be positive")
-    cells = DIVERSE_CELLS if args.diverse else CELLS
-    args.output.mkdir(parents=True, exist_ok=False)
+    if args.stage_comparison and (
+        not (
+            args.fixed_topology
+            and args.curriculum
+            and args.select_checkpoint
+            and args.energy_greedy
+        )
+        or args.from_run is not None
+        or args.steps < 4096
+        or args.steps % 1024
+    ):
+        p.error(
+            "stage comparison requires fixed topology, curriculum, checkpoint "
+            "selection, energy Greedy and training in multiples of 1024 steps "
+            "(at least 4096)"
+        )
+    cells = (
+        FIXED_TOPOLOGY_CELLS
+        if args.fixed_topology
+        else EXPANDED_CELLS
+        if args.expanded_scenarios
+        else DIVERSE_CELLS
+        if args.diverse
+        else CELLS
+    )
+    independent = args.from_run is not None and not args.development_replay
+    if args.fixed_topology:
+        size_offset = args.task_count * 10000000000
+        training_base = 80000000000000 + size_offset
+        validation_base = 100000000000000 + size_offset
+        evaluation_base = (
+            140000000000000 if independent else 120000000000000
+        ) + size_offset
+    else:
+        training_base = 300000000000
+        validation_base = 700000000000
+        evaluation_base = (
+            500000000000 + args.task_count * 100000000 if independent else 400000000000
+        )
+    args.output.mkdir(parents=True, exist_ok=args.resume_evaluation)
     root = Path(__file__).resolve().parents[1]
     sources = (
         Path(__file__),
@@ -559,6 +1264,7 @@ def main() -> None:
         root / "src/task_offloading/sim/workflow.py",
         root / "src/task_offloading/sim/core.py",
         root / "src/task_offloading/sim/cpu_allocation.py",
+        root / "src/task_offloading/domain/models.py",
     )
     manifest = {
         "status": "synthetic_development",
@@ -566,46 +1272,150 @@ def main() -> None:
             k: str(v) if isinstance(v, Path) else v for k, v in vars(args).items()
         },
         "cells": cells,
-        "training_seed_formula": "300000000000 + gym-generated seed",
-        "evaluation_seed_formula": (
-            f"{500000000000 + args.task_count * 100000000}"
-            " + cell_index*100000 + episode"
-            if args.from_run is not None
-            else "400000000000 + cell_index*100000 + episode"
-        ),
+        "training_seed_formula": f"{training_base} + gym-generated seed",
+        "fixed_topology": {
+            "profile": "hardware_informed_v1",
+            "devices": FIXED_DEVICE_COUNT,
+            "device_ghz": FIXED_DEVICE_GHZ,
+            "edge_ghz": FIXED_EDGE_GHZ,
+            "cloud_ghz": FIXED_CLOUD_GHZ,
+            "hardware_references": {
+                "device": "Raspberry Pi 4B, 4 cores, 1.8 GHz, 4 GB; one workload core",
+                "edge": "Jetson Orin Nano Super, 6 cores, 1.7 GHz, 8 GB",
+                "cloud": "EC2 c7i.4xlarge, 8 physical cores, 16 vCPU, 32 GiB",
+            },
+            "arrival_reference_ghz": FIXED_ARRIVAL_REFERENCE_GHZ,
+            "deadline_reference_ghz": {
+                "device": FIXED_DEADLINE_DEVICE_GHZ,
+                "edge": FIXED_DEADLINE_EDGE_GHZ,
+                "cloud": FIXED_DEADLINE_CLOUD_GHZ,
+            },
+            "link_assumptions_mbps": {
+                "near": FIXED_NEAR_RATE_MBPS,
+                "other": FIXED_OTHER_RATE_MBPS,
+                "cloud_backhaul": FIXED_BACKHAUL_MBPS,
+            },
+            "cloud_one_way_ms": FIXED_CLOUD_ONE_WAY_MS,
+            "task_energy_assumptions_w": {
+                "cpu": FIXED_TASK_CPU_POWER_W,
+                "tx": FIXED_TX_POWER_W,
+                "rx": FIXED_RX_POWER_W,
+                "wait": FIXED_WAIT_POWER_W,
+            },
+            "episode_energy_allowances_j": {
+                "normal": FIXED_NORMAL_ENERGY_J,
+                "limited": FIXED_LIMITED_ENERGY_J,
+                "limited_probability": FIXED_LIMITED_ENERGY_PROBABILITY,
+            },
+            "remote_cpu_slices": 2,
+            "one_remote_request_per_device": True,
+            "device_specific_links": True,
+        }
+        if args.fixed_topology
+        else None,
+        "hard_training_bank": {
+            "cells": HARD_CELLS,
+            "episodes_per_cell": HARD_EPISODES_PER_CELL,
+            "seed_formula": "310000000000 + cell_index*100000 + episode",
+        }
+        if args.hard_sampling and not args.fixed_topology
+        else None,
+        "checkpoint_validation_seed_formula": (
+            f"{validation_base} + cell_index*100000 + (cell_index//3)%2"
+        )
+        if args.select_checkpoint
+        else None,
+        "evaluation_seed_formula": f"{evaluation_base} + cell_index*100000 + episode",
         "source_sha256": {
             str(path.relative_to(root)): hashlib.sha256(path.read_bytes()).hexdigest()
             for path in sources
         },
     }
-    (args.output / "manifest.json").write_text(
-        json.dumps(manifest, indent=2), encoding="utf-8"
-    )
+    if args.resume_evaluation:
+        original = json.loads(
+            (args.output / "manifest.json").read_text(encoding="utf-8")
+        )
+        for key, value in original["parameters"].items():
+            if (
+                key != "resume_evaluation"
+                and key in manifest["parameters"]
+                and manifest["parameters"][key] != value
+            ):
+                raise ValueError(f"resume parameter changed: {key}")
+        if original["cells"] != json.loads(json.dumps(cells)):
+            raise ValueError("resume cells changed")
+        original.setdefault("resume_source_sha256", []).append(
+            manifest["source_sha256"]
+        )
+        write_json_atomic(args.output / "manifest.json", original)
+    else:
+        (args.output / "manifest.json").write_text(
+            json.dumps(manifest, indent=2), encoding="utf-8"
+        )
     if args.workers > 1:
         run_parallel_seeds(args)
         return
     torch.set_num_threads(1)
     start = time.perf_counter()
-    results = []
+    results = (
+        json.loads((args.output / "results.json").read_text(encoding="utf-8"))
+        if args.resume_evaluation
+        else []
+    )
+    if args.resume_evaluation and (
+        len(results) % args.episodes_per_cell
+        or len(results) > len(cells) * args.episodes_per_cell
+        or any(
+            row["training_seed"] != args.seed_offset
+            or row["cell"] != list(cells[index // args.episodes_per_cell])
+            for index, row in enumerate(results)
+        )
+    ):
+        raise ValueError("invalid resume result prefix")
+    completed_cells = len(results) // args.episodes_per_cell
     for model_seed in range(args.seed_offset, args.seed_offset + args.seeds):
         factory = partial(
             make_sim,
             count=args.task_count,
             multilevel=args.multilevel,
             diverse=args.diverse,
+            expanded=args.expanded_scenarios,
+            hard_sampling=args.hard_sampling,
+            fixed_topology=args.fixed_topology,
         )
-        env = WorkflowEnv(
-            factory,
+        env_options = dict(
             success_reward=args.success_reward,
             incomplete_penalty=args.incomplete_penalty,
             per_workflow_reward=args.per_workflow_reward,
             structured=args.shared_policy,
-            auto_prepare=args.shared_policy,
+            auto_prepare=args.shared_policy and not args.fixed_topology,
             success_aware=args.success_aware,
             avoidable_wait_penalty=args.avoidable_wait_penalty,
+            shaping_gamma=args.gamma if args.dispatch_shaping else None,
+            remote_cost=args.remote_cost,
+            energy_weight=args.energy_weight,
+            late_remote_cost=args.late_remote_cost,
+            latency_weight=args.latency_weight,
+            urgent_shaping=args.urgent_shaping,
         )
-        ppo = MaskablePPO(
-            SharedWorkflowPolicy if args.shared_policy else "MlpPolicy",
+        env = WorkflowEnv(
+            factory,
+            **env_options,
+        )
+        ppo_class = DemonstrationPPO if args.ppo_imitation_weight else MaskablePPO
+        policy_class = (
+            FixedNetworkResourcePolicy
+            if args.fixed_topology
+            else ResourceActionWorkflowPolicy
+            if args.resource_aware
+            else ActionWorkflowPolicy
+            if args.action_policy
+            else SharedWorkflowPolicy
+            if args.shared_policy
+            else "MlpPolicy"
+        )
+        ppo = ppo_class(
+            policy_class,
             env,
             device="cpu",
             seed=1100 + model_seed,
@@ -629,12 +1439,29 @@ def main() -> None:
                         weights_only=True,
                     )
                 )
-            dqn = SharedWorkflowScores(
-                len(env.workflow_ids), env.workflow_feature_width
-            )
+            dqn = (
+                FixedNetworkResourceScores
+                if args.fixed_topology
+                else ResourceActionWorkflowScores
+                if args.resource_aware
+                else ActionWorkflowScores
+                if args.action_policy
+                else SharedWorkflowScores
+            )(len(env.workflow_ids), env.workflow_feature_width)
             dqn.load_state_dict(
                 torch.load(dqn_path, map_location="cpu", weights_only=True)
             )
+            if args.resume_evaluation:
+                previous_hashes = json.loads(
+                    (args.output / f"checkpoint_hashes_{model_seed}.json").read_text(
+                        encoding="utf-8"
+                    )
+                )
+                if any(
+                    hashlib.sha256(Path(path).read_bytes()).hexdigest() != digest
+                    for path, digest in previous_hashes.items()
+                ):
+                    raise ValueError("resume checkpoint changed")
             (args.output / f"checkpoint_hashes_{model_seed}.json").write_text(
                 json.dumps(
                     {
@@ -647,6 +1474,17 @@ def main() -> None:
             )
         else:
             examples = None
+            history = []
+            validation_env = (
+                WorkflowEnv(factory, **env_options) if args.select_checkpoint else None
+            )
+            stage_ends = comparison_steps(args.steps) if args.stage_comparison else ()
+            stage_output = args.output / f"stage_comparison_{model_seed}.json"
+            if stage_ends:
+                reference = validation_score(validation_env, None)
+                record_stage(
+                    stage_output, stage_ends, 0, "greedy_energy_wait", reference[2]
+                )
             if args.teacher_episodes:
                 examples = teacher_examples(
                     env,
@@ -654,49 +1492,133 @@ def main() -> None:
                     900000 + model_seed * 10000,
                     capacity_teacher=args.capacity_teacher,
                 )
-                fit_teacher_ppo(ppo, examples, 1100 + model_seed)
-                print(
-                    f"teacher seed {model_seed}: {len(examples[1])} decisions",
-                    flush=True,
+            with ProcessPoolExecutor(max_workers=1) as pool:
+                dqn_future = None
+                if args.parallel_models:
+                    # Isolate random generators and mutable curriculum state.
+                    dqn_future = pool.submit(
+                        fit_dqn_seed,
+                        args,
+                        model_seed,
+                        partial(factory.func, **factory.keywords),
+                        env_options,
+                        examples,
+                    )
+                if examples is not None:
+                    fit_teacher_ppo(
+                        ppo, examples, 1100 + model_seed, args.teacher_epochs
+                    )
+                    if isinstance(ppo, DemonstrationPPO):
+                        ppo.demonstrations = examples
+                        ppo.demonstration_rng = np.random.default_rng(1100 + model_seed)
+                        ppo.imitation_weight = args.ppo_imitation_weight
+                    print(
+                        f"teacher seed {model_seed}: {len(examples[1])} decisions",
+                        flush=True,
+                    )
+                if args.curriculum:
+                    factory.keywords["curriculum_level"] = 0
+                callback = TrainingProgress(
+                    factory if args.curriculum else None, args.steps, stage_ends
                 )
-            ppo.learn(total_timesteps=args.steps, callback=TrainingProgress())
-            ppo.save(args.output / f"ppo_{model_seed}")
-            dqn = train_dqn(
-                WorkflowEnv(
-                    factory,
-                    success_reward=args.success_reward,
-                    incomplete_penalty=args.incomplete_penalty,
-                    per_workflow_reward=args.per_workflow_reward,
-                    structured=args.shared_policy,
-                    auto_prepare=args.shared_policy,
-                    success_aware=args.success_aware,
-                    avoidable_wait_penalty=args.avoidable_wait_penalty,
-                ),
-                2100 + model_seed,
-                args.steps,
-                args.gamma,
-                examples,
-                args.shared_policy,
-            )
-            torch.save(dqn.state_dict(), args.output / f"dqn_{model_seed}.pt")
+                if validation_env is None:
+                    ppo.learn(total_timesteps=args.steps, callback=callback)
+                else:
+                    best_score = None
+                    best_state = None
+                    for boundary in sorted({args.steps // 2, args.steps, *stage_ends}):
+                        ppo.learn(
+                            total_timesteps=boundary - ppo.num_timesteps,
+                            reset_num_timesteps=False,
+                            callback=callback,
+                        )
+                        score = validation_score(
+                            validation_env,
+                            lambda obs, mask, model=ppo: int(
+                                model.predict(
+                                    obs, action_masks=mask, deterministic=True
+                                )[0]
+                            ),
+                        )
+                        history.append(
+                            {
+                                "method": "ppo",
+                                "steps": ppo.num_timesteps,
+                                "success_rate": score[2],
+                                "violations": -score[1],
+                            }
+                        )
+                        print(
+                            f"PPO development {ppo.num_timesteps}: {score[2]:.4f}",
+                            flush=True,
+                        )
+                        if ppo.num_timesteps in stage_ends:
+                            record_stage(
+                                stage_output,
+                                stage_ends,
+                                ppo.num_timesteps,
+                                "ppo",
+                                score[2],
+                            )
+                            if boundary not in {args.steps // 2, args.steps}:
+                                continue
+                        if best_score is None or score[:2] > best_score:
+                            best_score = score[:2]
+                            best_state = {
+                                key: value.detach().clone()
+                                for key, value in ppo.policy.state_dict().items()
+                            }
+                    ppo.policy.load_state_dict(best_state)
+                ppo.save(args.output / f"ppo_{model_seed}")
+                if dqn_future is None:
+                    dqn, dqn_history = fit_dqn_seed(
+                        args, model_seed, factory, env_options, examples
+                    )
+                else:
+                    dqn, dqn_history = dqn_future.result()
+                history.extend(dqn_history)
+            if history:
+                (args.output / f"checkpoint_history_{model_seed}.json").write_text(
+                    json.dumps(history, indent=2), encoding="utf-8"
+                )
         dqn.eval()
         for cell_index, cell in enumerate(cells):
+            if args.resume_evaluation and cell_index < completed_cells:
+                continue
             capacity, factor, verifier = cell[:3]
             load = cell[3] if args.diverse else 1.0
             for episode in range(args.episodes_per_cell):
-                seed_base = (
-                    500000000000 + args.task_count * 100000000
-                    if args.from_run is not None
-                    else 400000000000
-                )
-                seed = seed_base + cell_index * 100000 + episode
-                physical, flows, events = scenario(
-                    (args.task_count, capacity, factor, verifier),
-                    seed,
-                    multilevel=args.multilevel,
-                    offered_load=load,
-                    diverse=args.diverse,
-                )
+                seed = evaluation_base + cell_index * 100000 + episode
+                if args.fixed_topology:
+                    physical, flows, events = fixed_network_scenario(
+                        (args.task_count, capacity, factor, verifier),
+                        seed,
+                        offered_load=load,
+                    )
+                else:
+                    physical, flows, events = scenario(
+                        (args.task_count, capacity, factor, verifier),
+                        seed,
+                        multilevel=args.multilevel,
+                        offered_load=load,
+                        diverse=args.diverse,
+                        expanded=args.expanded_scenarios,
+                    )
+                if args.evaluation_capacity_scale != 1:
+                    physical = replace(
+                        physical,
+                        servers=tuple(
+                            replace(
+                                server,
+                                spec=replace(
+                                    server.spec,
+                                    cpu_hz=server.spec.cpu_hz
+                                    * args.evaluation_capacity_scale,
+                                ),
+                            )
+                            for server in physical.servers
+                        ),
+                    )
                 row = {
                     "training_seed": model_seed,
                     "cell": list(cell),
@@ -722,6 +1644,30 @@ def main() -> None:
                                 "deadline_misses",
                                 "mean_latency_ms",
                                 "mean_device_energy_mj",
+                                "wall_seconds",
+                            )
+                        }
+                    if args.energy_greedy:
+                        result = evaluate_method(
+                            physical,
+                            flows,
+                            events,
+                            PermissionMode.CONDITIONAL,
+                            True,
+                            True,
+                            energy_aware=True,
+                        )
+                        row["greedy_energy"] = {
+                            k: result[k]
+                            for k in (
+                                "successes",
+                                "hard_violations",
+                                "tasks",
+                                "completed",
+                                "deadline_misses",
+                                "mean_latency_ms",
+                                "mean_device_energy_mj",
+                                "wall_seconds",
                             )
                         }
                     if args.success_aware:
@@ -732,11 +1678,15 @@ def main() -> None:
                             env, physical, flows, events, capacity=True
                         )
                 for method in ("ppo", "dqn"):
+                    evaluation_started = time.perf_counter()
+                    decision_seconds = 0.0
+                    decision_count = 0
                     obs = env.start_scenario(
                         WorkflowSimulator(physical, flows, verification=events)
                     )
                     done = False
                     while not done:
+                        decision_started = time.perf_counter()
                         mask = env.action_masks()
                         if method == "ppo":
                             action, _ = ppo.predict(
@@ -747,13 +1697,20 @@ def main() -> None:
                             with torch.no_grad():
                                 values = dqn(torch.as_tensor(obs)).numpy()
                             action = int(np.argmax(np.where(mask, values, -np.inf)))
+                        decision_seconds += time.perf_counter() - decision_started
+                        decision_count += 1
                         obs, _, done, _, info = env.step(action)
                     outcomes = info["workflow_results"]
                     row[method] = summarize_outcomes(outcomes)
+                    row[method].update(
+                        wall_seconds=time.perf_counter() - evaluation_started,
+                        decision_count=decision_count,
+                        mean_inference_ms=1000
+                        * decision_seconds
+                        / max(decision_count, 1),
+                    )
                 results.append(row)
-            temporary = args.output / "results.tmp"
-            temporary.write_text(json.dumps(results), encoding="utf-8")
-            temporary.replace(args.output / "results.json")
+            write_json_atomic(args.output / "results.json", results)
             progress = {
                 "seed_index": model_seed,
                 "completed_cells_in_seed": cell_index + 1,
@@ -761,9 +1718,7 @@ def main() -> None:
                 "total_training_seeds": args.seeds,
                 "recorded_episodes": len(results),
             }
-            temporary = args.output / "progress.tmp"
-            temporary.write_text(json.dumps(progress), encoding="utf-8")
-            temporary.replace(args.output / "progress.json")
+            write_json_atomic(args.output / "progress.json", progress)
             status = f"seed {model_seed}"
             print(f"{status}, cell {cell_index + 1}/{len(cells)}", flush=True)
         elapsed = time.perf_counter() - start

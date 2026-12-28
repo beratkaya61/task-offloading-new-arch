@@ -32,7 +32,7 @@ def _action_structure_is_valid(
         return action.target_id == "local"
     try:
         server = state.server(action.target_id)
-        state.link(action.target_id)
+        state.link(action.target_id, task.source_device_id)
     except KeyError:
         return False
     return server.spec.tier is action.tier
@@ -261,7 +261,7 @@ def transition(
         expected_accuracy = source.spec.accuracy_score
     else:
         candidate_server = state.server(action.target_id)
-        candidate_link = state.link(action.target_id)
+        candidate_link = state.link(action.target_id, task.source_device_id)
         backhaul_probability = (
             candidate_server.spec.backhaul_success_probability**2
             if candidate_server.spec.tier is ExecutionTier.CLOUD
@@ -375,7 +375,7 @@ def transition(
         )
 
     server = state.server(action.target_id)
-    link = state.link(action.target_id)
+    link = state.link(action.target_id, task.source_device_id)
     if action.target_id in event.failed_link_ids:
         consumed = min(
             source.battery_j, source.spec.tx_power_w * config.failure_detection_s
@@ -411,10 +411,7 @@ def transition(
         backhaul_probability = server.spec.backhaul_success_probability**2
 
     compute_arrival_s = (
-        state.now_s
-        + upload_s
-        + backhaul_upload_s
-        + server.spec.one_way_propagation_s
+        state.now_s + upload_s + backhaul_upload_s + server.spec.one_way_propagation_s
     )
     queue_start_s = max(compute_arrival_s, server.available_at_s)
     queue_wait_s = queue_start_s - compute_arrival_s

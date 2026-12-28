@@ -188,8 +188,6 @@ class WorkflowSimulator:
     ) -> None:
         if not workflows or len({w.workflow_id for w in workflows}) != len(workflows):
             raise ValueError("workflows must have unique identifiers")
-        if len({w.source_device_id for w in workflows}) != len(workflows):
-            raise ValueError("initial prototype supports one workflow per device")
         if any(w.arrival_s < physical.now_s for w in workflows):
             raise ValueError("workflow arrival precedes initial state")
         for workflow in workflows:
@@ -218,6 +216,13 @@ class WorkflowSimulator:
             {s.spec.server_id: s.spec.cpu_hz for s in physical.servers}
         )
         self.running: dict[str, RunningStage] = {}
+        self.shared_sources = len({w.source_device_id for w in workflows}) < len(
+            workflows
+        )
+        # Each device has one local execution slot and one outstanding remote
+        # request slot, conservatively held until the remote response arrives.
+        self.local_until: dict[str, float] = {}
+        self.remote_until: dict[str, float] = {}
         self._verification = dict(verification or {})
         self._failures = dict(failures or {})
         self.mode = mode
@@ -250,10 +255,15 @@ class WorkflowSimulator:
         progress = self.progress[workflow_id]
         stage = workflow.stages[progress.next_stage]
         allowed = stage.allowed(progress.observed_state, self.mode)
-        if ExecutionTier.DEVICE in allowed:
+        if (
+            ExecutionTier.DEVICE in allowed
+            and self.local_until.get(workflow.source_device_id, 0.0) <= self.now_s
+        ):
             result.append(
                 Dispatch(workflow_id, ActionTarget(ExecutionTier.DEVICE, "local"), 1)
             )
+        if self.remote_until.get(workflow.source_device_id, 0.0) > self.now_s:
+            return tuple(result)
         for server in self.physical.servers:
             if not server.is_available or server.spec.tier not in allowed:
                 continue
@@ -345,24 +355,35 @@ class WorkflowSimulator:
         progress = self.progress[workflow_id]
         stage = self.beliefs[workflow_id].stages[progress.next_stage]
         allowed = stage.allowed(progress.observed_state, self.mode)
-        if allowed <= LOCAL:
+        if allowed <= LOCAL and not self.shared_sources:
             return ()
-        times = sorted(
-            {
-                running.finish_s
-                for running in self.running.values()
-                if running.action.target.tier is not ExecutionTier.DEVICE
-                and running.finish_s > self.now_s
-            }
-        )
+        times = {
+            running.finish_s
+            for running in self.running.values()
+            if running.action.target.tier is not ExecutionTier.DEVICE
+            and running.finish_s > self.now_s
+        }
+        if self.shared_sources:
+            source = self.workflows[workflow_id].source_device_id
+            times.update(
+                t
+                for t in (
+                    self.local_until.get(source, 0.0),
+                    self.remote_until.get(source, 0.0),
+                )
+                if t > self.now_s
+            )
         previews = []
-        for release_s in times:
+        for release_s in sorted(times):
             projected = copy(self)
             projected.cpu = deepcopy(self.cpu)
             projected.cpu.release_completed(release_s)
             projected.physical = replace(self.physical, now_s=release_s)
             for action in projected.actions_for(workflow_id):
-                if action.target.tier is not ExecutionTier.DEVICE:
+                if (
+                    action.target.tier is not ExecutionTier.DEVICE
+                    or self.shared_sources
+                ):
                     previews.append(
                         DeferredPreview(release_s, action, projected.preview(action))
                     )
@@ -374,6 +395,10 @@ class WorkflowSimulator:
         result = self._calculate(action, preview=False)
         workflow = self.workflows[action.workflow_id]
         finish = self.now_s + result.outcome.total_latency_s
+        if action.target.tier is ExecutionTier.DEVICE:
+            self.local_until[workflow.source_device_id] = finish
+        else:
+            self.remote_until[workflow.source_device_id] = finish
         if action.target.tier is not ExecutionTier.DEVICE:
             self.cpu.reserve(
                 Reservation(
