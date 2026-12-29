@@ -1,300 +1,471 @@
-# Tez çalışmamı baştan sona nasıl anlatırım?
+﻿# Danışman görüşmesi • 29 Aralık 2026
 
-25 Aralık 2026 • Hazırlık metni • Deney sonuçları 2 Aralık 2026 • Yeni yöntem 25 Aralıkta seçilen araştırma yönü
+Sunumu ilk 24 slaytta anlatıyorum. Eklerde deney ayrıntıları, olası sorular ve bağlantılı kaynakça var. Sayılar 29 Aralık’ta tamamlanmış synthetic development deneylerine ait. [25 Aralık çalışma geçmişi](CALISMAYI_HATIRLAMA_VE_DANISMAN_NOTU.md) önceki sürümleri anlatıyor.
 
-Bu metni kendi çalışmamı yeniden hatırlamak, danışmanımla görüşürken anlaşılır bir şekilde konuşmak ve final sonuçlar ortaya çıktığında sunumuma temel oluşturmak için kullanıyorum.
+## Tez ilerleme görüşmesi | Yüksek lisans tezi
+Yeni Nesil Kenar Ağlarında Büyük Dil Modeli Yönlendirmeli Derin Pekiştirmeli Öğrenme ile Semantik Odaklı Görev Boşaltma ve Dinamik Kaynak Tahsisi
 
-## 1. Hocam, benim çalışmamın problemi ne?
+> Aynı görev, hangi koşul sağlandığında cihazın dışına çıkabilir?
 
-Benim çalışmam yeni nesil kenar ağlarında görev boşaltma ve dinamik kaynak tahsisi üzerine. Bu başlık ilk duyulduğunda karmaşık gelebilir. Aslında günlük hayatta çok basit bir problemle karşılaşıyoruz.
+Hocam, bu soruyu bir kamera görüntüsü üzerinden anlatmak istiyorum. Görüntüyü işleyecek en hızlı sunucuyu bulabilirim. Ancak görüntüdeki kişilerin kimlikleri görünüyorsa kullanıcı verinin cihazdan çıkmasını sınırlandırabilir. Tezimde önce bu koşulu metinden çıkarmayı, ardından koşulun sağlandığı anda işlem yerini ve CPU payını seçmeyi araştırıyorum.
 
-Akıllı kameramız olduğunu düşünelim. Kamera bir görüntü alıyor ve görüntüde bir insan olup olmadığını tespit etmek istiyor. Bunu kameranın kendi işlemcisiyle yapabiliriz. Kameranın işlemcisi yavaş olabilir, bataryası sınırlı olabilir. İşlemi yakındaki bir edge sunucusuna gönderebiliriz. Bu sunucunun kapasitesi daha yüksek olabilir fakat ağ üzerinden görüntü göndermemiz ve sırada beklememiz gerekebilir. Uzak bir bulut sunucusunda işlem yapmayı da seçebiliriz. Bulutun işlem kapasitesi iyi olabilir, bağlantı gecikmesi ve veri aktarımı gibi maliyetleri vardır.
+## Problem | Bir kamera kaydı ne zaman Edge’e gönderilebilir?
+“Yüzleri cihazda gizle. Kontrol başarılı olursa görüntüyü Edge’e gönderebilirsin. Sonucu 500 ms içinde istiyorum.”
 
-Bu üç seçenek arasında seçim yapmak **task offloading**, Türkçe görev boşaltma veya görev aktarımı dediğimiz işlemdir. Bir hesaplama işinin hangi cihazda veya sunucuda yürütüleceğine karar veririz. **MEC**, Multi-access Edge Computing, hizmeti ağın kenarına ve kullanıcıya yakın sunuculara taşıyan hesaplama yaklaşımıdır.
+| Aşama | Verinin durumu | İzin verilen hedef |
+| --- | --- | --- |
+| Transform | Yüzleri cihazda gizliyorum. | Local |
+| Verify | İşlemin sonucunu kontrol ediyorum. | Local |
+| Compute | Kontrol başarılıysa iki seçenek açılıyor. | Local veya Edge |
+| Compute | Kontrol başarısızsa görüntü cihazda kalıyor. | Local |
 
-Benim araştırdığım durum şu. Kamera sahibi “Sonuç en geç 100 milisaniyede gelsin ve görüntüm buluta gönderilmesin” diyebilir. Başka biri görüntüsünün bulutta işlenmesine izin verir ama yüksek doğruluk isteyebilir. İki görev fiziksel olarak benzer görünse de kullanıcı gereksinimleri farklıdır. Birinci kullanıcı için en hızlı sunucu bulutta olsa bile bulut seçilemez. İkinci kullanıcı için bir kalite sınırı seçimi değiştirebilir.
+> Kontrol için geçen süre de 500 ms’lik bütçeden düşüyor.
 
-Bu nedenle sistemin hem ağın fiziksel durumunu hem de kullanıcının ifade ettiği anlamı bilmesini istiyorum. “Semantik” kelimesini burada metindeki görev anlamı ve gereksinimleri için kullanıyorum. Kullanıcının doğal dilinden gecikme sınırı, izin, kalite ve güvenilirlik gibi karar verilebilir bilgiler elde etmek istiyorum. Görüntüyü sıkıştırarak semantik iletişim yapma problemi bu deneylerin konusu dışında kalıyor.
+Bu, karar mantığını göstermek için kurduğum bir örnek. İki Compute satırı aynı aşamanın olası iki sonucunu gösteriyor. Cloud izni verilmediği için iki durumda da kapalı. Kontrol başarılı olsa bile veri aktarımı uzun sürecekse Local daha iyi olabilir. Simülasyonda görüntü üzerinde gerçek bir yüz gizleme işlemi yapmıyorum. İşlem maliyetini ve doğrulama sonucunu modelliyorum.
 
-Tezimin okula bildirilmiş tam başlığı şudur.
+## Araştırma sorusu | Aynı iş için izin değişince kararı nasıl güncellerim?
+İlk deneylerimde metinden sabit kurallar çıkardım. Bir işlemden sonra değişen izni temsil etmek için görevi aşamalara ayırdım.
 
-**Yeni Nesil Kenar Ağlarında Büyük Dil Modeli Yönlendirmeli Derin Pekiştirmeli Öğrenme ile Semantik Odaklı Görev Boşaltma ve Dinamik Kaynak Tahsisi.**
+| Karar | Kullandığım bilgi | Çıktı |
+| --- | --- | --- |
+| Semantic extraction | Türkçe istek ve süre sınırı | Workflow contract |
+| Permission control | Sözleşme ve gözlenen kontrol sonucu | Action mask |
+| Task offloading | İzinler, bağlantı ve kuyruk durumu | Hedef veya bekleme |
+| CPU allocation | Hedefteki boş kapasite ve kalan süre | CPU payı |
 
-## 2. Görev boşaltma ile kaynak tahsisi arasındaki fark ne?
+> Hipotezim, doğrulama sonrası izin değişimini izlemenin güvenli ve zamanında tamamlanan görev sayısını artırabileceği.
 
-Bir edge sunucusunu seçmek ilk karardır. O sunucuda göreve ne kadar işlem kapasitesi ayrıldığı ikinci karardır. Örneğin aynı sunucuya iki kamera görevi geldiğini düşünelim. Sunucu toplam 4 GHz kullanılabilir işlem hızı sağlayabiliyorsa, bir işe 3 GHz ve diğerine 1 GHz ayırabilirim. İki işe de 3 GHz tahsis etmeye kalkarsam 4 GHz kapasitesini aşarım.
+Sürekli Local seçmek bazı görevlerin süresini aşmasına yol açabilir. İzni en başta genişletmek ise hassas veriyi erken gönderebilir. Bu iki hatayı ayrı ayrı sayıyorum. Dinamik izinlerin katkısını göstermek için aynı görevlerde sabit ve koşullu izinleri ayrıca karşılaştırmam gerekiyor. Bugünkü üç yöntem karşılaştırması, karar algoritmasının etkisini ölçüyor.
 
-Basitleştirilmiş bir hesapta 1 milyar işlem çevrimi gerektiren iş, 2 GHz ayrılmış işlem hızıyla yaklaşık yarım saniyede tamamlanır. 1 GHz ayrıldığında yaklaşık bir saniye sürer. Buna gönderim ve kuyruk gecikmesi de eklenir. Bu sayılar öğretici örnektir, deneylerimde ölçtüğüm değerler değildir.
+## Related work | Doğal dil ve kaynak seçimi literatürde nasıl birleşiyor?
+| Çalışma | Yazarların çözümü | Benim çalışmama etkisi |
+| --- | --- | --- |
+| SecFaaS2Fog [1] | Bilgi akışı ve güvenlik kurallarıyla her işlev için uygun hedefleri belirliyor. | Birden çok aşama boyunca verinin nerede işlenebildiğini izliyorum. |
+| STEPS [2] | İstekten bir contract çıkarıyor. Hedef, CPU ve bandwidth seçimini birlikte ele alıyor. | En yakın örnek. Ben kontrol sonucunda hedef izinlerinin değişmesini inceliyorum. |
+| LeDRL [3] | LLM, görev ve ağ durumuna göre DRL’ye strateji öneriyor. | Qwen’e verdiğim rol, metindeki izinleri ve aşamaları çıkarmak. |
 
-**Dinamik kaynak tahsisi**, bu miktarların iş yükü ve durum değiştikçe belirlenmesidir. Benim mevcut kodum hedef seçimi yapıyor. CPU veya bant genişliği miktarını henüz politika eylemi olarak belirlemiyor. Bu nedenle tez başlığımın en önemli açık teknik parçasını önce tamamlamak istiyorum. İlk aşamada paylaşılan CPU miktarını gerçek karar değişkeni yapacağım. Birden fazla işin aynı kaynağa eriştiği ve toplam kapasitenin korunması gereken bir ortam kuracağım.
+> [1] Electronics, 2023. [2] ve [3] 2026 tarihli arXiv sürümleri. Tam künyeler ve bağlantılar ekte.
 
-## 3. LLM'yi neden kullandım, pekiştirmeli öğrenme ne yapıyor?
+Hocam, doğal dilden contract üretme fikrinin güçlü bir öncülü var. Qi ve arkadaşları STEPS’te kaynak kararını bir potential game ile çözüyor. Guo ve arkadaşları LeDRL’de karar politikasına yön veriyor. Bu nedenle katkımı, kontrol sonucu değiştiğinde hangi eylemlerin açıldığı ve yanlış onayın neye mal olduğu üzerinden sınayacağım.
 
-Dil modeli, kullanıcının metnini okuyup yapılandırılmış bir görev sözleşmesine dönüştürüyor. Burada LLM büyük dil modeli, örneğin Qwen3-8B. Sözleşme sistemin okuyabildiği alanlardan oluşuyor. Kullanıcı “Buluta gönderme, 500 ms içinde bitir” derse, çıktı izinli hedefleri ve son tarih sınırını içerebiliyor. Büyük dil modelinin yerine kelime/ifade kuralı, TF-IDF veya E5 gibi daha küçük yöntemleri de bağladım.
+## Related work | Güncel çalışmalar hangi ölçümleri gerektiriyor?
+| Çalışma | Çözüm | Deneyime yansıması |
+| --- | --- | --- |
+| Li ve ark. [4] | Aynı validator ve scheduler ile farklı dil modellerinin karar süresini karşılaştırıyor. | Aynı isteklerle küçük bir model ve Qwen’i karşılaştırmalıyım. |
+| UGQP [5] | Workflow bağımlılıklarını, kuyrukları ve riski birlikte izleyerek PPO ile hedef seçiyor. | Sadece ortalamaya bakarsam yoğun yükteki farkı kaçırabilirim. |
+| Shafaie ve ark. [6] | LLM karar süresini izliyor. Yanıt geç kalırsa yedek yöntemi çalıştırıyor. | Qwen’in metni yorumladığı süreyi de deadline hesabına katmalıyım. |
 
-Pekiştirmeli öğrenme (RL), bir karar vericinin simülasyonda deneyim toplayarak sonuçlarından öğrenmesi. Örneğin yanlış bir yere görev gönderirse gecikme, enerji veya izin ihlali nedeniyle ödülü düşüyor. Tekrar tekrar farklı durumlarda karar verdikçe hangi seçeneklerin uzun vadede daha iyi olduğunu öğrenmeye çalışıyor. Derin pekiştirmeli öğrenmede (DRL) karar verici bir sinir ağı kullanıyor. PPO, bu politikanın eğitim algoritmasının adı. MaskablePPO sürümünde açıkça yasak veya fiziksel olarak uygun olmayan seçenekleri maske ile seçimden çıkarabiliyoruz.
+> [4] Eylül 2026, arXiv. [5] Scientific Reports, 2026. [6] 10 Aralık 2026, arXiv.
 
-Ben bu iki bileşenin işini ayırdım. Çıkarıcı doğal dil görevini görüyor. Karar verici, çıkarılan gereksinimlerin yanında ağ ve cihaz durumunu görüyor. Bu sayede dili doğru anlayıp anlamadığını ve verilen doğru/yanlış anlamın kararı ne kadar etkilediğini ayrı inceleyebiliyorum. Greedy adını verdiğimiz daha basit rakip de mevcut durumdaki en iyi görünen seçeneği hesaplayarak karar veriyor. Onu aynı bilgi ve fizik ile karşılaştırıyorum.
+Bu çalışmalardaki başarı yüzdelerini kendi tablomun yanına koymadım. Örneğin UGQP bir LLM-agent workflow için kaliteyi bir proxy ile ölçüyor. Benim başarı tanımımda izin ihlali olan görev başarısız sayılıyor. Ortak bir deney için aynı iş yükünü, yetkileri, CPU seçeneklerini ve süre bütçesini kullanmam gerekiyor.
 
-## 4. Framework'üm bugün nasıl çalışıyor?
+## System design | Qwen ne çıkarıyor, karar ajanı ne seçiyor?
+![Architecture — dashed line: planned integration](../advisor_assets/mec_semantik_mimari.png)
 
-![Mevcut mimari](../advisor_assets/offloading_architecture_simple.png)
+> Bugünkü simülasyonda karar ajanına senaryonun referans sözleşmesini verdim.
 
-Sistemi dört bölüm halinde düşünmek kolay.
+Qwen3-8B’yi 4-bit QLoRA (rank 8, 1 epoch) ile Türkçe istekten yapılandırılmış alanlar çıkaracak şekilde eğittim [7]. Simülatör izinlere ve kaynak durumuna göre kullanılabilir eylemleri belirliyor. Maskable PPO veya Double DQN bu seçeneklerden birini seçiyor [8, 9]. Henüz Qwen’in hatasının görev başarısına etkisini ölçmedim. İki bileşeni ayrı ölçmem, hatanın kaynağını bulmamı kolaylaştırıyor.
 
-1. Görev metni doğal dil çıkarıcısına giriyor. Kural, TF-IDF, E5 veya Qwen aynı arayüzde kullanılabiliyor.
-2. Çıkarılan bilgi, doğrulanabilir bir yapıya çevriliyor. Metindeki açık sayı ve birimleri bütün yöntemler ortak deterministik ayrıştırıcıyla okuyor. Böylece modelleri sınıf/durum bilgisinde eşit yöntemle kıyaslıyorum.
-3. Karar motoru işlem yükünü, kuyrukları, bağlantıyı, hedef kapasitesini ve semantik gereksinimleri değerlendirip cihaz/üç edge/cloud seçeneklerinden birini seçiyor.
-4. Simülasyon aynı fiziksel koşullarda seçimin gerçek bedelini hesaplıyor. Tahminle verilen kararın başarı ve ihlalini bağımsız insan gereksinimlerine göre ölçüyorum. İnsan referansıyla doğrudan verdiğim karar ayrı ideal bilgi kontrolü.
+## Simulation topology | 50 cihaz, 5 Edge server ve 1 Cloud instance
+![Device / Edge / Cloud topology](../advisor_assets/mec_topoloji_50_5_1.png)
 
-Ben sekiz gereksinim alanı tanımladım.
+> Şekilde yakın bağlantılar çizildi. Her cihaz diğer dört Edge server’a da erişebiliyor.
 
-| Alan | Basit örnek | Şu an karara etkisi |
-|---|---|---|
-| Sektör | Sağlık, ulaşım, akıllı şehir | Veri çeşitliliği ve hata analizi |
-| Gecikme | En geç 100 ms | Son tarih |
-| Gizlilik | Kişisel/duyarlı veri | Sınıflandırma, açık izinlerden ayrı |
-| Yürütme izinleri | Buluta gönderme | Doğrudan hedef maskesi |
-| Güvenilirlik | En az %99 başarı olasılığı | Alt eşik |
-| Doğruluk | En az %95 kalite | Alt eşik |
-| Enerji önceliği | Bataryayı koru | Çıkarılıyor, şu an göreve özel ağırlık yok |
-| Bölünebilirlik | Ön işlemi ayrı yapabilirim | Çıkarılıyor, mevcut görev bütünüyle tek yerde çalışıyor |
+Her on cihazın yakın olduğu bir Edge var. Yakın bağlantıyı 50–200, diğerlerini 10–100 Mbit/s aralığından örnekliyorum. Cloud yolunda ayrıca 100–1.000 Mbit/s backhaul ve tek yönde 5–25 ms ek gecikme var. Bu değerler simülasyon varsayımları. GHz işlemci saat hızını, Mbit/s veri aktarım hızını gösteriyor. Radyo taşıyıcı frekansı bu modelde yer almıyor.
 
-Bugünkü fiziksel karar yalnız izin, son tarih, güvenilirlik ve doğruluğu etkin kullanıyor. Genel enerji cezam var ama her görev için çıkarılan enerji önceliğini ona bağlamadım. Gizlilik etiketi tek başına otomatik yasak üretmiyor, açık yürütme izinleri yasak belirliyor. Sektörü karar motoruna koymadım çünkü sektörün kendisi hangi sunucuyu seçmek gerektiğini fiziksel veya açık gereksinim kadar anlatmayabilir. Bölünebilirlik ve koşullu iş akışlarını da bugünkü eylem uzayına bağlamadım. Bu açık noktaları bilerek yeni yöntemimizi tasarlıyoruz.
+## Experiment design | Üç yöntemi ortak koşullarda karşılaştırdım
+| Policy | Kararı nasıl veriyor? |
+| --- | --- |
+| Energy Greedy + Wait | Süresi en yakın işe öncelik veriyor. Deadline’a uygun daha düşük cihaz enerjili seçeneği tercih ediyor ve bekleyebiliyor. |
+| Maskable PPO | Geçerli eylemler için bir olasılık dağılımı öğreniyor. |
+| Double DQN | Geçerli eylemlerin gelecekte sağlayacağı toplam ödülü tahmin ediyor. |
 
-PPO'ya bir ödül fonksiyonu tanımladım. Gecikme ve enerji maliyeti artarsa ödül azalıyor. Deadline, güvenilirlik, doğruluk ve izin ihlallerine ayrıca ceza veriyorum. Görev tamamlanmazsa ceza var. Bu ödül bütün görevlerde ortak ağırlıklı. Bir politikayı değerlendirirken birincil başarı ölçütüm görevin tamamlanması ve gerçek gereksinimlerin birlikte sağlanması. Bu iki ölçütün tüm yönleri aynı olmadığından, Greedy ile PPO arasındaki farkı açıklarken ödül formülünü de inceliyorum.
+> 6 deadline katsayısı × 7 yük seviyesi × 3 verification koşulu × 3 tekrar = 378 senaryo.
 
-## 5. Veriyi nereden buldum ve ne kadar veriyle çalıştım?
+Her senaryoda 100 görev var. Toplam 37.800 farklı görev örneğini bütün yöntemlere aynı senaryo seed’leriyle sundum. İki öğrenen yöntemde beş ayrı training seed kullandım. Energy Greedy + Wait'i aynı senaryolarda bir kez çalıştırdım. Wait seçeneği bir sonraki olaya kadar kararı erteleyebiliyor. Süre bu sırada ilerliyor. Eğitimde iki ajana da örnek kararlar gösterdim. Ödülde başarı, izin ihlali, tamamlanamayan işler, bekleme, gecikme ve cihaz enerjisi yer alıyor.
 
-Bu araştırmada iki farklı veri türüne ihtiyacım oldu. Birincisi kullanıcının doğal dilde yazdığı görev. İkincisi işlemin fiziksel dünyada ne kadar süreceği, ne kadar enerji harcayacağı, ağın ve sunucunun durumunun ne olduğu.
+Hocam, PPO ve DQN'e Wait seçeneği verdim ve cihaz enerjisini reward function'a dahil ettim. Bu nedenle ana karşılaştırma için enerjiye duyarlı ve bekleme yeteneği olan Greedy'yi seçtim. Üç yöntem aynı senaryoları, izinleri, CPU paylarını, ağ ve enerji modelini kullanıyor. Greedy süreye uyabilecek seçenekler arasında daha düşük cihaz enerjisini önceliklendiriyor. PPO ve DQN ise başarı, enerji, gecikme ve ihlal maliyetini birlikte içeren reward function üzerinden policy öğreniyor.
 
-Fizik tarafında dört kaynak kullandım.
+## Curriculum Learning | Neden ve nasıl aşamalı eğitim uyguladım?
+Yoğun görev yükü ve kısa deadline koşullarında ajanın doğru kararları keşfetmesini kolaylaştırmak istedim.
 
-| Kaynak | Bana verdiği bilgi | Nasıl kullanıyorum? |
-|---|---|---|
-| UCI MEC | 4.000 görüntü tanıma işinin turnaround süresi | Farklı sunucuların hesaplama heterojenliği |
-| BUPT | 476.419 kabul edilen mobil oturum, geliş ve trafik miktarları | İş boyutu ve gelişlerin çeşitliliği, zaman ayrımı |
-| EUA | 4.269 konum | Kullanıcı ve yakın edge topolojisi |
-| NEP | CPU yükü ve gecikme izlerinin yüzdelikleri | Arka plan yükü ve cloud RTT |
+| Training stage | Ajan hangi koşullarla karşılaşır? | Öğrenme amacı | Training share |
+| --- | --- | --- | --- |
+| 1 — Low load | Görevler daha seyrek gelir. Tamamlamak için daha geniş süre vardır. | Uygun offloading hedefini, CPU payını ve Wait kararını keşfetmek. | ≈ %20 |
+| 2 — Increasing load | Daha fazla görev aynı anda kaynak bekler. Kısa deadline’lar görülmeye başlar. | Kaynak rekabetinde CPU ve görev önceliğini yönetmek. | ≈ %20 |
+| 3 — Full diversity | Çok yoğun gelişler ve çok kısa deadline’lar dahil bütün koşullar görülür. | Değişen iş yükü altında verimli kararlar öğrenmek. | ≈ %60 |
 
-Bu kaynaklar aynı anda aynı görev için doğal dil ve fiziksel özellikleri ölçmüş değil. Ben ayrı kaynakların istatistiklerini ve izlerini ortak fizik çekirdeğinde, açık varsayımlarla bir araya getiriyorum. Kuyruklar, arızalar, cihaz enerji hesabı, metin ile fiziksel görev eşlemesi gibi parçalar simüle ediliyor. Bu deney biçimine gerçek izlerden beslenen hibrit simülasyon diyorum. Gerçek sistem üzerinde uygulama doğrulaması ayrı bir deney aşaması olacak.
+> Her episode 100 görev içeriyor. Ajanın eğitim ağırlıkları aşamalar arasında korunuyor.
 
-Semantik tarafı için Türkçe görev gereksinimleri veri setini oluşturdum. Tarım, tüketici, sağlık, endüstri, kamu güvenliği, akıllı şehir, ulaşım ve diğer olmak üzere sekiz uygulama bağlamı belirledim. Cihaz ve yaptığı işi bir senaryo olarak aldım. Bir senaryodan farklı bağlam, gereksinim profili ve ifade biçimleri ürettim. Bazı cümleleri belirli kalıplarla, bazılarını farklı kelimelerle, bazılarını LLM ile daha doğal ifade edecek şekilde oluşturdum. Eğitim/geliştirme doğal metinlerinde Qwen3-8B, test doğal metinlerinde Turkish-Llama-8B kullandım. Testin ayrı model üslubu kullanması çeşitliliğe yardımcı oluyor. Veri hâlâ kontrollü üretim içeriyor.
+Hocam, ilk deneylerde yoğun yük ve kısa deadline bir araya geldiğinde, PPO ve DQN’in başarısının belirgin biçimde düştüğünü gördüm. Eğitim sırasında başarısız olan bir görev negatif geri bildirim üretiyor. Ancak çok sayıda iş aynı anda kaynak beklerken, ajan hangi offloading veya CPU allocation kararının daha iyi olduğunu keşfetmekte zorlanabiliyor. Bengio ve arkadaşlarının Curriculum Learning yaklaşımından [10] hareketle eğitim zorluğunu aşamalı artırmayı denedim.
 
-| Expanded-v2 bölümü | Metin | Cihaz/konu grubu | Kullanım |
-|---|---:|---:|---|
-| Eğitim | 4.311 | 186 | Modelleri eğitme |
-| Geliştirme | 1.088 | 32 | Ayar ve hata incelemesi |
-| Test | 1.140 | 32 | Bağımsız nihai ölçüm için ayrılan aday |
-| Toplam | 6.539 | 250 | 570 farklı senaryo ailesinin ilişkili ifadeleri |
+İlk aşamada görece düşük görev geliş yoğunluğu ve geniş deadline kullanıyorum. Ajanın izin verilen hedefleri, uygun CPU payını ve Wait seçeneğini deneyimlemesini amaçlıyorum. İkinci aşamada daha kısa deadline’lar ve yüksek görev geliş yoğunlukları da kullanılarak kaynak rekabeti artırılıyor. Üçüncü aşamada tüm yük ve deadline kombinasyonları eğitimde kullanılabiliyor. Her aşamada üç verification koşulu da örnekleniyor.
 
-Bir ara Expanded-v1 hazırlamıştım fakat denetim sırasında cihaz/işlem bağlamlarının eğitim ve teste karıştığını gördüm. 600 ailenin 244'ü eski kilitli değerlendirme bağlamlarına değiyordu, 120 cihazın 98'i split'ler arasında geçiyordu. Bu bir veri sızıntısı riskiydi. Bu yüzden Expanded-v1'i geri çektim. Expanded-v2'de aynı cihaz/işlem ailesini birlikte tutup eğitim, geliştirme ve test arasında ayırdım. Bir model, aynı görevi bir ifade biçiminde eğitimde görüp başka ifade biçiminde testte gördüğünde başarı yapay olarak yüksek çıkabileceğinden bu ayrım çok önemli.
+**Sayısal parametrelerin anlamı:** Offered load = 1 referans görev geliş hızını ifade ediyor. Değer 4 olduğunda görevlerin ortalama geliş aralığı referansın dörtte birine düşüyor. Yani aynı 100 görev, ortalama dört kat daha yoğun biçimde sisteme geliyor. Deadline factor = 1, görevin referans süre bütçesini ifade ediyor. Değer 3 olduğunda aynı referans sürenin üç katı ayrılıyor. Örneğin bir görevin referans süresi 100 ms ise, factor = 1 için yaklaşık 100 ms ve factor = 3 için yaklaşık 300 ms deadline oluşur. Gerçek senaryolarda görevlerin işlem ve transfer maliyetlerine göre bu süreler değişiyor.
 
-İnsan etiketlemesi de yaptık. Pilot 40 metinde iki bağımsız kişinin 303/320 alanı aynı çıktı. 17 farkı ayrı hakem çözdü. Sonraki 96 görevin 64'ü geliştirme, 32'si eğitim denetimiydi. İki kişi 761/768 alan kararında anlaştı, 89 görevin tüm alanları aynıydı. Yedi alan farkı hakemle çözüldü. İki kişinin de doğal bulmadığı 5 geliştirme metni değerlendirmeden çıkarıldı. Böylece geliştirme ölçümüm 59 metinde yapıldı. 32 eğitim denetimi örneği otomatik etiketle uyumluydu ve eğitim hedeflerini değiştirmedi. 4.311 eğitim etiketinin çoğu otomatik inşa etiketidir; bunları insan referansı gibi sunamam. 960 ana kayıtlık planın (384 geliştirme, 384 test ve 192 eğitim denetimi) tamamı bitmedi. Yeni koşullu şemada bunun ne kadarının işe yeniden katılabileceğini insan pilotuyla belirleyeceğim.
+Deneydeki teknik ayarları daha sonra tekrar üretmek için burada tutuyorum. Birinci aşamada offered load değerleri 0,3 / 0,5 / 1,0 / 1,5 ve deadline factor değerleri 1,8 / 2,5 / 3,0. Üç verification koşuluyla 36 farklı kombinasyon ortaya çıkıyor. İkinci aşamada load 0,5 / 1,0 / 1,5 / 2,5 / 3,0 ve deadline factor 1,15 / 1,4 / 1,8 / 2,5 / 3,0 değerlerinden örnekleniyor ve 75 kombinasyon oluşuyor. Son aşamada 7 yük seviyesi, 6 deadline katsayısı ve 3 verification koşulu ile 126 kombinasyon var. Her kombinasyondan farklı rastgele episode üretilebiliyor.
 
-## 6. Neleri denedim, neden farklı yöntemler kullandım?
+PPO ve DQN aynı eğitim planını kullanıyor. Toplam 65.536 environment step’lik bütçenin ilk yaklaşık %20’sini birinci, sonraki %20’sini ikinci ve kalan %60’ını üçüncü aşamaya ayırdım. Environment step, ajanın simülasyondaki bir eylemini ifade ediyor. Her episode 100 görev barındırıyor ve bir görevin birden çok aşaması veya bekleme kararı olabiliyor. 13.312 step sonunda ikinci koşul grubuna, 26.624 step sonunda üçüncü koşul grubuna geçiliyor ve 65.536 step sonunda eğitim bitiyor. Ajanı yeniden başlatmadan yeni episode’ların hangi koşullardan üretildiğini değiştiriyorum. Aşama geçişleri adım sayısına bağlı. Doğrulama performansının belirli bir eşiği aşması şartı kullanılmıyor. Ödül fonksiyonu ve 50 Device / 5 Edge / 1 Cloud kapasitesi sabit.
 
-İlk amacım LLM kullanmanın gerçekten değerli olup olmadığını göstermekti. Bir yöntemi yalnız semantik bilgi olmadan çalışan bir sistemle karşılaştırsaydım, elde ettiğim iyileşmenin LLM'den mi, doğru gereksinim bilgisinden mi geldiğini bilemezdim. Bunun için kural, klasik makine öğrenmesi, encoder ve büyük dil modeli rakiplerini aynı veriyle kıyasladım.
+**Görev sayısını artırmak aşamalı eğitim mi?** Bu deneyde episode başına 100 görev kullandım. 200, 400, 800 ve 1.600 görevli deneyler ise 100 görevle eğitilmiş policy’nin daha büyük iş yüklerindeki davranışını ölçtüğüm scale transfer çalışması.
 
-| Yöntem | Çalışma prensibi | Neden denedim? |
-|---|---|---|
-| Sabit profil | Bütün görevlere benzer varsayılan gereksinim | Semantik ayrıntı eksik olduğunda sonuç |
-| Kural/anahtar kelime | Açık kalıp, kelime ve sayı eşleştirmesi | Hızlı ve şeffaf bir rakip |
-| TF-IDF + lojistik regresyon | Karakter/sözcük parçalarının istatistikleriyle sınıflandırır | Küçük, hızlı, eğitim verisiyle öğrenen rakip |
-| Frozen E5 | Çok dilli metin temsilini sabit tutup alanları sınıflandırır | Önceden öğrenilmiş anlamsal bilgiyi ölçmek |
-| Fine-tuned E5 | Metin encoder'ını görevimize uyarlayarak eğitir | Küçük özel modelin ulaşabileceği kalite |
-| Qwen zero/few-shot | Prompt ve örneklerle çıktı ister | Eğitim olmadan LLM performansı |
-| Qwen3-8B QLoRA | Kuantize edilmiş modelin küçük adaptör ağını eğitir | Görevimize özel büyük dil modeli denemesi |
-| Greedy | Anlık tahmini maliyete göre hedef seçer | Güçlü öğrenmesiz karar rakibi |
-| MaskablePPO | Deneyimden öğrenip izin dışı seçimleri maskeler | Uzun vadede değişken koşullarda politika öğrenme |
+## Curriculum results | Aşamalı eğitim başarıyı nasıl etkiledi?
+| Stage | Cumulative steps | Energy Greedy + Wait | PPO curriculum | PPO mixed | DQN curriculum | DQN mixed |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | 13.312 | 71,55% | 72,71% | 41,48% | 72,79% | 71,93% |
+| 2 | 26.624 | 71,55% | 72,26% | 71,21% | 70,36% | 70,62% |
+| 3 | 65.536 | 71,55% | 76,19% | 76,21% | 65,71% | 71,07% |
 
-QLoRA sayesinde 8 milyar parametreli modelin tamamını yeniden eğitmek yerine küçük adaptör ağırlıklarını güncelledim. Quadro RTX 4000 8 GB ekran kartında 4-bit modeli kullanarak yaklaşık 116 dakikalık tam eğitimi tamamladım. Tepe ayrılmış GPU bellek 6,39 GiB idi. Eski QLoRA adaptörü yeni sekiz alanı öğreniyor. Sonraki koşullu iş akışı şemasını öğrendiğini varsayamam; yeni şema çalıştıktan sonra yeniden kontrollü deneyeceğim.
+> Tek eşleşmiş seed • Her aşama sonunda aynı 42 validation episode ve 4.200 görev.
 
-İlk eski çalışmalarda daha az eğitim metnim vardı. 180 geliştirme etiketinden oluşturulan 1.924 eğitim satırıyla TF-IDF'nin Human-60 yeniden ifade F1'i %48,1'den %67,9'a yükseldi. Eski bağımsız makine paraphrase ölçümünde %44,0'dan %80,9'a yükseldi. Yani veri çeşitliliği önemliydi. Qwen3-8B 0/4/8-shot ile Human-60 original %50,2/%55,4/%54,8 F1 gördüm. Bunlar önceki veri sürümleriyle yapılmış ayrı deneyler. Bugünkü geliştime sonucu ile doğrudan yüzde farkı hesaplayamam. Yeni veri sürümündeki model karşılaştırması aynı 4.311 eğitim ve aynı 59 insan geliştirme metninde yapıldı.
+Curriculum Learning’in kendi katkısını ölçmek için aynı PPO ve DQN yapılarını, bir de bütün zorlukları başlangıçtan itibaren gören Mixed Training kontrol grubuyla eğittim. Eğitim bütçeleri, model ayarları ve validation görevleri ortak. Validation seti her aşamada tüm yük ve deadline aralıklarını temsil ediyor. Böylece ilk aşamada yüksek başarı elde edilirse ajanın karma koşullarda da erken öğrenip öğrenmediğini görebiliyorum.
 
-## 7. Metrikler ne anlama geliyor ve sonuçlarım ne?
+İlk aşamada Curriculum Learning uygulanan PPO %72,71’e ulaştı. Mixed Training ile eğitilen PPO %41,48’de kaldı. Yuvarlanmamış değerlerle aradaki fark +31,24 yüzde puan. Bu, PPO’nun daha az adımla etkili bir policy öğrenebildiğine dair pilot bulgu. Eğitim sonunda iki PPO arasındaki fark −0,02 puana indi. DQN’de Curriculum Learning’in eğitim sonu katkısı −5,36 puan oldu. Dolayısıyla bu düzenin PPO için erken öğrenmeyi hızlandırdığını söyleyebiliyorum. Genel başarıyı kalıcı olarak artırdığını iddia etmek için çoklu seed ve bağımsız test gerekiyor.
 
-### NLP, yani doğal dili anlama başarısı
+**Neden üçüncü aşamada Greedy değişmedi?** Greedy bir öğrenme aşamasından geçmiyor. Her ölçümde aynı Energy Greedy + Wait policy’sini, aynı 4.200 validation görevi üzerinde çalıştırıyorum. %71,55 değeri bu nedenle sabit.
 
-Bir alanın sınıfı için precision modelin verdiği olumlu kararların ne kadarının doğru olduğunu, recall gerçekten olumlu olanların ne kadarını yakaladığını gösterir. F1 bu ikisini birlikte değerlendirir. Macro-F1 sınıfların skorlarına eşit ağırlık verir, böylece çok görülen sınıflara bakarak küçük sınıfların hatasını gizleme riskini azaltır. Tam doğru görev ölçütüm sekiz alanın ve gerekli değerlerin tamamının doğru çıkmasını gerektirir. Gecikme ölçümü yorumlama işleminin kaç milisaniye sürdüğüdür.
+**Bu tabloda %76,19 ile ana benchmark sonucundaki %73,67 neden farklı?** %76,19 tek seed’in 4.200 görevli validation ölçümü. %73,67 ise ayrı 37.800 görevli development benchmark’ta beş PPO seed’inin ortalaması.
 
-| Model | Macro-F1 | Tam doğru görev | Ortalama çıkarım |
-|---|---:|---:|---:|
-| Sabit profil | %20,13 | 0/59 | 0,03 ms |
-| Kural | %84,52 | 34/59 | 0,22 ms |
-| TF-IDF | %94,60 | 54/59 | 2,70 ms |
-| Frozen E5 | %87,62 | 41/59 | 31,22 ms |
-| Eğitilmiş E5 | **%96,06** | **56/59** | 29,61 ms |
-| Qwen3-8B QLoRA | %94,82 | 51/59 | 7.500,79 ms |
+Karşılaştırma kaynakları [Curriculum Training](../../artifacts/workflow_v1/hardware_network_100_stage_dev/stage_comparison_0.json), [Mixed Training](../../artifacts/workflow_v1/hardware_network_100_stage_control/stage_comparison_0.json) ve [Bengio et al., 2009](https://icml.cc/2009/papers/119.pdf).
 
-![Geliştirme aşamasındaki semantik sonuçlar](../advisor_assets/preflight_semantic_20261202.png)
+## DRL algorithms | Maskable PPO ve Double DQN ne anlama geliyor?
+| Policy | Algoritmanın özelliği | Offloading kararındaki karşılığı |
+| --- | --- | --- |
+| Maskable PPO | Action mask, geçersiz eylemleri policy seçiminden çıkarır. | İzin verilmeyen Edge veya Cloud ve tahsis edilemeyen CPU payları seçilemez. |
+| Double DQN | Online network en iyi eylemi seçer, target network seçilen eylemin değerini hesaplar. | Offloading ve CPU kararlarının beklenen ödülünü daha dengeli tahmin etmeyi amaçlar. |
 
-Bu tabloda E5 en yüksek F1 nokta tahminine sahip. TF-IDF de çok iyi ve hızlı. Qwen'i 4-bit QLoRA ile görevimize özel eğitmiş olmama rağmen küçük modellere belirgin üstünlük gösteremedim. Çıkarıcıları birer eğitim tohumu ile eğittim, aynı 59 development metni üzerinde ölçtüm. Örneğin fine-tuned E5'in 95% bootstrap aralığı %94,64–100, Qwen'in %93,05–98,94. 32 cihaz grubunu birlikte örnekleyen 1.000 bootstrap tekrarı kullanıldı. Aralıkların sınırları küçük örnekleme ait. E5 ve TF-IDF CPU, Qwen Quadro GPU üzerinde ölçüldüğü için sürelerin donanım koşullarını açıkça veriyorum.
+> Action mask her iki DRL ajanında da uygulanıyor. İzin kontrolü ajanın gözlediği verification sonucuna dayanıyor.
 
-### Karar verme başarısı
+Hocam, Proximal Policy Optimization (PPO), hangi geçerli eylemin hangi olasılıkla seçileceğini öğrenen bir policy gradient algoritmasıdır. Maskable PPO’da o anda izin dışı veya fiziksel olarak uygulanamayan kararlar action mask ile eleniyor [8, 11]. Örneğin ham kamera verisine yalnızca Local izni verilmişse Edge ve Cloud seçimleri maskeleniyor. Verification onayından sonra sözleşmenin izin verdiği hedefler açılabiliyor. Hatalı onay varsa gerçek veri durumuna göre ihlal ortaya çıkabileceği için bu durumu ayrıca ölçüyorum.
 
-Benim sistem başarısı ölçümüm, bir görevin tamamlanmasının yanında insanın gerçek gereksinimlerinin tümünün yerine getirilmesini istiyor. Örneğin görüntü zamanında döndü ama kullanıcının açık yasağına rağmen buluta gönderildiyse başarısız sayıyorum. Kesin yürütme izni ihlalini ayrıca ölçüyorum. Ortalama gecikme tüm görevler için ortalama süre, p95 gecikme daha yavaş uçtaki görevlerin davranışını görmem sağlıyor. Cihaz enerjisi iş başına cihaz tüketimini gösteriyor. Enerji/başarılı iş, başarısız işler için boşa tüketilen enerjiyi de görünür kılar.
+Double DQN ise Deep Q-Network'ün bir geliştirmesi. Gelecekteki eylemi seçmek ve o eylemin beklenen ödül değerini hesaplamak için online network ve target network ayrı roller üstleniyor. Bu ayrım klasik Q-learning’de ortaya çıkabilen sistematik fazla değer tahminlerini azaltmayı amaçlıyor [9]. Benim DQN uygulamamda da yalnızca action mask ile izin verilen eylemler seçilebiliyor. Her iki ajan, aynı fiziksel simülasyon ve reward function üzerinde eğitiliyor.
 
-Üç PPO koşulunu (semantik maskeli, semantik ceza tabanlı, semantiksiz), iki gözlem önizleme koşulunu (temiz ve gürültülü) ve beş bağımsız eğitim seed'ini kullandım. Böylece toplam 30 ayrı PPO politikası eğitildi. Her biri 151.552 gerçek eğitim adımı yaptı. Değerlendirmede 60 bölüm, her birine 64 görev koydum: koşul/seed başına 3.840 karar. Metinleri fiziksel olaylarda tekrar kullanıyorum, bunlar 3.840 ayrı insan etiketli metin değildir. Bütün model kaynakları aynı seed ve koşulda aynı PPO ağırlıklarıyla, aynı fiziksel olaylarla değerlendiriliyor. Beş seed öğrenen politikanın tesadüfi başlangıç farkını görmemi sağlıyor.
+## Training variants | Eğitim stratejilerini nasıl birleştirdim?
+| Training strategy | Uygulama | Amaç |
+| --- | --- | --- |
+| Curriculum Learning (CL) | Üç aşamada düşük yükten tüm koşullara geçiş. | Erken öğrenmeyi kolaylaştırmak. |
+| CL + Hard Sampling (HS) | Son aşamada %30 olasılıkla yüksek yük ve kısa deadline seçmek. | Ajanın zor koşullarla daha sık karşılaşmasını sağlamak. |
+| CL + HS + Prioritized Level Replay (PLR) | Son aşamada %50 olasılıkla önceden görülen senaryolara dönmek. Öğrenme hatası yüksek ve uzun süredir görülmeyen senaryolara öncelik vermek. | Öğrenme potansiyeli yüksek senaryolardan tekrar deneyim kazanmak. |
 
-| Gereksinim kaynağı | Greedy temiz başarı | PPO temiz başarı | PPO temiz kesin ihlal | PPO gürültülü başarı |
-|---|---:|---:|---:|---:|
-| İnsan referansı | %90,70 | %91,09 | %0,00 | %90,88 |
-| Sabit profil | %75,60 | %63,22 | %30,05 | %62,84 |
-| Kural | %85,36 | %79,13 | %13,11 | %78,15 |
-| TF-IDF | %90,70 | %91,10 | %0,00 | %90,88 |
-| Frozen E5 | %90,70 | %91,10 | %0,00 | %90,88 |
-| Fine-tuned E5 | %90,70 | %91,10 | %0,00 | %90,88 |
-| Qwen QLoRA | %90,70 | %91,10 | %0,00 | %90,88 |
-| Semantiksiz | %75,60 | %81,30 | %0,06 | %81,28 |
+> Her konfigürasyonda Maskable PPO ve Double DQN kullanıyorum. Eğitim bütçesi 65.536 step.
 
-![Güncel offloading geliştirme sonuçları](../advisor_assets/preflight_offloading_20261202.png)
+Hard Sampling, Curriculum Learning’in üçüncü aşamasındaki senaryo dağılımını değiştiriyor. Prioritized Level Replay ise ajan tarafından daha önce görülen örnekleri öğrenme sinyaline göre yeniden seçiyor [15]. Bu çalışmada PPO için rollout advantage büyüklüğünü, DQN için TD error büyüklüğünü öncelik hesabında kullandım. Yeni senaryolar Hard Sampling dağılımından geliyor, replay seçildiğinde daha önce karşılaşılan bir eğitim senaryosu tekrar oluşturuluyor. Her iki ajan için de aynı aşamalar ve öğrenme bütçesi kullanılıyor.
 
-Hocama burada en güçlü bulgumu şöyle söyleyebilirim. Gerçek gereksinimleri PPO'ya verdiğimde, gereksinimsiz PPO'ya göre temiz koşulda %81,30'dan %91,09'a yükseldim. Bu 9,79 yüzde puan farktır. Gürültülü koşulda fark 9,59 yüzde puan. 2.000 eşleştirilmiş bölüm bootstrap ile temiz koşul için %95 güven aralığı +8,93 ile +10,67 puan arasında. Holm-düzeltilmiş p değeri 0,001'in altında. Burada semantik bilgiye erişimin etkisini destekleyen geliştirme kanıtım var.
+## PPO training results | PPO eğitim yöntemlerinin seed bazında karşılaştırması
+| Training seed | CL (%) | CL + HS (%) | CL + HS + PLR (%) |
+| --- | --- | --- | --- |
+| 0 | 72,95 | 77,38 | 77,98 |
+| 1 | 73,07 | 71,26 | 78,40 |
+| 2 | 78,12 | 70,64 | 71,43 |
+| 3 | 71,74 | 73,21 | 75,83 |
+| 4 | 75,55 | 76,10 | 75,12 |
+| Ortalama | 74,29 | 73,72 | 75,75 |
 
-PPO ile Greedy'yi doğru gereksinimler üzerinden kıyaslayınca avantaj +0,39 puan. %95 aralığım yaklaşık 0 ile +0,78 arasında ve çoklu karşılaştırma sonrası Holm p değeri 0,748. Gürültüde +0,48 puan, Holm p=0,738. Bu küçük farkın PPO üstünlüğü olduğunu kanıtlayamadım. İstatistiksel belirsizlik, kullanılan 59 metin sabitken fiziksel episode'lara ilişkin. Daha önce hiç görülmemiş kullanıcı dilindeki belirsizliği veya birden çok LLM eğitimini kapsamıyor. Holm düzeltmesi birden çok kıyas denediğimizde tesadüfi anlamlılık riskini yönetmek için kullanılır.
+> 4.200 ortak validation görevi, 65.536 step sonundaki başarı. Her sütun beş seed.
 
-| Doğru gereksinim ve temiz önizleme | Greedy | PPO | Semantiksiz PPO |
-|---|---:|---:|---:|
-| Görev başarısı | %90,70 | %91,09 | %81,30 |
-| Ortalama gecikme | 74,79 ms | 92,01 ms | 279,52 ms |
-| p95 gecikme | 133,30 ms | 186,09 ms | 564,57 ms |
-| Ortalama cihaz enerjisi | 6,68 mJ | 7,59 mJ | 18,01 mJ |
-| Son tarih ihlali | %5,08 | %4,76 | %10,02 |
-| Güvenilirlik ihlali | %3,88 | %3,92 | %10,16 |
-| Doğruluk ihlali | %0,03 | %0,01 | %2,09 |
+Hocam, tablodaki CL sütunu beş seed’lik Curriculum Learning eğitimim. Hard Sampling ile CL'ye zor koşul örneklemesi, PLR ile de ikisine öğrenme potansiyeline göre yeniden örnekleme ekledim. Validation ortalamam CL’de %74,29, CL + HS’de %73,72, CL + HS + PLR’de %75,75 oldu. PLR ile önceki Hard Sampling konfigürasyonuma göre 2,03 yüzde puanlık yükseliş görüyorum. Beş PPO eğitiminin tamamı bitti ve seed bazındaki sonuçları checkpoint history dosyalarından doğruladım. Bu değerler eğitim sonu validation sonuçları.
 
-Greedy'nin ortalama süre ve enerji açısından çok güçlü olduğunu da görüyorum. Bu nedenle PPO'ya yalnız karmaşık bir algoritma diye daha iyi sonuç atfetmek bilimsel olmaz. Daha anlamlı kaynak çekişmesi ve uzun vadeli aşama bağımlılığı olan işlerde, aynı bilgiyle PPO'nun hangi değeri sağladığını görmek istiyorum.
+Curriculum Learning’in kendi etkisini ise önceki slaytta aynı budget ve seed ile baştan tüm koşulları gören Mixed Training kontrol grubuyla ölçtüm. Bu kontrollü deney tek seed üzerindeydi. Beş seed’lik CL/HS/PLR tablosundan ayrı yorumluyorum.
 
-### Geçmiş deneylerden ne öğrendim?
+## DQN training results | Double DQN eğitim yöntemlerinin seed bazında karşılaştırması
+| Training seed | CL (%) | CL + HS (%) | CL + HS + PLR (%) |
+| --- | --- | --- | --- |
+| 0 | 64,05 | 68,33 | 75,69 |
+| 1 | 64,79 | 72,62 | 58,60 |
+| 2 | 75,33 | 65,64 | 72,52 |
+| 3 | 64,81 | 76,71 | 71,83 |
+| 4 | 76,60 | 72,29 | 70,74 |
+| Ortalama | 69,11 | 71,12 | 69,88 |
 
-Eski NEP-v2 protokolünde de semantik bilginin faydası desteklendi. Referanslı PPO, semantiksiz PPO'ya göre EUA konum/entity holdout'ta +15,03 puan, iki görülmemiş sektörün policy holdout'unda +13,41 puan başarı farkı verdi. Aynı sektör holdout'unda doğru gereksinimli Greedy %93,45, PPO %92,93'tü. Ön kayıtlı eski H1/H2/H6 desteklendi; kalibrasyonlu fallback, maskenin ceza PPO'ya üstünlüğü ve gürültülü PPO non-inferiority hedeflerini içeren H3/H4/H5 desteklenmedi. UCI heterojenliği kaldırılınca eski sabit PPO'nun başarısı 8,92 puan düştü. Bunlar önceki veri ve politika protokolünün sonuçları. Son Qwen'in bağımsız final testini ölçmüş sayılmıyorum. Eski raporlardaki değerleri kaybettirmeden, yeni tabloyla karıştırmadan korudum.
+> 4.200 ortak validation görevi, 65.536 step sonundaki başarı. Her sütun beş seed.
 
-## 8. Neden Qwen ve PPO'dan daha yüksek sonuç alamadım?
+Double DQN’de CL + HS uygulandığında eğitim sonu validation ortalaması %69,11’den %71,12’ye yükseldi. Bu artış 2,00 yüzde puan. CL + HS + PLR’de ortalama %69,88 oldu. PLR bu doğrulamada Hard Sampling'e göre 1,24 yüzde puan düşüş gösterdi. Özellikle seed 1'de %58,60 olan başarı ortalamayı aşağı çekti. DQN için Prioritized Experience Replay ayrı bir yöntem. Mevcut deneyde TD error değerlerini senaryoları önceliklendirmek için kullanıyorum. Experience Replay'deki tekil geçişleri önceliklendirme ayrı bir deney adayı.
 
-Burada önemli bir bilimsel farkı gördüm. Benim NLP katmanımda iki modelin F1 değeri farklı olabilir, fakat bu fark karar motorunun kullandığı alanlara ulaşmayabilir. Kayıtlı akıllı kapı zili örneğinde TF-IDF ve E5 sektörü tüketici, Qwen diğer sınıfı olarak belirledi. Üçü de 500 ms son tarih ve aynı cihaz/edge/cloud izinlerini çıkardı. Sektör alanı fiziksel karara girmediğinden üç model aynı karar girdisini üretti. Bir modelin metin anlama hatası fiziksel sonuçları etkilemeyebilir. Bir başka modelin doğrudan bulut yasağını yanlış çıkarması ise ciddi bir sonuç üretebilir.
+## Validation comparison | Eğitim stratejileri Greedy’ye göre ne kazandırdı?
+| Training strategy | PPO success (%) | PPO Δ (pp) | DQN success (%) | DQN Δ (pp) |
+| --- | --- | --- | --- | --- |
+| Energy Greedy + Wait | 71,55 | — | 71,55 | — |
+| Curriculum Learning | 74,29 | +2,74 | 69,11 | −2,43 |
+| CL + Hard Sampling | 73,72 | +2,17 | 71,12 | −0,43 |
+| CL + HS + PLR | 75,75 | +4,20 | 69,88 | −1,67 |
 
-Bu durum tek örneğe özgü kalmadı. 59 metnin tamamında TF-IDF, fine-tuned E5 ve Qwen aynı etkin sözleşme girdilerini oluşturdu. Üçünün de aynı bir gerçek son tarih hatası var. Aynı fizik ve politika girdisiyle aynı sonuç çıkması doğaldır. Frozen E5'in dört görevde etkin girdisi farklı olsa da bu senaryolarda başarı seviyesini değiştirmedi. Bu tespit, aynı veri ve mevcut karar dönüşümü için geçerli.
+> 4.200 validation görevi. Farklar Energy Greedy + Wait’e karşı yüzde puan cinsinden.
 
-Ayrıca 4.311 metnin yalnız 176 farklı etkin sözleşme ürettiğini ve izin desenlerinin iki türde kaldığını saydım. Çok sayıda farklı cümlem var, fakat karar probleminin çeşitliliği o kadar geniş değil. Resmî kapsamımıza ekleyeceğimiz koşullu izinler, aşama bağımlılığı ve CPU paylaşımı, etkin karar gücünü gerçekten sınayabileceğimiz daha zor durumlar oluşturacak.
+Bu tablo eğitim stratejilerinin aynı validation koşullarındaki etkisini gösteriyor. PPO, PLR ile Greedy’nin 4,20 yüzde puan önüne çıkıyor ve DQN'in aynı eğitim konfigürasyonundan 5,88 yüzde puan daha yüksek sonuç veriyor. DQN + PLR, Greedy’nin 1,67 yüzde puan gerisinde kaldı. Bu nedenle PPO + PLR ön adayım. Eğitim sonu model seçiminde kullanılan validation setinden sonra ayrı geliştirme görevlerinde ortak ön benchmark ile karşılaştırıyorum.
 
-PPO'da da benzer bir mesele var. Greedy karar verirken aynı zengin önizleme ve gereksinim bilgisine erişiyor. Mevcut atomik hedef probleminde anlık iyi seçimin çoğu zaman yeterli olma ihtimali var. Bu bir açıklama hipotezi, henüz kontrollü olarak kanıtlanmış nedenlerden biri sayılmıyor. Küçük exact çözüm, daha uzun ufukta değişken yük ve ortak CPU kararlarıyla PPO'nun gerçekten hangi boşluğu kapatabileceğini ölçmek istiyorum.
+Ön benchmark için 6 deadline seviyesi × 7 load seviyesi üzerinden dengeli 42 senaryo seçtim (4.200 görev/seed). Üç verification koşulu da bu sette yer alıyor. Yoğun yük ve kısa deadline grubu 9 senaryo (900 görev), diğer koşullar 33 senaryo (3.300 görev) içeriyor. Bu görevler 37.800 görevli development benchmark'ın başarı sonuçlarından bağımsız seçilmiş bir alt kümesi. Eğitim sırasında ölçülen önceki 4.200 validation göreviyle farklı senaryo seed’lerine sahip. Tam benchmark 378 senaryo üzerinden yürütülecek. Ön benchmark'ta Energy Greedy + Wait ile Maskable PPO ve Double DQN'in CL, CL + HS, CL + HS + PLR sürümlerini aynı görevlerde karşılaştırdım. Geriye kalan bağımsız holdout deneyinde policy seçiminin genellenebilirliğini sınayacağım.
 
-Bir de LLM maliyeti var. Qwen çıkarımı ortalama 7,50 saniye sürdü. Bizde açık son tarihi olan 19 metnin 19'unda bu çıkarım tek başına süreyi aştı. TF-IDF'de 0/19, iki E5'te 2/19. Bugünkü sistem tablom önceden oluşturulmuş tahmin cache'i ile hesaplandı. Kullanımdan önce sözleşmenin hazırlanması ile her istek geldiğinde LLM'nin canlı çalışması iki ayrı zaman çizelgesi. Bu yüzden canlı çıkarımı ölçüp bütün sistem maliyetine katmamız gerekiyor.
+Makaleye eğitim stratejilerinin validation tablosunu, 4.200 görevli ön karşılaştırmayı ve 37.800 görevli tam karşılaştırmayı ayrı deney tabloları olarak aktarmayı planlıyorum. Policy seçimini başarı, cihaz enerjisi, gecikme ve izin ihlali kanıtları üzerinden savunacağım.
 
-## 9. Literatürde diğer çalışmalar hangi noktada?
+## Preview results | 4.200 karma görevde bütün eğitim sürümleri
+| Policy & training | Success (%) | Hard success (%) | Energy (mJ) | Latency (ms) | Violation (%) |
+| --- | --- | --- | --- | --- | --- |
+| Energy Greedy + Wait | 70,40 | 36,22 | 85,01 | 186,61 | 0,357 |
+| PPO · CL | 74,33 ± 2,87 | 50,02 | 90,53 | 278,94 | 0,348 |
+| PPO · CL + HS | 73,31 ± 3,46 | 46,16 | 86,69 | 243,24 | 0,357 |
+| PPO · CL + HS + PLR | 75,80 ± 3,18 | 49,42 | 88,05 | 313,17 | 0,348 |
+| DQN · CL | 74,30 ± 3,71 | 53,67 | 109,84 | 245,91 | 0,262 |
+| DQN · CL + HS | 74,40 ± 1,25 | 51,00 | 103,34 | 216,58 | 0,276 |
+| DQN · CL + HS + PLR | 71,67 ± 6,42 | 46,20 | 108,93 | 225,91 | 0,257 |
 
-25 Aralık 2026'da güncel literatüre tekrar baktım. Yakın çalışmaların bir kısmı bizim ilk planımızın önemli parçalarını zaten uygulamış durumda. Bunları bilerek akademik katkımı daha dar ve sınanabilir ifade ediyorum.
+> 42 karma senaryo ve 4.200 görev/seed. Her DRL sürümü beş seed. ± başarı standart sapması.
 
-| Çalışma | Onlar ne yapıyor? | Benim çalışmama etkisi |
-|---|---|---|
-| STEPS (Haziran 2026) | Doğal dilden gecikme, enerji, maliyet/güven sözleşmesi çıkarıp hedef, CPU ve bandwidth miktarını oyun teorisi ile seçiyor. | LLM + semantik sözleşme + kaynak seçimi geniş fikrinin öncülü. Bizim gerçek kaynak tahsisimiz henüz yok; yeni mekanizma farkı gerekiyor. [Makale](https://arxiv.org/abs/2606.09537) |
-| LeDRL (Mayıs/Haziran 2026) | Ağ durumuna bakan LLM'den DRL'ye guidance, attention ve Jetson prototipi. Kendi deneyinde %17'den fazla başarı artışı rapor ediyor. | Benim çıkarıcım doğal dili görüyor; karar ağı fiziksel durumu alıyor. Gerçek donanım deneyi ve aynı şartlarda literatür rakibi açık. [Makale](https://arxiv.org/abs/2605.05727v2) |
-| Jev / EdgeIntent (Eylül 2026) | 8.280 İngilizce üretilmiş ve modelce kör doğrulanmış istek, 4–8 alan, küçük karar modeli/LLM ve OCR hizmeti; medyan karar gecikmesinde kendi koşullarında %22,7–64,5 düşüş. | Küçük modelin değerini ve canlı yorumlama maliyetinin önemini gösteriyor. Bizim Türkçe insanlı referansımız küçük, final kapsam gerektiriyor. [Makale](https://arxiv.org/html/2609.22753v2) |
-| COMLLM (Nisan/Ağustos) | Sayısal MEC durumundan doğrudan eylem üreten LLM'yi SFT/GRPO ile geliştiriyor. | LLM'nin offloading geri bildirimiyle öğrenmesi üzerine yakın öncül. [Makale](https://arxiv.org/html/2604.07148v2) |
-| UGQP (28 Ekim 2026, Scientific Reports) | Çok aşamalı LLM-agent workflow'unu DAG ile gösteriyor. GNN, MaskablePPO, risk ve kuyruk durumunu kullanıyor. Kendi proxy joint başarı %51,75 ± 0,90 ve DTODRL-joint'e +4,60 puan. | Grafik, kuyruk, maskeli PPO ve risk farkındalığı zaten birlikte çalışılmış. Benim veri-durumu geçişim ve kaynak miktarı mekanizmamın tam yöntem karşılaştırmasını yapmak gerekiyor. [Yayıncı](https://doi.org/10.1038/s41598-026-78117-w) |
-| Privacy-aware MARL (19 Kasım) | Kişiye göre gizlilik, AWAC/PPO, parçalı oran ve hedef optimizasyonu. | Gizlilik ve PPO'nun birleşimi geniş anlamda mevcut. Benim koşula bağlı değişen izinlere odaklanmam gerekiyor. [Makale](https://arxiv.org/abs/2611.25800) |
-| Deadline-Aware LLM-Assisted Offloading (10 Aralık 2026) | Qwen3-4B doğrudan hedef seçiyor, geç kalan LLM cevabında Greedy fallback. Seçilmiş durumda ortalama kontrol 303,79 ms ve p95 408,54 ms. | Çok güncel öncül. Canlı karar süresi ve zaman aşımı da bilinen bir sorun. Bizde doğal dil gereksinim çıkarıcısı ayrı. [Makale](https://arxiv.org/html/2612.17007v1) |
-| SecFaaS2Fog (2023), bilgi güvenlik bağlamı (2016), anonimleştirmeli hybrid-cloud scheduling (2019) | Bilgi akışı güvenliğiyle yerleşim, başarılı dönüşüm sonrası güvenlik bağlamı değişimi, özel ve açık cloud arasına anonimleştirme yerleştirme. | Koşullu gizlilik ve veri dönüştürmenin öncülleri var. Bizim farkımızı doğal dilden derlenen izin, doğrulama sonucuyla runtime durum değişimi ve ortak CPU kararı bağlamında sınamam gerekiyor. [SecFaaS2Fog](https://doi.org/10.3390/electronics12061332) · [Information Flow Audit](https://tfjmp.org/publications/2016/ic2e.pdf) · [Patent](https://patents.google.com/patent/US10242209B2/en) |
+Hocam, ajan seçiminden önce her iki DRL algoritmasının bütün eğitim sürümlerini aynı 4.200 development görevinde ölçtüm. Her sürüm için beş seed, yani 21.000 görev değerlendirmesi var. Önceden tamamlanan benchmark'lardan aynı senaryoları aldım ve eksik senaryoları ayrıca değerlendirdim.
 
-Ben bugün bu yayınların bütün kodlarını kendi simülatörümde birebir çalıştırmadım. O nedenle onların kendi başarı oranlarını bizim %91,09 ile doğrudan sıralamam. Birinin başarısı proxy workflow kalite-risk-deadline başarısı, diğerinin başarısı hizmet tamamlama veya doğrudan hedef kararı olabilir. Çalıştıkları ağ, kullanıcı sayısı, veri, son tarih, donanım ve kaynak kısıtı farklı. Gerçek sayısal benchmark için aynı problem ve ölçütlerde literatürdeki uygulanabilir yöntemlerden en az bir öğrenen rakibi ve uygun tahsis çözümünü kendi ortak ortamıma bağlamak istiyorum. Greedy ve küçük exact/DP çözümü de güçlü kontroller olacak.
+PPO + CL + HS + PLR genel başarıda %75,80 ile en yüksek sonucu verdi. Greedy’ye göre fark 5,39 yüzde puan. Aynı konfigürasyon DQN’de %71,67 başarı sağladı. DQN’in genel başarı açısından en iyi sürümü CL + HS (%74,40), zor koşullarda en yüksek başarıyı sağlayan sürümü ise CL (%53,67). PPO + PLR, DQN + HS’ye göre cihaz başına görev enerjisini yaklaşık %14,8 azaltırken ortalama görev gecikmesi 313,17 ms; DQN + HS’de bu değer 216,58 ms. DQN + HS’nin beş seed’deki başarı standart sapması da daha düşük (1,25 yüzde puan). PPO + PLR en yüksek genel başarı ve DQN'e göre enerji avantajıyla ön adayım. DQN + HS, gecikme ve eğitim tekrarları arasındaki istikrar açısından güçlü bir aday. Bu değerlendirmeyi 37.800 görevli tam benchmark ile doğrulayacağım.
 
-25 Aralık taraması bazı yeni ön baskılar ve hakemli bir yakın workflow yayını buldu. Erişilebilir tam metni ve sürümü ayrıca belgelemek önemli. STEPS'in önceki 4 Aralık v4 incelemesi bu oturumda yeniden açılamadı; UGQP'nin yayınevi özeti görüldü fakat yöntem detayları için tam metin kontrolü açık. Natural-language koşullu kaynak tahsisi birleşiminin dünyada ilk kez yapıldığına dair kesin bir iddiam yok. Yöntemimizi somut bir mekanizma ve ölçülebilir kıyasla farklılaştıracağız.
+Tam veri tablosu ve seed sonuçları [variant comparison](../../artifacts/workflow_v1/hardware_network_100_plr_preview/variant_comparison.csv) dosyasında yer alıyor.
 
-## 10. Şu ana kadar katkım ne, neyi bundan sonra katkı olarak vermek istiyorum?
+## Semantic extraction | Qwen hangi alanları doğru çıkarıyor?
+| Qwen3-8B · QLoRA v4 | Doğru / Ölçülen | Accuracy |
+| --- | --- | --- |
+| Deadline | 3.240 / 3.240 | %100,00 |
+| Başlangıç izinleri | 1.782 / 2.160 | %82,50 |
+| Doğrulama sonrası izinler | 1.584 / 2.160 | %73,33 |
+| Tüm sözleşme (Exact match) | 2.614 / 3.240 | %80,68 |
 
-Şu ana kadar farklı Türkçe doğal dil çıkarıcılarını aynı gereksinim arayüzüne bağlayıp aynı fiziksel olaylar altında değerlendiren yeniden üretilebilir bir deney framework'ü geliştirdim. Veri üretim/split/insan etiketi ayrımını kontrol ettim, model ve politika etkisini ayrı ölçtüm. Semantik bilgiye erişimin faydasını iki fizik koşulunda gördüm. Büyük dil modelinin F1 avantajı veya farklılığı fiziksel karar motorunda kullanılan bilgiye yansımadığında karar sonucunun değişmediğini gerçek denetimle gösterdim. Güçlü ve hızlı küçük modelleri ve Greedy'yi rakip olarak tutmamın önemini gördüm.
+> 37.216 training örneği • 3.240 development örneği • 6.480 ayrılmış holdout örneği
 
-Bu, mevcut çalışmanın dürüst ve gösterilebilir teknik/deneysel katkısı. Tezin resmî başlığındaki dinamik kaynak tahsisi ve özgün yöntem mekanizması için çalışmaya devam etmem gerekiyor. İkinci danışmanımın söylediği makaleyi bu deneysel altyapıdan ve yeni sonuçlardan oluşturacağım.
+Bu Qwen eğitiminde 37.216 metin, bir epoch ve 4.652 optimizer update kullandım. Burada iki farklı soruyu yanıtlıyorum. Tüm sözleşme 3.240 isteğin 2.614’ünde doğru. İzin alanını değerlendirebildiğim 2.160 isteğin 576’sında doğrulama sonrasındaki hedef kümesi hatalı. Kalan 1.080 metinde bu alanı puanlamıyorum. Bu nedenle iki yüzdeyi aynı payda üzerinden okuyamam. Development bölümünde 12 alan ve 18 şablon ailesi var. Train bölümünde 12 alan ve 84 aile, holdout bölümünde 16 alan ve 27 aile bulunuyor. Sentetik isteklerin insan dilini ne ölçüde temsil ettiğini ayrıca sınamam gerekiyor.
 
-**Seçtiğim yeni yöntem**, işin veri durumuna ve aşamalarına bağlı değişen izinlerin kaynak tahsisiyle birlikte kullanılmasına dayanıyor. Bunu en basit örnekle şöyle anlatıyorum.
+Qwen v3 ve Qwen v4'ü aynı 3.240 development metni üzerinde de karşılaştırdım. Tam contract exact match v3'te %36,23, v4'te %80,68 oldu. QLoRA eğitimi ve veri sürümünü birlikte yenilediğim bu karşılaştırmada yuvarlanmamış değerlerle 44,44 yüzde puan artış ölçtüm.
 
-> Ham görüntü cihazda kalsın. Yerelde görüntüden tanımlı kimlik bilgileri kaldırılırsa ve çıktı doğrulanırsa, yalnız doğrulanmış çıktı bulutta analiz edilebilir. İşlemlerin tümü 500 ms içinde bitsin.
+## Scheduling results | Hangi yöntem kaç görevi başarıyla tamamladı?
+| Policy | Success (%) | Energy (mJ) | Latency (ms) | Violation (%) |
+| --- | --- | --- | --- | --- |
+| Energy Greedy + Wait | 70,05 | 81,92 | 187,88 | 0,304 |
+| Maskable PPO | 73,67 ± 2,77 | 87,58 | 289,08 | 0,295 |
+| Double DQN | 73,92 ± 3,84 | 106,14 | 248,40 | 0,242 |
 
-Bu görevin üç aşaması var: veri dönüşümü, dönüşümün doğrulanması ve görüntü analizi. Ham görüntünün buluta gitmesine izin vermiyorum. İlk aşamanın tamamlandığını bilmek tek başına sonraki aşamaya izin vermeye yetmiyor, doğrulama da başarılı olmalı. Başarısız olursa kısıtlı durum korunuyor. Gelen doğrulama sonucunu doğru veri öğesi ve ilgili aşama ile ilişkilendiren bir çalışma zamanı durum modeli kuracağım.
+> Success için ± değeri beş training seed’in standart sapmasıdır. Enerji ve gecikme görev başına ortalamadır.
 
-Eskiden tek bir sabit izin listem vardı. Bu durumda tüm görevi cihazda çalıştırmayı seçersem uygulama deadline'ı kaçırabilir, sonraki izinli bulut aşamasını kullanamam. Baştan buluta izin verirsem ham veri yasağı ihlal edilebilir. İznin zamanla ve veri durumuyla değiştiğini temsil etmek gerekiyor. Aynı anda diğeriyle CPU için yarışan işler olduğunda yerel dönüşüme ayrılan işlem payı azalabilir veya artabilir. Bu seçim sonraki aşamanın zaman bütçesini etkiliyor.
+Bir görev tamamlandığında deadline, reliability ve accuracy koşullarına bakıyorum. İzin ihlali varsa görevi başarısız sayıyorum. Energy Greedy + Wait’e göre PPO 3,62 yüzde puan, DQN 3,87 yüzde puan önde. DQN’in başarı ortalaması PPO’dan 0,25 puan yüksek. PPO ise DQN’e göre görev başına yaklaşık %17,5 daha az cihaz enerjisi tüketiyor. Energy Greedy + Wait en düşük ortalama cihaz enerjisini ve gecikmeyi verdi. Bunlar referans sözleşmeli development sonuçları.
 
-Yeni framework'ümde şu akışı kuracağım.
+## Workload analysis | PPO ve DQN yoğun yükte daha fazla görevi tamamladı
+| Policy | High load / short deadline (%) | Other scenarios (%) |
+| --- | --- | --- |
+| Energy Greedy + Wait | 32,26 | 80,35 |
+| Maskable PPO | 47,84 | 80,71 |
+| Double DQN | 50,02 | 80,44 |
 
-```mermaid
-flowchart TD
-    A["Türkçe görev metni ve politika"] --> B["Kural / küçük model / Qwen"]
-    B --> C["Aşama + koşul + izin + deadline sözleşmesi"]
-    C --> D["Sözleşme doğrulayıcı"]
-    D --> E["Çalışma zamanı veri ve aşama durumu"]
-    F["Ağ, kuyruk ve boş CPU"] --> G["Uygun eylemler + karar politikası"]
-    E --> G
-    G --> H["Hazır aşama, hedef ve CPU payı"]
-    H --> I["Ortak simülasyon / fizik"]
-    I --> E
-    I --> J["Gerçek iş akışı başarısı ve ihlal ölçümü"]
-    K["Bağımsız insan referansı"] --> J
-```
+> Yoğun ve kısa süreli grupta yük ≥ 2,5 ve deadline katsayısı ≤ 1,4. Her iki koşul birlikte aranıyor.
 
-Bu yeni mimariyi CPU üzerinde küçük testlerle uygulayacağım. İlk hedefim bir doğrulama olumlu/olumsuz geldiğinde, bir sonraki aşamanın izin maskesinin beklendiği gibi değiştiğini ve CPU miktarının iş süresini gerçekten değiştirdiğini göstermek. Sonra iki veya daha fazla işin aynı kapasiteyi paylaşması, son tarih baskısı ve ağ gürültüsü altında güçlü rakiplerle karşılaştıracağım.
+Hocam, benim için önemli bulgulardan biri genel başarı oranının yanında ağın zorlandığı durumdaki performans. Aynı 100 görevli episode’ları, offered load ve deadline factor bakımından iki grupta inceledim. Load değeri 2,5, 3,0 veya 4,0 olduğunda ve deadline factor 1,0, 1,15 veya 1,4 olduğunda görevler birbirine daha yakın zamanlarda geliyor ve tamamlanmaları için süre daha kısıtlı. Üç verification koşulu ve her hücre için üç episode ile bu grup 81 senaryo ve 8.100 görev içeriyor.
 
-Önerdiğim mekanizmada bir eylem, hazır işi/aşamayı, hedefi ve CPU miktarını seçecek. Hedefte ayrılan kaynakların toplamı kapasiteyi geçemeyecek. Önce koşulu doğrulayan durum ve kapasite kontrolü uygun eylemleri belirleyecek, ardından Greedy veya PPO gibi politika seçimi yapacak. İnsan referansını değerlendirme aşamasında kullanmaya devam edeceğim. Böylece çıkarıcı koşulu yanlış anlarsa gerçek ihlal veya fırsat kaybını görebileceğim. Doğrulama mekanizmasının hatalı çalışabileceği koşulların ayrıca deneylenmesi gerekiyor. Simülasyonun veri mahremiyeti varsayımlarını gerçek bir güvenlik sertifikası gibi sunmayacağım.
+Energy Greedy + Wait bu grupta görevlerin %32,26’sını başarıyla tamamladı. PPO %47,84, DQN %50,02 başarı sağladı. Bu, PPO için +15,58 ve DQN için +17,76 yüzde puanlık fark demek. Geri kalan 297 senaryoda üç yöntemin başarı oranı %80,35 ile %80,71 arasında. Bu koşullarda PPO'nun farkı 0,36, DQN'in farkı 0,08 yüzde puan.
 
-Bu yöntem uygulanmış ve üstünlüğü gösterilmiş bir sonuç henüz değil. Deneyle kanıtlamam gereken fark, koşullu izinleri koruyan gerçek iş akışı başarısı ve kaynak paylaşımı altında ölçülen ek karar faydası. Başarı çıkmazsa hangi değişkenin fayda sağlamadığını da araştırma sonucu olarak raporlayacağım.
+Sonuç, öğrenen yöntemlerin avantajının kaynak rekabetinin daha yoğun olduğu ve karar için zamanın kısıtlı kaldığı koşullarda büyüdüğünü gösteriyor. Greedy seçili görevin anlık maliyetini değerlendiriyor. DRL ajanları, kararların sonraki durum ve ödüllere etkisini de öğrenebiliyor. Bu mekanizmanın katkısını hangi eylemler aracılığıyla sağladıklarını ayrıca karar bazında incelemem gerekiyor. Zor alt grubu development sonuçlarını incelerken belirledim. Bir sonraki bağımsız deneyde tanımını önceden sabitleyeceğim.
 
-## 11. Şu anda tam olarak nerede takılı kaldım? Nasıl bitireceğim?
+## Hard scenario results | Zor koşullardaki kazanım beş seed’de de görüldü
+| Policy | Success range (%) | Seeds above Greedy | Energy (mJ) | Latency (ms) | Violation (%) |
+| --- | --- | --- | --- | --- | --- |
+| Energy Greedy + Wait | 32,26 | — | 82,72 | 240,05 | 0,346 |
+| Maskable PPO | 39,84–56,52 | 5/5 | 80,32 | 484,97 | 0,363 |
+| Double DQN | 43,65–54,02 | 5/5 | 103,14 | 346,66 | 0,306 |
 
-| Eksik / açık soru | İlk yapacağım iş |
-|---|---|
-| Kaynak tahsisi eksik | Birden çok eşzamanlı iş, CPU payı, kapasite ve işlem süresi fiziksel doğrulaması |
-| Yeni koşullu sözleşme henüz yok | Aşamalı izin ve veri durumu, schema, durum makinesi, maskeleme ve bağımsız referansla ihlal |
-| Küçük modeller ile LLM arasında karar farkı görülmedi | Yeni karar açısından zengin sözleşmeleri oluştur, yeni şemada model eğitim ve karşılaştırma |
-| PPO, Greedy'yi belirgin geçemedi | Aynı koşullu bilgiyi gören Greedy, küçük exact/DP, maskesiz ceza PPO; kaynak rekabeti ve geleceğe etkili iş akışlarında test |
-| İnsanlı nihai veri eksik | Yeni şema pilotu, iki insan/hakem, önceden görülmemiş kilitli test, anlaşma ve kritik alanlar |
-| Çıkarım maliyeti yüksek | GPU ve CPU'da runtime/kuyruk dahil cold/warm/cache ölç, gerçek sistem bütçesine ekle |
-| Doğrudan literatür benchmarking eksik | En yakın uygun yöntemi eşit bilgi/eylem/fizik ve seed ile yeniden üret |
-| Genelleme ve gerçekçi koşullar | Grup/domain/iş akışı/yük shift, doğrulama başarısızlığı, çok sayıda kaynak; simülasyon ve varsa gerçek mini prototip sınırı |
+> 81 ortak senaryo, 8.100 görev. PPO ve DQN için beş training seed; Greedy için bir kural tabanlı koşu.
 
-Ben Quadro makinesinde çalışmaya devam etmek istiyorum çünkü önceki GPU ortamım ve Qwen adaptörüm oradaydı. Oraya geçer geçmez her şeyi sıfırdan eğitmeyeceğim. Geçmiş veriyi, adaptörleri ve sonuçları doğrulayacağım, ardından CPU'da küçük tahsis/koşul prototipini kuracağım. Yeni sözleşme çalışıp etiketi hazır olduktan sonra küçük modeller ve Qwen eğitimine geçeceğim. Böylelikle GPU saatlerini gerçekten yeni araştırma sorusunda kullanacağım. NN politika eğitimi ve simülasyonun çoğu CPU'da yapılabilir.
+Hocam, bu avantajı yalnızca ortalama başarıya bakarak değerlendirmedim. Aynı 8.100 görevi beş PPO ve beş DQN training seed’i ile ayrı ayrı ölçtüm. PPO’nun seed bazında en düşük başarısı %39,84 ve en yüksek başarısı %56,52. DQN için bu aralık %43,65–54,02. Her iki model de beş tekrarın tamamında Energy Greedy + Wait’in %32,26 başarısını geçti. Beş eğitim tekrarı başına aynı 8.100 görev ölçüldüğünden ajan başına 40.500 görev değerlendirmesi mevcut.
 
-Sonra aynı koşullardaki yöntemleri beş bağımsız PPO eğitim seed'iyle ve yeterli fiziksel senaryoyla çalıştıracağım. Nihai insan testini ayar için kullanmadan bütün metrikleri üreteceğim. Sebebini açıklayabildiğim pozitif veya negatif sonuçları makaleme koyacağım. Çıkarıcı ile karar motorunun katkısını ayrı, ikisinin uçtan uca sonucunu birlikte raporlayacağım.
+Zor koşullarda PPO, görev başına 80,32 mJ enerji harcadı. Bu, Greedy’nin 82,72 mJ değerinden yaklaşık %2,9 ve DQN’in 103,14 mJ değerinden yaklaşık %22,1 düşük. DQN daha yüksek başarı ortalaması ve daha düşük gecikme sağlıyor. PPO’nun gecikmesi 484,97 ms ve izin ihlali oranı %0,363. Dolayısıyla PPO’nun enerji avantajıyla birlikte gecikme ve güvenlik maliyetlerini de göz önünde tutuyorum. Bu sonuçlar bağımsız nihai test öncesindeki development alt grup bulguları.
 
-## 12. Danışmanımdan hangi konularda görüş alabilirim?
+## Verification | İzin ihlalleri hangi durumda ortaya çıktı?
+| Verification koşulu | Energy Greedy + Wait | PPO | DQN |
+| --- | --- | --- | --- |
+| Tüm kontroller olumlu | 0 | 0 | 0 |
+| Doğru onay veya ret | 0 | 0 | 0 |
+| Hatalı onay | 115 | 111,4 | 91,6 |
 
-Ana araştırma yönümü kendi literatür ve deney değerlendirmemle belirledim. Danışmanımla teknik sonuca ilişkin görüş alışverişi yapmak için şu konuları somut biçimde sorabilirim.
+> Her satırda 12.600 görev var. Tabloda bir koşu başına ortalama ihlal sayısını gösteriyorum.
 
-- Hocam, bu koşullu veri-durumu ve kaynak tahsisi mekanizmasını tezimin ana hipotezi olarak ifade ediyorum. Öncelikli olarak hangi yakın öncülleri daha derin karşılaştırmamızı ve hangi kabul ölçütüne odaklanmamızı uygun görürsünüz?
-- CPU tahsisi ile resmî dinamik kaynak tahsisi kapsamını karşılayan bir prototip kuruyorum. Bilimsel kapsam açısından bant genişliğinin de dinamik tahsis edilmesi bekleniyor mu?
-- Farklı kullanıcı ve iş akışı yüklerinde, Greedy/optimizasyon ve PPO kıyasıyla yöntemin katkısını göstermek istiyorum. Deney ölçeği, gerçek sistem doğrulamasının seviyesi ve bağımsız test kapsamı için görüşleriniz nelerdir?
-- Etiketleme iki insan ve hakem ile yapılacak. Koşullu şartnamelerde etiketleme kılavuzunu, insan katılımı/veri paylaşımı şartlarını ve görev gruplarını nasıl netleştirebiliriz?
-- İkinci danışmanımla makale taslağını oluşturuyorum. Araştırma sonucu netleştiğinde tek yöntem/deney makalesi ya da insan referanslı veri ve değerlendirme odaklı makale için uygun yayın biçimi ve dergi hangisi olabilir?
+Simülatörde gerçek veri durumuyla ajanın gördüğü onayı ayrı tutuyorum. Kontrol hatalı bir onay verirse action mask yanlış bir hedefi açabiliyor. Bütün ihlaller bu koşulda oluştu. Örneğin PPO’da beş koşuda 557 ihlal gördüm. Bu sonuç gerçek bir güvenlik garantisi vermiyor. Yanlış izni açma ve gereksiz yere kapatma hatalarını ayrı inceleyeceğim.
 
-Bu sorular danışmanın tez kalitesini değerlendirmesi için. Teknik testleri başlatmak üzere ana yönteme karar verdik. Görüşme sırasında çalışan küçük yeni prototipi, final deneyler hazırsa onların tablolarını ve literatürle sınırını göstermek istiyorum.
+## Training strategy | Yoğun senaryoları daha sık gösterince ne değişti?
+| Tek eşleşmiş seed | Overall success (%) | Hard success (%) | Energy (mJ) | Latency (ms) |
+| --- | --- | --- | --- | --- |
+| Energy Greedy + Wait | 70,05 | 32,26 | 81,92 | 187,88 |
+| PPO · ana eğitim | 73,40 | 47,07 | 111,18 | 210,51 |
+| PPO · hard sampling | 77,24 | 54,20 | 86,85 | 429,04 |
+| DQN · ana eğitim | 67,33 | 43,65 | 111,27 | 234,80 |
+| DQN · hard sampling | 73,54 | 49,64 | 103,69 | 219,71 |
 
-## 13. Sunum ve makaleyi nasıl tamamlayacağım?
+> Son aşama: %30 hard sampling • Energy ve latency bütün 37.800 görev üzerinden.
 
-Sunumda önce problem ve motivasyon, sonra mevcut ve yeni mimari, veri seti, denenen modeller, metrikler, sonuçlar ve yakın literatürü anlatacağım. Ardından özgünlük adayının hangi mekanizmayla ölçüldüğünü, hangi hipotezin desteklendiğini, başarısız deneylerden ne öğrendiğimi ve hangi noktaların açık kaldığını göstereceğim. Danışman sorularımı sona bırakacağım. Böylelikle konuyu ilk defa duyan hoca önce günlük örneği anlayacak, ardından teknik ayrıntıya ulaşacak.
+Aynı seed ve aynı 378 senaryo için PPO 3,84 puan, DQN 6,21 puan kazandı. Özellikle 8.100 görevlik zor grupta hard sampling sonrasında PPO %47,07’den %54,20’ye, DQN %43,65’ten %49,64’e yükseldi. Yuvarlanmamış oranlarla artışlar sırasıyla 7,12 ve 5,99 yüzde puan. Bu tek eşleşmiş seed’de hard sampling uygulanan PPO, zor grupta Greedy’nin 21,94 ve DQN’in 4,56 yüzde puan önünde. Bütün 37.800 görev üzerinden ölçülen enerji ve gecikme sonuçlarında PPO’nun cihaz enerjisi 111,18 mJ’den 86,85 mJ’ye indi. Ortalama gecikmesi 210,51 ms’den 429,04 ms’ye yükseldi. Tekrarlarda kazanç korunursa yeni eğitim düzenini bağımsız deney öncesinde sabitleyeceğim.
 
-Makale taslağının İngilizce LaTeX biçimi şimdiden mevcut. Yeni deneyler tamamlandığında abstract ve katkı cümleleri, related work, problem formülasyonu, gerçek dinamik kaynak tahsisi/koşullu yöntem, insan veri seti ve yöntem ayarları, final tablolar/grafikler, istatistiksel testler ve limitations bölümleri güncellenecek. Daha sonra hedef yayın şablonuna taşıyacağım. Bugünkü sonuçlar 59 development görevindeki ön kanıtlar. Bilimsel makalenin son iddiası nihai bağımsız deneylerimizin gerçekten gösterdiği şey olacak.
+## Araştırma planı | Uçtan uca değerlendirmeyi nasıl tamamlayacağım?
+| Adım | Ölçeceğim etki |
+| --- | --- |
+| 1   Tekrarlar ve ölçek | Aynı kazanım farklı seed’lerde ve 200, 400, 800, 1.600 görevde sürüyor mu? |
+| 2   Semantic ablation | Aynı göreve referans sözleşme, kural tabanlı çıkarım ve Qwen çıktısı verirsem ne değişiyor? |
+| 3   End-to-end evaluation | Qwen’in karar süresi ve hataları başarıya, enerjiye ve izin ihlallerine nasıl yansıyor? |
+| 4   Independent test | Yöntemleri sabitledikten sonra ayrılmış veride eşleştirilmiş farklar ve güven aralıkları ne gösteriyor? |
 
-## 14. Görüşmede kısa giriş ve muhtemel sorular
+> Ölçek deneyinde cihaz ve sunucu sayıları sabit. Görev sayısı artıyor.
 
-**Giriş konuşmam:** “Hocam, benim amacım bir edge ağında gelen hesaplama görevini, kullanıcının doğal dille anlattığı istekleri kullanarak en uygun yerde çalıştırmak ve kaynakları dinamik yönetmek. Şimdiye kadar Türkçe görev gereksinimlerinin çıkarılması için veri seti ve insan referansı hazırladım. Birçok küçük modeli ve görevimize özel eğittiğim Qwen'i aynı karar framework'üne bağladım. Semantik bilgiye erişimin güvenilirlik, gecikme ve başarıya katkısını ölçtüm. Önemli bir sonuç gördüm: doğru gereksinim bilgisi başarıyı artırıyor, ancak güçlü küçük modeller ve Qwen aynı etkin karar bilgisini ürettiği için büyük modelin ek avantajını henüz gösteremedim. PPO da güçlü Greedy karşısında net avantaj göstermedi. Yeni yönüm koşullu veri izinleri ve paylaşılan CPU tahsisiyle daha anlamlı, çok aşamalı karar problemi kurmak. Bunu mevcut altyapıda uygulayıp kontrol deneyleriyle test edeceğim.”
+Tez başlığındaki LLM yönlendirmesinin değerini ikinci ve üçüncü adımla ölçeceğim. Aynı istek için kurallarla ve Qwen ile elde ettiğim sözleşmeleri aynı scheduler’a vereceğim. Geçersiz veya çelişkili bir istek gelirse hangi durumda işlemi durduracağımı ve bunu nasıl puanlayacağımı da önceden belirlemeliyim. Metin ve simülasyon için ayrı holdout kullanacağım.
 
-**Hocam “Senin özgün katkın tam olarak ne?” derse:** “Bugün ölçülen katkım, farklı Türkçe çıkarıcıları ve karar yöntemlerini aynı fizik ve insan referansıyla bağlantılı değerlendirmem, semantik bilginin etkisini ayrıştırmam ve aynı karar girdilerinin neden aynı sistem sonucunu verdiğini göstermem. Ana yöntem katkısı olarak doğal dilden çıkarılan, doğrulanmış veri durumuyla değişen izinleri ortak CPU tahsisi ve aşama/hedef kararıyla birlikte değerlendireceğim. En yakın workflow ve bilgi akışı yöntemleri ile aynı şartlarda karşılaştırarak farkı kanıtlamak istiyorum.”
+## Danışman görüşmesi | Tezde hangi iddiayı sınamak istiyorum?
+| Danışmanımla netleştireceğim konu | Benim önerim |
+| --- | --- |
+| Ana katkı | Türkçe istekteki koşulu doğrulama sonucuna bağlayıp izin verilen hedefleri çalışma sırasında güncellemek. |
+| Model seçimi | Önce izin ihlali sınırını belirlemek. Ardından başarı, cihaz enerjisi ve gecikmeyi birlikte değerlendirmek. |
+| Kanıt düzeyi | Ayrılmış sentetik testte karar süresini de ölçmek, insan verisiyle dış geçerliliği daha sonra sınamak. |
 
-**“Qwen'i niye kullanıyorsun, küçük model daha hızlı?”** “Bunu deneyle araştırıyorum. Basit sekiz alanlı mevcut görevde küçük model çok güçlü çıktı. Yeni koşul ve aşama ilişkilerini çıkaran yapıda Qwen'in daha iyi karar bilgisi üretebilmesi ihtimalini sınayacağım. Büyük modelin süre ve enerji maliyeti dahil ek değer sağlamadığı durumları da raporlayacağım.”
+> En büyük açık, yanlış bir iznin gerçek karar hattında kaç görevi etkilediğini ölçmek.
 
-**“Dinamik kaynak tahsisi yaptın mı?”** “Mevcut kodda hedef seçimi tamamlandı. CPU kapasitesi paylaşımı ve tahsis miktarının eylem olarak seçilmesi yeni uygulama işim. Bu, resmî başlığımın kapanması için birinci önceliğim.”
+Hocam, şu aşamada PPO’nun yoğun koşullarda Greedy’ye karşı avantajını ve DQN’e göre enerji kazancını gösterebiliyorum. Danışmak istediğim konu, ihlal için hangi toleransı kabul edeceğimiz. Eğer sıfır ihlal şartsa hatalı onay durumunda nasıl davranacağımızı önce çözmemiz gerekiyor. Son yöntem seçimini bu ölçüte göre yapmayı öneriyorum.
 
-**“Gerçek veri mi kullandın?”** “Dört fiziksel veri kaynağı gerçek iz ve ölçümler içeriyor. Türkçe görev metinlerim kontrollü üretim ve yeniden yazımdan oluşuyor. İnsanlar seçilmiş kayıtları bağımsız olarak etiketledi, 59 geliştirme metni bugün hakemli değerlendirme kanıtı. Fiziksel eşleme ve kuyruk/enerji/arıza modeli simülasyondur. Final test ve canlı sistem ölçümünü tamamlamak için yöntem planım var.”
+## Appendix | Hardware-informed simulation parameters
+| Parameter | Device | Edge | Cloud |
+| --- | --- | --- | --- |
+| Node count | 50 | 5 | 1 |
+| Reference platform | Raspberry Pi 4B | Jetson Orin Nano Super | AWS EC2 c7i.4xlarge |
+| Nominal CPU | 4 × 1,8 GHz | 6 × 1,7 GHz | 8 × 3,2 GHz |
+| Modeled capacity | 1,8 Gcycles/s | 10,2 Gcycles/s | 25,6 Gcycles/s |
+| Reference RAM | 4 GB | 8 GB | 32 GiB |
+| CPU share per task | 100% (1 core) | 50% / 100% | 50% / 100% |
 
-**“Literatürü geçtin mi?”** “Ortak kendi deney ortamımda güçlü yöntem karşılaştırmalarını yaptım. Güncel yayınların veri/method sonuçlarını inceledim. Sayısal üstünlük iddiası için literatür algoritmalarının ortak eylem ve ölçütler altında uyarlanmış kıyasını yapmam gerekiyor. Yeni çalışmada bunu deney planına ekledim.”
+> CPU pool idealizasyonu. GPU, RAM contention ve gerçek RF ölçümleri modellenmedi.
 
-**“Ne zaman makaleye dönüşecek?”** “İlk LaTeX taslağı hazır. Final insan testi, dinamik kaynak tahsisi ve seçtiğim yeni mekanizmanın karşılaştırmalarını tamamladığımda aynı taslağa gerçek sonuçları ekleyip hem sunumu hem de makaleyi yayın düzeyine getireceğim.”
+Kaynak tahsisinde bir Edge server’ın 10,2 Gcycles/s kapasitesinin yarısını ayırırsam 5,1 Gcycles/s kullanıyorum. Tamamını verirsem 10,2 Gcycles/s kullanılıyor. Aynı sunucuda payların toplamı %100’ü geçemez. Cloud için toplam 25,6 Gcycles/s varsayıyorum. RAM değerleri referans donanımı tarif ediyor. Gerçek cihaz, sürücü ve işletim sistemi performansını ölçmedim. Donanım referansları [12–14].
 
-## 15. Kaldığım yerin dosyaları ve devam planı
+## Appendix | State, action and reward
+| Bileşen | Deneyde kullandığım bilgi veya karar |
+| --- | --- |
+| State | Kalan süre, işlem ve transfer maliyeti, izinler, boş CPU payı, kuyruk, cihaz enerji bütçesi |
+| Action | Workflow + hedef + CPU payı veya Wait; kullanılabilir eylemlere action mask |
+| Device energy | CPU 0,9 W; Tx 0,5 W; Rx 0,3 W; idle 0,05 W (model varsayımı) |
+| Terminal reward | S − 2V − I − 0,05(E/0,05) − 0,1(T/0,5) |
 
-- [Quadro'da adım adım görev listesi](../QUADRO_NIHAI_GOREV_LISTESI.md)
-- [Ayrıntılı teknik kanıtlar ve güncel literatür](CALISMAYI_HATIRLAMA_VE_DANISMAN_NOTU.md)
-- [Güncel semantik deney](../../phase_reports/SEMANTIC_PREFLIGHT_RESULTS_2026_12_02.md) ve [offloading deney raporu](../../phase_reports/OFFLOADING_PREFLIGHT_RESULTS_2026_12_02.md)
-- [20 slayt ön sunum](Tez_Danisman_Sunumu_2026-12-25.pptx)
-- [Makale LaTeX dosyası](makale/main.tex) ve [derlenmiş taslak PDF](makale/main.pdf)
+> S: success, V: violation, I: incomplete, E: device energy (J), T: latency (s).
 
-Bu anlatımdaki sayılar kayıtlı deneylerden alınmıştır. Q2–Q8 yeni araştırma işleri tamamlanınca metin, sunum ve makale birlikte güncellenecek.
+Bu terminal ödülüne gözlenen ilerlemeye bağlı dispatch shaping ve kaynak/bekleme cezaları ekleniyor. Ana konfigürasyonda gamma 0,999, her eğitim için 65.536 adım, her yöntem için 5 seed, 32 teacher episode, 3 teacher epoch var. PPO imitation weight 0,1 ve DQN 3-step return kullanıyor. Buradaki formül terminal bileşenini gösteriyor. Tam uygulama `src/task_offloading/env/workflow.py` dosyasında. Eğitim verisi ayrı bir sabit metin tablosu yerine episode sırasında üretilen simülasyon durumları ve geçişlerden oluşuyor.
+
+## Appendix | İlk CPU tahsisi deneyinde ne öğrendim?
+| Scheduler | Success (%) | Latency (ms) | Energy (mJ) |
+| --- | --- | --- | --- |
+| EDF · Fixed share | 26,91 | 316,03 | 7,32 |
+| EDF · Dynamic (full) | 39,59 | 277,93 | 3,83 |
+| EDF · Adaptive share | 35,87 | 296,53 | 5,44 |
+| FIFO · Fixed share | 25,54 | 346,33 | 7,32 |
+| FIFO · Dynamic (full) | 36,57 | 315,46 | 3,83 |
+
+> 8.100 episode, yöntem başına 113.400 görev • Önceki prototip
+
+İlk EDF deneyinde sabit CPU payından daha fazla pay verebilen yönteme geçince başarı 12,68 puan arttı. Bu deneyde dynamic (full) bütün dispatch’lerde iki payı da kullandı. Adaptive ise yarım veya tam pay arasında seçim yaptı. Bu nedenle ilk sonuç, daha büyük CPU tahsisinin faydasını gösteriyor. Birden fazla görevin aynı anda kaynak kullanmasının avantajını yeni topolojide ayrıca ölçmem gerekiyor. Geçmiş deneyin kapasite ve iş yükü bugünkü 50/5/1 benchmark’tan farklı.
+
+## Appendix | Koşullu izin mekanizmasının ilk sonuçları
+| Policy · dynamic CPU + wait | Success · stress (%) | Success · relaxed (%) | Violation · relaxed (%) |
+| --- | --- | --- | --- |
+| Strict | 19,71 | 35,70 | 0,000 |
+| Loose | 41,79 | 66,58 | 16,332 |
+| Conditional | 48,59 | 77,00 | 0,834 |
+
+> Her süre koşulunda 8.100 episode ve yöntem başına 113.400 görev • Önceki prototip
+
+Bu deneyde Strict başlangıçtaki izinleri korudu. Loose doğrulama sonucunu beklemeden sonraki izinleri açtı. Conditional doğrulama sonucunu kullandı. Üç yöntemde aynı CPU ve Wait stratejisiyle izin modelini karşılaştırdım. Geniş deadline koşulunda Conditional, Loose’a göre hem daha fazla görevi başarıyla tamamlıyor hem de daha düşük ihlal oranına sahip. Sıkı izinlerin sıfır ihlal avantajı var fakat başarı oranı düşük. Hatalı onay nedeniyle Conditional’da hâlâ ihlal oluşuyor. Bu sonuçların yeni topolojideki ablation ile doğrulanması gerekiyor.
+
+## Appendix | Literature-based improvements
+| Yöntem | Projedeki durum |
+| --- | --- |
+| Curriculum Learning [10] | Uygulandı; eşleşmiş kontrol ölçüldü. |
+| Hard sampling | Son aşamada %30 zor koşul; tek seed pilot tamamlandı. |
+| Maskable PPO [11] | Geçersiz eylemler için action mask kullanılıyor. |
+| Prioritized Level Replay [15] | CL + HS ile birlikte uygulandı. PPO ve DQN eğitimleri tamamlandı. |
+| Prioritized Experience Replay [16] | Aday; DQN önem skorlu replay henüz ayrı deneyle doğrulanmadı. |
+| Risk-sensitive optimization | Zor alt grupları inceleme var. CVaR eğitimi henüz doğrulanmadı. |
+
+> Yöntemi seçerken kazanımın bağımsız testte ve farklı seed’lerde sürmesini arıyorum.
+
+Hard Sampling sabit bir örnekleme olasılığı kullanıyor. PLR uyarlamam ise geçmiş senaryolara öğrenme hatası ve yeniden görülme süresine göre dinamik öncelik atıyor. CVaR, kötü sonuçların kuyruğuna göre risk ölçüsü tanımlar. Prioritized Experience Replay ve CVaR ayrı araştırma adayları.
+
+## Appendix | Danışman soruları: yöntem ve altyapı
+**Neden Energy Greedy + Wait yeterli olmayabilir?** Greedy o anki iş için süre ve enerji maliyetini gözeterek uygun bir seçim yapıyor. Yoğun yükte bir göreve yaptığı CPU tahsisi sonraki işleri etkileyebiliyor. 8.100 görevlik yoğun alt grupta öğrenen yöntemlerin başarı farkını ölçtüm. Karar bazında hangi CPU eylemlerinin bu farkı oluşturduğuna bakacağım.
+
+**PPO neden tercih edilecek?** DQN’in bugünkü genel başarı ortalaması biraz yüksek. PPO’nun düşük cihaz enerjisi ve zor örneklemedeki pilot kazanımı bir tercih gerekçesi olabilir. Beş eşleşmiş tekrar ve bağımsız testten sonra karar vereceğim.
+
+**Wait eylemi ne kazandırıyor?** CPU boşalacağı biliniyorsa görev hemen pahalı bir yere gönderilmeden bekleyebilir. Bir sonraki simülatör olayına geçiyor ve süre azalıyor. Ortak karşılaştırmada üç yönteme de bu imkânı verdim.
+
+**Gerçek donanımda mı çalıştın?** DRL ve Qwen eğitimini bilgisayarlarda yaptım. Offloading için 50 Device, 5 Edge ve 1 Cloud kapasitesini olay tabanlı simülasyonda temsil ettim. Enerji ve ağ parametreleri model varsayımları.
+
+## Appendix | Danışman soruları: veri ve bilimsel katkı
+**Qwen %80,68 ise neden %73,33 de yazıyor?** İlki tüm sözleşme exact match (2.614/3.240), ikincisi değerlendirmeye uygun 2.160 örnekte doğrulama sonrası izin kümelerinin eşleşmesi (1.584/2.160). İzin hatası doğrudan offloading hatasına dönüşebilir.
+
+**Neden sentetik veri kullandın?** İzin, deadline ve doğrulama hatalarını denetimli biçimde çeşitlendirebiliyorum. Eğitim/development/holdout şablon ailelerini ayrı tuttum. Bu deney sistemin kurgulanan koşullardaki davranışını ölçüyor. Gerçek kullanıcı dağılımındaki başarının ayrıca sınanması gerekiyor.
+
+**Tezdeki yenilik ne?** En yakın öncüllere göre incelenen özgül hipotez, doğal dilden çıkarılmış bir iş akışında verification ile değişen izinlerin dinamik CPU tahsisi ve offloading kararına etkisi. Ablation ve yakın yöntem benchmark’ları tamamlandığında katkının derecesi belirlenecek.
+
+**%80 başarı hedefi karşılandı mı?** Ana geliştirme karşılaştırmasındaki genel ortalamalar hedefin altında. Tek seed hard sampling pilotunda PPO %77,24. Birden fazla seed ve bütün iş yüklerinde sağlam sonuç hedefliyorum.
+
+## Appendix | Task list: 29 Aralık ilerleme durumu
+| Task | Durum |
+| --- | --- |
+| Q0–Q4 · Prototip ve baseline | Mekanizmalar mevcut; yakın literatür yöntemi eşleştirme açık. |
+| Q5–Q6 · Veri ve semantic extractor | Sentetik split ve Qwen v4 development tamamlandı. 6.480 holdout metni üzerinde bağımsız test sürüyor. |
+| Q7 · DRL benchmark | Ana benchmark ve 4.200 görevli tüm sürüm ön benchmark'ı tamamlandı. HS tam benchmark sürüyor. PLR tam benchmark duraklatıldı. Deadline-aware PPO ve PER-DQN eğitiliyor. |
+| Q8 · Bağımsız sonuç | Qwen–DRL integration pilotu ve Contract Validator uygulanmış durumda. Policy seçimi, bağımsız end-to-end evaluation ve canlı inference maliyeti açık. |
+| Q9–Q10 · Sunum ve makale | Güncel danışman sunumu hazır. Nihai makale deney kanıtlarını bekliyor. |
+
+Qwen v4'ün development setindeki 3.240 metinde açık izin yasakları ve aşama koşullarını kontrol eden Contract Validator geliştirdim. Exact Contract Accuracy %80,68'den %89,54'e yükseldi. Base/verified tier overgrant 93/239'dan 0/0'a, stage mismatch sayısı 53'ten 0'a düştü. Bu sonuç geliştirme verisine aittir. Bazı desteklenen isteklerin reddedilmesi ve eksik izin çıkarımı devam ediyor. Aynı 2.100 görev üzerinde ham ve doğrulanmış sözleşmenin Greedy, PPO ve DQN'e etkisini ölçüyorum. Aynı state/action arayüzünü kullanan yeni policy checkpoint'lerini Qwen'i yeniden eğitmeden bağlayabiliyorum.
+
+Ölçek aktarımında 200, 400, 800 ve 1.600 görev için kısmi kayıtlar var. Kesin karşılaştırma için bütün yöntemlerin ortak senaryo setini tamamlaması gerekiyor. Qwen v3’ün v4 development setindeki ölçümü ve PLR PPO/DQN eğitimleri tamamlandı. 4.200 görevli ortak ön benchmark sonrasında yeni eğitimleri başlattım; sonuçları aynı görevlerde değerlendireceğim.
+
+## References | Semantic-aware edge orchestration
+[1] Bocci, A., Forti, S., Ferrari, G.-L. & Brogi, A. (2023). Declarative Secure Placement of FaaS Orchestrations in the Cloud-Edge Continuum. Electronics, 12(6), 1332. https://doi.org/10.3390/electronics12061332
+
+[2] Qi, H. et al. (2026). STEPS: Semantic Contract-Guided Scheduling for LLM-Assisted Natural Language-Driven Edge AI Services. arXiv:2606.09537v2. https://arxiv.org/abs/2606.09537v2
+
+[3] Guo, H., Xu, K., Ge, Z. & Yang, L. (2026). LLM-Enhanced Deep Reinforcement Learning for Task Offloading in Collaborative Edge Computing. arXiv:2605.05727v2. https://arxiv.org/abs/2605.05727v2
+
+[4] Li, D. et al. (2026). Replacing Large Language Models with Jev Decision Models for Low-Latency Edge Service Orchestration. arXiv:2609.22753v2. https://arxiv.org/abs/2609.22753v2
+
+## References | Workflow, deadline and training
+[5] Yu, B., Wang, S., Wang, N. et al. (2026). Graph-structured, risk-aware edge offloading for smart-city LLM-agent workflows. Scientific Reports. https://doi.org/10.1038/s41598-026-78117-w
+
+[6] Shafaie, D. et al. (2026). Deadline-Aware LLM-Assisted Task Offloading for Multi-access Edge Computing. arXiv:2612.17007. https://arxiv.org/abs/2612.17007
+
+[7] Dettmers, T., Pagnoni, A., Holtzman, A. & Zettlemoyer, L. (2023). QLoRA: Efficient Finetuning of Quantized LLMs. NeurIPS. https://arxiv.org/abs/2305.14314
+
+[8] Schulman, J. et al. (2017). Proximal Policy Optimization Algorithms. arXiv:1707.06347. https://arxiv.org/abs/1707.06347
+
+## References | DRL training and hardware
+[9] van Hasselt, H., Guez, A. & Silver, D. (2016). Deep Reinforcement Learning with Double Q-learning. AAAI. https://arxiv.org/abs/1509.06461
+
+[10] Bengio, Y., Louradour, J., Collobert, R. & Weston, J. (2009). Curriculum Learning. ICML. https://icml.cc/2009/papers/119.pdf
+
+[11] Huang, S. & Ontañón, S. (2020). A Closer Look at Invalid Action Masking in Policy Gradient Algorithms. arXiv:2006.14171. https://arxiv.org/abs/2006.14171
+
+[12] Raspberry Pi. Raspberry Pi 4 Model B. https://www.raspberrypi.com/products/raspberry-pi-4-model-b/
+
+[13] NVIDIA. Jetson Orin. https://www.nvidia.com/en-us/autonomous-machines/embedded-systems/jetson-orin/
+
+[14] AWS. Amazon EC2 C7i instances. https://aws.amazon.com/ec2/instance-types/c7i/
+
+## References | Candidate methods and additional recent works
+[15] Jiang, M., Grefenstette, E. & Rocktäschel, T. (2021). Prioritized Level Replay. ICML. https://arxiv.org/abs/2010.03934
+
+[16] Schaul, T., Quan, J., Antonoglou, I. & Silver, D. (2016). Prioritized Experience Replay. ICLR. https://arxiv.org/abs/1511.05952
+
+[17] Gao, C. & Easwaran, A. (2025). Energy-Efficient Joint Offloading and Resource Allocation for Deadline-Constrained Tasks in Multi-Access Edge Computing. arXiv:2509.11162. https://arxiv.org/abs/2509.11162
+
+[18] Yang, N., Cheng, C. & Zhang, H. (2026). Multi-Turn Reasoning LLMs for Task Offloading in Mobile Edge Computing. arXiv:2604.07148v2. https://arxiv.org/abs/2604.07148v2
+
+[19] Wu, Q. et al. (2025). Large Language Model-Based Task Offloading and Resource Allocation for Digital Twin Edge Computing Networks. arXiv:2507.19050. https://arxiv.org/abs/2507.19050
+
+[17] enerji tasarrufunu deadline ve kaynak kısıtları altında birlikte ele alıyor. [18] görev boşaltma kararını LLM üzerinde çok turlu öğrenme ile geliştiriyor. [19] birden fazla araçtan gelen işleri Lyapunov optimization ile düzenliyor. Bu üç çalışma da kaynak ve gecikme dengesinin araştırma açısından önemini destekliyor.
+
+## Evidence | Deney kayıtları ve devam durumu
+- [Ana benchmark manifest](../../artifacts/workflow_v1/hardware_network_100_dev/manifest.json) ve [ham kayıt](../../artifacts/workflow_v1/hardware_network_100_dev/results.json)
+- [Karşılaştırma tablosu](../../artifacts/workflow_v1/hardware_network_100_dev/model_karsilastirma_20261229.csv)
+- [CPU benchmark](../../artifacts/workflow_v1/cpu_benchmark_verified/summary.json) ve [conditional permission benchmark](../../artifacts/workflow_v1/conditional_wait_relaxed/summary.json)
+- [Hard sampling pilot](../../artifacts/workflow_v1/hardware_network_100_hard_pilot/results.json)
+- [Hard Sampling tekrarları](../../artifacts/workflow_v1/hardware_network_100_hard_repeats/manifest.json) ve [PLR eğitim manifesti](../../artifacts/workflow_v1/hardware_network_100_plr/manifest.json)
+- [Qwen v4 development](../../artifacts/workflow_v1/qwen_workflow_v4_development_eval/results.json) ve [veri ayrımı](../../artifacts/workflow_v1/synthetic_workflow_text_v4/summary.json)
+- [Qwen v3’ün v4 development setindeki ölçümü](../../artifacts/workflow_v1/qwen_workflow_v3_on_v4_development_eval/results.json)
+- [Önceki danışman görüşmesi notları](CALISMAYI_HATIRLAMA_VE_DANISMAN_NOTU.md)
+- [Araştırma task list](../QUADRO_NIHAI_GOREV_LISTESI.md)
+
+> 29.12.2026 itibarıyla yeni seed ve ölçek değerlendirmelerinden yalnızca tamamlanmış ortak sonuçları sunuma alacağım.
+
+Q2 ve Q3 için kaynak tahsisi, koşullu izinler ve workflow simülatörünü geliştirdim. Q6 için yeni Qwen eğitimi, v3/v4 development karşılaştırması ve Contract Validator geliştirme ölçümü tamamlandı. Q7 için ana benchmark ve 4.200 görevli ön benchmark tamamlandı. HS tam benchmark, ölçek testi ve yeni deadline-aware PPO/PER-DQN eğitimleri sürüyor. Q8 için integration pilotu, bağımsız holdout, nihai policy seçimi, canlı inference ve kontrollü ablation çalışmaları açık. Q9 için danışman sunumunu hazırladım. Q10'da nihai kanıt doğrulandığında makale taslağını güncelleyeceğim.

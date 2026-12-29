@@ -20,6 +20,7 @@ from pathlib import Path
 
 import numpy as np
 import torch
+import gymnasium as gym
 from run_conditional_workflow_benchmark import (
     FIXED_ARRIVAL_REFERENCE_GHZ,
     FIXED_BACKHAUL_MBPS,
@@ -475,6 +476,122 @@ def make_sim(
     return WorkflowSimulator(physical, flows, verification=events)
 
 
+class PrioritizedLevelReplay:
+    """Replay observed training scenarios using learning error and staleness."""
+
+    replay_probability = 0.5
+    staleness_weight = 0.1
+
+    def __init__(self) -> None:
+        self.scores: dict[int, float] = {}
+        self.last_sampled: dict[int, int] = {}
+        self.draws = 0
+        self.replayed = 0
+        self.updates = 0
+
+    def sample(self, fresh_seed: int, rng: np.random.Generator) -> int:
+        self.draws += 1
+        seed = fresh_seed
+        if self.scores and rng.random() < self.replay_probability:
+            levels = sorted(self.scores, key=self.scores.__getitem__, reverse=True)
+            ranks = 1.0 / np.arange(1, len(levels) + 1)
+            ages = np.asarray(
+                [self.draws - self.last_sampled[level] for level in levels],
+                dtype=float,
+            )
+            probabilities = (
+                (1 - self.staleness_weight) * ranks / ranks.sum()
+                + self.staleness_weight * ages / ages.sum()
+            )
+            seed = int(rng.choice(levels, p=probabilities))
+            self.replayed += 1
+        self.last_sampled[seed] = self.draws
+        return seed
+
+    def update(self, levels, errors) -> None:
+        by_level: dict[int, list[float]] = {}
+        for level, error in zip(levels, errors, strict=True):
+            if level is not None:
+                by_level.setdefault(level, []).append(abs(float(error)))
+        for level, values in by_level.items():
+            score = float(np.mean(values))
+            self.scores[level] = 0.5 * (
+                self.scores.get(level, score) + score
+            )
+        self.updates += len(by_level)
+
+    def summary(self) -> dict:
+        return {
+            "unique_levels": len(self.last_sampled),
+            "scored_levels": len(self.scores),
+            "draws": self.draws,
+            "replayed": self.replayed,
+            "score_updates": self.updates,
+        }
+
+
+class LevelReplayWorkflowEnv(WorkflowEnv):
+    """Enable level replay only in the full-diversity curriculum stage."""
+
+    def __init__(self, factory, **options):
+        super().__init__(factory, **options)
+        self.level_replay = PrioritizedLevelReplay()
+        self.training_level: int | None = None
+
+    def reset(self, *, seed=None, options=None):
+        gym.Env.reset(self, seed=seed)
+        scenario_seed = int(self.np_random.integers(0, 2**31))
+        self.training_level = None
+        if self.factory.keywords.get("curriculum_level", 2) == 2:
+            scenario_seed = self.level_replay.sample(scenario_seed, self.np_random)
+            self.training_level = scenario_seed
+        return self.start_scenario(self.factory(scenario_seed)), {}
+
+    def step(self, action):
+        result = super().step(action)
+        result[-1]["training_level"] = self.training_level
+        return result
+
+
+class PrioritizedTransitionReplay:
+    """Proportional replay with importance-sampling correction for Double DQN."""
+
+    def __init__(self, capacity: int, seed: int, alpha: float = 0.6):
+        self.capacity = capacity
+        self.alpha = alpha
+        self.items: list[tuple] = []
+        self.priorities = np.zeros(capacity, dtype=np.float64)
+        self.position = 0
+        self.max_priority = 1.0
+        self.rng = np.random.default_rng(seed)
+        self.samples = 0
+
+    def __len__(self):
+        return len(self.items)
+
+    def append(self, transition):
+        if len(self.items) < self.capacity:
+            self.items.append(transition)
+        else:
+            self.items[self.position] = transition
+        self.priorities[self.position] = self.max_priority
+        self.position = (self.position + 1) % self.capacity
+
+    def sample(self, count: int, beta: float):
+        weights = self.priorities[:len(self)] ** self.alpha
+        probabilities = weights / weights.sum()
+        indices = self.rng.choice(len(self), size=count, p=probabilities)
+        correction = (len(self) * probabilities[indices]) ** (-beta)
+        correction /= (len(self) * probabilities.min()) ** (-beta)
+        self.samples += count
+        return [self.items[i] for i in indices], indices, correction.astype(np.float32)
+
+    def update(self, indices, errors):
+        priorities = np.abs(np.asarray(errors, dtype=np.float64)) + 1e-6
+        self.priorities[indices] = priorities
+        self.max_priority = max(self.max_priority, float(priorities.max()))
+
+
 def teacher_action(env: WorkflowEnv, deferred: set[str]) -> int:
     """Choose exactly the wait-aware EDF heuristic's next environment action."""
     sim = env.sim
@@ -803,6 +920,8 @@ def train_dqn(
     curriculum: bool = False,
     stage_ends: tuple[int, ...] = (),
     stage_output: Path | None = None,
+    prioritized_experience_replay: bool = False,
+    replay_statistics: dict | None = None,
 ) -> nn.Module:
     random.seed(seed)
     np.random.seed(seed)
@@ -848,7 +967,11 @@ def train_dqn(
                 loss.backward()
                 optimizer.step()
     target.load_state_dict(online.state_dict())
-    replay: deque = deque(maxlen=20000 if shared else 50000)
+    capacity = 20000 if shared else 50000
+    replay = (
+        PrioritizedTransitionReplay(capacity, seed + 100000)
+        if prioritized_experience_replay else deque(maxlen=capacity)
+    )
     pending: deque = deque()
     best_state = None
     best_score = None
@@ -871,24 +994,30 @@ def train_dqn(
             with torch.no_grad():
                 values = online(torch.as_tensor(obs)).numpy()
             action = int(np.argmax(np.where(mask, values, -np.inf)))
-        new_obs, reward, done, _, _ = env.step(action)
+        new_obs, reward, done, _, info = env.step(action)
         next_mask = np.zeros(n_act, dtype=bool) if done else env.action_masks()
-        pending.append((obs, action, reward, new_obs, done, next_mask))
+        pending.append((obs, action, reward, new_obs, done, next_mask,
+                        info.get("training_level")))
         while len(pending) >= nstep or (done and pending):
             window = list(pending)[:nstep]
             x0, a0 = window[0][:2]
             discounted = sum(gamma**i * item[2] for i, item in enumerate(window))
-            y0, terminal0, mask0 = window[-1][3:]
+            y0, terminal0, mask0 = window[-1][3:6]
             replay.append(
-                (x0, a0, discounted, y0, terminal0, mask0, gamma ** len(window))
+                (x0, a0, discounted, y0, terminal0, mask0,
+                 gamma ** len(window), window[0][6])
             )
             pending.popleft()
         obs = new_obs
         if done:
             obs, _ = env.reset()
         if len(replay) >= 128 and step % 4 == 0:
-            batch = random.sample(replay, 64)
-            x, a, r, y, terminal, masks, discounts = zip(*batch, strict=True)
+            if prioritized_experience_replay:
+                beta = 0.4 + 0.6 * step / max(1, steps - 1)
+                batch, indices, correction = replay.sample(64, beta)
+            else:
+                batch = random.sample(replay, 64)
+            x, a, r, y, terminal, masks, discounts, levels = zip(*batch, strict=True)
             x_t = torch.as_tensor(np.array(x))
             y_t = torch.as_tensor(np.array(y))
             mask_t = torch.as_tensor(np.array(masks))
@@ -903,7 +1032,16 @@ def train_dqn(
                     + torch.as_tensor(discounts, dtype=torch.float32) * future
                 )
             predicted = online(x_t).gather(1, torch.as_tensor(a)[:, None]).squeeze(1)
-            loss = nn.functional.smooth_l1_loss(predicted, expected)
+            if isinstance(env, LevelReplayWorkflowEnv):
+                env.level_replay.update(
+                    levels, (predicted.detach() - expected).abs().numpy()
+                )
+            if prioritized_experience_replay:
+                replay.update(indices, (predicted.detach() - expected).numpy())
+                errors = nn.functional.smooth_l1_loss(predicted, expected, reduction="none")
+                loss = (errors * torch.as_tensor(correction)).mean()
+            else:
+                loss = nn.functional.smooth_l1_loss(predicted, expected)
             if shared and examples is not None:
                 demonstrations = rng.integers(len(actions), size=32)
                 logits = online(
@@ -950,6 +1088,8 @@ def train_dqn(
                 }
     if best_state is not None:
         online.load_state_dict(best_state)
+    if prioritized_experience_replay and replay_statistics is not None:
+        replay_statistics.update(samples=replay.samples, max_priority=replay.max_priority)
     return online
 
 
@@ -960,13 +1100,23 @@ def curriculum_stage(step: int, total: int, stage_ends: tuple[int, ...] = ()) ->
 
 
 class TrainingProgress(BaseCallback):
-    def __init__(self, factory=None, steps: int = 1, stage_ends: tuple[int, ...] = ()):
+    def __init__(self, factory=None, steps: int = 1, stage_ends: tuple[int, ...] = (),
+                 level_replay: PrioritizedLevelReplay | None = None):
         super().__init__()
         self.factory = factory
         self.steps = steps
         self.stage_ends = stage_ends
+        self.level_replay = level_replay
+        self.rollout_levels: list[int | None] = []
+
+    def _on_rollout_start(self) -> None:
+        self.rollout_levels.clear()
 
     def _on_step(self) -> bool:
+        if self.level_replay is not None:
+            self.rollout_levels.extend(
+                info.get("training_level") for info in self.locals["infos"]
+            )
         if self.factory is not None:
             self.factory.keywords["curriculum_level"] = curriculum_stage(
                 self.num_timesteps, self.steps, self.stage_ends
@@ -974,6 +1124,12 @@ class TrainingProgress(BaseCallback):
         if self.num_timesteps % 4096 == 0:
             print(f"PPO training {self.num_timesteps}", flush=True)
         return True
+
+    def _on_rollout_end(self) -> None:
+        if self.level_replay is not None:
+            self.level_replay.update(
+                self.rollout_levels, self.model.rollout_buffer.advantages.ravel()
+            )
 
 
 def write_json_atomic(path: Path, value) -> None:
@@ -1030,12 +1186,27 @@ def record_stage(
 def fit_dqn_seed(args, model_seed, factory, env_options, examples):
     torch.set_num_threads(1)
     history = []
+    if args.dqn_curriculum_per:
+        # PER is evaluated against the original CL agent with its original
+        # training distribution and reward. PPO retains its own configuration.
+        factory = partial(factory.func, **{
+            **factory.keywords, "hard_sampling": 0.0, "curriculum_level": 2,
+        })
+        env_options = {**env_options, "urgent_shaping": 0.0}
+        examples = teacher_examples(
+            WorkflowEnv(factory, **env_options), args.teacher_episodes,
+            900000 + model_seed * 10000, capacity_teacher=args.capacity_teacher,
+        ) if args.teacher_episodes else None
     validation_env = (
         WorkflowEnv(factory, **env_options) if args.select_checkpoint else None
     )
     print(f"DQN seed {model_seed} started", flush=True)
+    use_level_replay = args.prioritized_level_replay and not args.dqn_curriculum_per
+    env_class = LevelReplayWorkflowEnv if use_level_replay else WorkflowEnv
+    training_env = env_class(factory, **env_options)
+    replay_statistics = {}
     dqn = train_dqn(
-        WorkflowEnv(factory, **env_options),
+        training_env,
         2100 + model_seed,
         args.steps,
         args.gamma,
@@ -1052,8 +1223,17 @@ def fit_dqn_seed(args, model_seed, factory, env_options, examples):
         args.output / f"stage_comparison_{model_seed}.json"
         if args.stage_comparison
         else None,
+        args.dqn_curriculum_per,
+        replay_statistics,
     )
     torch.save(dqn.state_dict(), args.output / f"dqn_{model_seed}.pt")
+    if use_level_replay:
+        write_json_atomic(
+            args.output / f"plr_dqn_{model_seed}.json",
+            training_env.level_replay.summary(),
+        )
+    if args.dqn_curriculum_per:
+        write_json_atomic(args.output / f"per_dqn_{model_seed}.json", replay_statistics)
     return dqn, history
 
 
@@ -1076,6 +1256,8 @@ def run_parallel_seeds(args: argparse.Namespace) -> None:
             str(folder),
         ]
         subprocess.run(command, check=True)
+        if args.train_only:
+            return []
         return json.loads((folder / "results.json").read_text(encoding="utf-8"))
 
     rows = []
@@ -1086,6 +1268,9 @@ def run_parallel_seeds(args: argparse.Namespace) -> None:
         }
         for future in as_completed(pending):
             rows.extend(future.result())
+            if args.train_only:
+                print(f"completed training seed {pending[future]}", flush=True)
+                continue
             rows.sort(key=lambda row: (row["training_seed"], row["scenario_seed"]))
             write_json_atomic(args.output / "results.json", rows)
             print(f"collected completed seed {pending[future]}", flush=True)
@@ -1132,6 +1317,10 @@ def main() -> None:
     p.add_argument("--curriculum", action="store_true")
     p.add_argument("--stage-comparison", action="store_true")
     p.add_argument("--hard-sampling", type=float, default=0.0)
+    p.add_argument("--prioritized-level-replay", action="store_true")
+    p.add_argument("--dqn-curriculum-per", action="store_true",
+                   help="Train DQN with CL and prioritized transition replay.")
+    p.add_argument("--train-only", action="store_true")
     p.add_argument("--urgent-shaping", type=float, default=0.0)
     p.add_argument("--dispatch-shaping", action="store_true")
     p.add_argument("--remote-cost", type=float, default=0.0)
@@ -1139,6 +1328,8 @@ def main() -> None:
     p.add_argument("--late-remote-cost", type=float, default=0.0)
     p.add_argument("--latency-weight", type=float, default=0.0)
     p.add_argument("--energy-greedy", action="store_true")
+    p.add_argument("--greedy-reference", type=Path,
+                   help="Reuse Energy Greedy + Wait on an identical recorded scenario bank.")
     p.add_argument("--teacher-epochs", type=int, default=3)
     p.add_argument("--ppo-imitation-weight", type=float, default=0.0)
     p.add_argument("--dqn-nstep", type=int, default=1)
@@ -1171,6 +1362,20 @@ def main() -> None:
         args.hard_sampling and not args.expanded_scenarios
     ):
         p.error("hard sampling requires expanded scenarios and a fraction in [0, 1]")
+    if args.prioritized_level_replay and not (
+        args.fixed_topology and args.curriculum and args.from_run is None
+    ):
+        p.error("prioritized level replay requires fixed-topology curriculum training")
+    if args.dqn_curriculum_per and not (
+        args.fixed_topology and args.curriculum and args.from_run is None
+    ):
+        p.error("DQN curriculum PER requires fixed-topology curriculum training")
+    if args.train_only and args.from_run is not None:
+        p.error("train-only requires a new training run")
+    if args.greedy_reference is not None and not (
+        args.fixed_topology and args.energy_greedy and not args.success_aware
+    ):
+        p.error("Greedy reference requires the fixed-topology energy-aware baseline")
     if args.urgent_shaping < 0 or (args.urgent_shaping and not args.dispatch_shaping):
         p.error("urgent shaping requires dispatch shaping and a nonnegative weight")
     if args.from_run is not None and not args.shared_policy:
@@ -1218,7 +1423,6 @@ def main() -> None:
     if args.stage_comparison and (
         not (
             args.fixed_topology
-            and args.curriculum
             and args.select_checkpoint
             and args.energy_greedy
         )
@@ -1227,7 +1431,7 @@ def main() -> None:
         or args.steps % 1024
     ):
         p.error(
-            "stage comparison requires fixed topology, curriculum, checkpoint "
+            "stage comparison requires fixed topology, checkpoint "
             "selection, energy Greedy and training in multiples of 1024 steps "
             "(at least 4096)"
         )
@@ -1326,11 +1530,50 @@ def main() -> None:
         if args.select_checkpoint
         else None,
         "evaluation_seed_formula": f"{evaluation_base} + cell_index*100000 + episode",
+        "dqn_training_overrides": {
+            "curriculum": True, "hard_sampling": 0.0,
+            "prioritized_level_replay": False, "urgent_shaping": 0.0,
+            "prioritized_experience_replay": True,
+        } if args.dqn_curriculum_per else None,
         "source_sha256": {
             str(path.relative_to(root)): hashlib.sha256(path.read_bytes()).hexdigest()
             for path in sources
         },
     }
+    greedy_reference = {}
+    if args.greedy_reference is not None:
+        previous = json.loads(
+            (args.greedy_reference / "manifest.json").read_text(encoding="utf-8")
+        )
+        current = json.loads(json.dumps(manifest))
+        if (
+            any(previous[key] != current[key] for key in (
+                "cells", "fixed_topology", "evaluation_seed_formula"
+            ))
+            or any(previous["parameters"][key] != current["parameters"][key] for key in (
+                "task_count", "episodes_per_cell", "evaluation_capacity_scale"
+            ))
+            or not previous["parameters"]["energy_greedy"]
+            or any(
+                previous["source_sha256"].get(name) != digest
+                for name, digest in current["source_sha256"].items()
+                if not name.endswith("run_workflow_rl_comparison.py")
+            )
+        ):
+            raise ValueError("Greedy reference differs in scenario or simulator configuration")
+        previous_rows = json.loads(
+            (args.greedy_reference / "results.json").read_text(encoding="utf-8")
+        )
+        greedy_reference = {
+            (tuple(row["cell"]), row["scenario_seed"]): row["greedy_energy"]
+            for row in previous_rows if row["training_seed"] == 0 and "greedy_energy" in row
+        }
+        if set(greedy_reference) != {
+            (cell, evaluation_base + i * 100000 + episode)
+            for i, cell in enumerate(cells)
+            for episode in range(args.episodes_per_cell)
+        }:
+            raise ValueError("Greedy reference does not cover every evaluation scenario")
     if args.resume_evaluation:
         original = json.loads(
             (args.output / "manifest.json").read_text(encoding="utf-8")
@@ -1398,7 +1641,8 @@ def main() -> None:
             latency_weight=args.latency_weight,
             urgent_shaping=args.urgent_shaping,
         )
-        env = WorkflowEnv(
+        env_class = LevelReplayWorkflowEnv if args.prioritized_level_replay else WorkflowEnv
+        env = env_class(
             factory,
             **env_options,
         )
@@ -1487,7 +1731,8 @@ def main() -> None:
                 )
             if args.teacher_episodes:
                 examples = teacher_examples(
-                    env,
+                        WorkflowEnv(factory, **env_options)
+                        if args.prioritized_level_replay else env,
                     args.teacher_episodes,
                     900000 + model_seed * 10000,
                     capacity_teacher=args.capacity_teacher,
@@ -1519,7 +1764,8 @@ def main() -> None:
                 if args.curriculum:
                     factory.keywords["curriculum_level"] = 0
                 callback = TrainingProgress(
-                    factory if args.curriculum else None, args.steps, stage_ends
+                    factory if args.curriculum else None, args.steps, stage_ends,
+                    env.level_replay if args.prioritized_level_replay else None,
                 )
                 if validation_env is None:
                     ppo.learn(total_timesteps=args.steps, callback=callback)
@@ -1570,6 +1816,11 @@ def main() -> None:
                             }
                     ppo.policy.load_state_dict(best_state)
                 ppo.save(args.output / f"ppo_{model_seed}")
+                if args.prioritized_level_replay:
+                    write_json_atomic(
+                        args.output / f"plr_ppo_{model_seed}.json",
+                        env.level_replay.summary(),
+                    )
                 if dqn_future is None:
                     dqn, dqn_history = fit_dqn_seed(
                         args, model_seed, factory, env_options, examples
@@ -1581,6 +1832,8 @@ def main() -> None:
                 (args.output / f"checkpoint_history_{model_seed}.json").write_text(
                     json.dumps(history, indent=2), encoding="utf-8"
                 )
+        if args.train_only:
+            continue
         dqn.eval()
         for cell_index, cell in enumerate(cells):
             if args.resume_evaluation and cell_index < completed_cells:
@@ -1625,7 +1878,12 @@ def main() -> None:
                     "scenario_seed": seed,
                 }
                 if model_seed == 0:
-                    for wait in (True,) if args.shared_policy else (False, True):
+                    if greedy_reference:
+                        row["greedy_energy"] = greedy_reference[(cell, seed)]
+                    for wait in (
+                        () if greedy_reference else (True,) if args.shared_policy
+                        else (False, True)
+                    ):
                         result = evaluate_method(
                             physical,
                             flows,
@@ -1647,7 +1905,7 @@ def main() -> None:
                                 "wall_seconds",
                             )
                         }
-                    if args.energy_greedy:
+                    if args.energy_greedy and not greedy_reference:
                         result = evaluate_method(
                             physical,
                             flows,

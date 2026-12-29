@@ -1,4 +1,18 @@
-# Ev bilgisayarında devam — 28.12.2026
+# Ev bilgisayarında devam — 29.12.2026
+
+## 29 Aralık devir durumu
+
+Güncel öncelik `docs/QUADRO_NIHAI_GOREV_LISTESI.md` dosyasının başındaki kapanış sırasıdır. 50 device, 5 edge, 1 cloud topolojisindeki 4.200 görevli ortak development benchmark'ta Energy Greedy + Wait %70,40, PPO + CL + HS + PLR %75,80, DQN + CL + HS %74,40 başarı verdi. Ajan seçimi henüz nihai değildir.
+
+Qwen v4 development 3.240 metinde tamamlandı. Contract Validator sonrası exact contract %80,68'den %89,54'e yükseldi. Holdout 6.480 metin üzerinde çalışıyor. `scripts/run_workflow_semantic_pipeline.py` seçilebilir `--methods`, `--seeds`, `--ppo-run`, `--dqn-run` ile aynı contract ve simulator üzerinden farklı checkpoint'leri değerlendirebilir. Kayıtlı tahminlerle CPU üzerinde replay yapılabilir; canlı inference ayrıca GPU'da ölçülür.
+
+Makine değiştirilirse yerel `artifacts/workflow_v1/` altındaki şu dizinleri taşı. Mevcut deneyler ve model ağırlıkları Git dışında saklanır. Aktif süreçlerin tamamlanan checkpoint ve sonuçları çalışma bittikten sonra alınmalıdır.
+
+- `synthetic_workflow_text_v4/`, `qwen_workflow_v4/adapter/`, `qwen_workflow_v4_development_eval/`, `qwen_workflow_v4_validated_dev/`, `qwen_workflow_v4_holdout_eval/`, `qwen_workflow_v4_validated_holdout/` (son ikisi tamamlanınca).
+- `hardware_network_100_dev/`, `hardware_network_100_hard_pilot/`, `hardware_network_100_hard_repeats/`, `hardware_network_100_plr/`, `hardware_network_100_plr_preview/`, `hardware_network_100_hard_preview/`.
+- `hardware_network_100_deadline_per/` ve `hardware_network_100_deadline_per_preview/` (yeni PPO/DQN eğitimleri ve otomatik ön benchmark), `hardware_network_scale_transfer/` (200/400/800/1.600 görev), `qwen_drl_pipeline_dev/` ve `qwen_drl_pipeline_validated_dev/`.
+
+PLR için 37.800 görevli tam benchmark duraklatıldı. HS tam benchmark ve ölçek testleri sürüyor. Yeni PPO (deadline-aware reward shaping) ile DQN (PER) beşer seed olarak paralel eğitiliyor. Devam eden deneylerin kısmi sonuçları nihai skor olarak kullanılmamalıdır.
 
 Güncel deney 50 cihaz, 5 edge ve 1 bulut üzerinde bölüm başına 100 görev kullanıyor. İş yerindeki koşular yerel olarak sürüyor. Evde `git pull --ff-only` ile kodu güncelle. Ağırlıklar ve deney çıktıları `artifacts/` altında yerel olarak tutuluyor. Ayrı bir çıktı klasöründe tek CPU çalışanıyla aşama karşılaştırmasını yeniden üretmek için PowerShell'de aşağıdaki komutları kullan.
 

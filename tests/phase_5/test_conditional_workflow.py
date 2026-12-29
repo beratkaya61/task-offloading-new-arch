@@ -16,6 +16,7 @@ from task_offloading.domain import (
     TargetLink,
 )
 from task_offloading.env.workflow import WorkflowEnv
+from task_offloading.semantic.permission_validator import validate_permissions
 from task_offloading.semantic.workflow_contract import ContractStatus, WorkflowIntent
 from task_offloading.sim.cpu_allocation import CpuAllocation, Reservation
 from task_offloading.sim.workflow import (
@@ -30,6 +31,54 @@ from task_offloading.sim.workflow import (
 )
 
 REMOTE = frozenset({ExecutionTier.CLOUD})
+
+
+def test_permission_validator_checks_explicit_denials() -> None:
+    prediction = {
+        "status": "supported", "deadline_ms": 1000,
+        "stage_plan": ["compute"], "base_tiers": ["device", "edge", "cloud"],
+        "verified_tiers": ["device", "edge", "cloud"],
+        "verification_required": False,
+    }
+    result = validate_permissions("Cihaz ve edge kullanılabilir. Bulut yasak.", prediction)
+    assert result.prediction["base_tiers"] == ["device", "edge"]
+    assert result.prediction["verified_tiers"] == ["device", "edge"]
+    assert result.evidence == ("Bulut yasak",)
+    assert prediction["base_tiers"] == ["device", "edge", "cloud"]
+
+
+def test_permission_validator_preserves_conditional_permissions() -> None:
+    prediction = {
+        "status": "supported", "deadline_ms": 1000,
+        "stage_plan": ["transform", "verify", "compute"],
+        "base_tiers": ["device", "edge"],
+        "verified_tiers": ["device", "edge", "cloud"],
+        "verification_required": True,
+    }
+    result = validate_permissions(
+        "Onaydan önce sadece cihaz. Olumlu onay çıkarsa edge ve bulut kullanılabilir.", prediction,
+    )
+    assert result.prediction["base_tiers"] == ["device"]
+    assert result.prediction["verified_tiers"] == ["device", "edge", "cloud"]
+    assert result.prediction["verification_required"] is True
+
+
+def test_permission_validator_does_not_promote_an_abstention() -> None:
+    prediction = {"status": "unknown", "deadline_ms": 1000}
+    assert validate_permissions("Sadece cihaz kullanılabilir.", prediction).prediction == prediction
+
+
+def test_permission_validator_corrects_explicit_direct_execution() -> None:
+    prediction = {
+        "status": "supported", "deadline_ms": 1000,
+        "stage_plan": ["transform", "verify", "compute"],
+        "base_tiers": ["device"], "verified_tiers": ["device", "cloud"],
+        "verification_required": True,
+    }
+    result = validate_permissions("Tek aşama, sadece cihaz.", prediction)
+    assert result.prediction["stage_plan"] == ["compute"]
+    assert result.prediction["base_tiers"] == result.prediction["verified_tiers"] == ["device"]
+    assert result.prediction["verification_required"] is False
 
 
 def physical() -> SystemState:
@@ -272,6 +321,29 @@ def test_contract_abstains_and_requires_observable_verification() -> None:
         replace(intent, verification_required=False).compile(chain(), text)
     with pytest.raises(ValueError, match="verbatim"):
         intent.compile(chain(), "unrelated")
+
+
+def test_structured_prediction_preserves_evidence_gate_and_rejects_bad_schema() -> None:
+    payload = {
+        "status": "supported",
+        "stage_plan": ["transform", "verify", "compute"],
+        "base_tiers": ["device"],
+        "verified_tiers": ["device", "cloud"],
+        "verification_required": True,
+        "deadline_ms": 200,
+    }
+    intent = WorkflowIntent.from_prediction(payload)
+    compiled = intent.bind_for_evaluation(chain())
+    assert compiled.deadline_s == 0.2
+    assert compiled.stages[-1].verified_tiers == LOCAL | {ExecutionTier.CLOUD}
+    with pytest.raises(ValueError, match="verbatim"):
+        intent.compile(chain(), "Only verified output may leave.")
+    with pytest.raises(ValueError, match="deadline_ms"):
+        WorkflowIntent.from_prediction({**payload, "deadline_ms": True})
+    with pytest.raises(ValueError, match="needs review"):
+        WorkflowIntent.from_prediction(
+            {"status": "unknown", "deadline_ms": 200}
+        ).bind_for_evaluation(chain())
 
 
 @pytest.mark.parametrize("actual_pass", [False, True])
