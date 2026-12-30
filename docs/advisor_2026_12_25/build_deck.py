@@ -81,6 +81,10 @@ def group_root():
 
 
 import re
+import csv
+import json
+import statistics
+import sys
 from pathlib import Path
 
 # Narration is the single source for tables and slide titles.
@@ -91,19 +95,33 @@ WIDTHS = {
     "Araştırma sorusu": [2.6,5.2,4.4],
     "Related work": [2.4,4.9,4.9],
     "Experiment design": [3.3,8.9],
+    "Evaluation sets": [3.0,4.45,4.75],
     "Curriculum Learning": [2.15,4.20,4.35,1.50],
     "Curriculum results": [1.15,1.45,2.00,1.90,1.90,1.90,1.90],
     "DRL algorithms": [2.70,4.75,4.75],
     "Training variants": [3.45,5.15,3.60],
-    "PPO training results": [2.70,3.20,3.15,3.15],
-    "DQN training results": [2.70,3.20,3.15,3.15],
-    "Validation comparison": [3.70,2.125,2.125,2.125,2.125],
-    "Preview results": [3.10,2.00,1.80,1.75,1.75,1.80],
+    "Curriculum motivation": [2.4,9.8],
+    "Hard sampling": [2.4,9.8],
+    "PLR rationale": [2.4,9.8],
+    "Deadline shaping": [2.4,9.8],
+    "PER rationale": [2.4,9.8],
+    "PPO training results": [2.0,2.1,2.1,2.6,3.4],
+    "DQN training results": [2.0,2.1,2.1,3.0,3.0],
+    "Validation comparison": [4.1,2.025,2.025,2.025,2.025],
+    "Preview results": [3.45,1.95,1.75,1.65,1.65,1.75],
+    "Training ablation": [3.25,2.2,2.25,2.25,2.25],
     "Semantic extraction": [5.85,3.25,3.10],
+    "Contract validation": [6.0,3.1,3.1],
+    "Integration pilot": [3.45,1.75,1.75,1.75,1.75,1.75],
+    "Matched semantic results": [5.6,3.3,3.3],
+    "Matched integration": [3.45,1.95,1.75,1.65,1.65,1.75],
+    "Matched ablation": [3.45,1.75,1.75,1.75,1.75,1.75],
+    "Matched end-to-end": [3.45,1.95,1.75,1.65,1.65,1.75],
     "Scheduling results": [3.4,2.5,2.1,2.1,2.1],
     "Hard scenario results": [3.10,2.05,2.00,1.65,1.70,1.70],
     "Verification": [4.0,3.2,2.5,2.5],
     "Training strategy": [3.55,2.10,2.25,2.15,2.15],
+    "Scale results": [2.25,2.75,2.4,2.4,2.4],
     "Araştırma planı": [3.5,8.7],
     "Danışman görüşmesi": [3.2,9.0],
     "Hardware-informed simulation parameters": [3.3,2.97,2.97,2.96],
@@ -111,26 +129,77 @@ WIDTHS = {
     "Literature-based improvements": [4.2,8.0],
     "İlk CPU tahsisi deneyinde ne öğrendim?": [4.7,2.5,2.5,2.5],
     "Koşullu izin mekanizmasının ilk sonuçları": [4.1,2.7,2.7,2.7],
-    "Task list: 29 Aralık ilerleme durumu": [4.1,8.1],
+    "Task list: 30 Aralık ilerleme durumu": [4.1,8.1],
 }
 SOURCES = {
     "Related work": "Numaralı kaynaklar ve tam künyeler sunumun ekinde · 29.12.2026",
     "Simulation topology": "hardware_network_100_dev/manifest.json · hardware_informed_v1",
     "Experiment design": "hardware_network_100_dev/manifest.json",
+    "Evaluation sets": "Training, semantic and simulation manifests · research protocol",
     "Curriculum Learning": "Bengio et al. [10], 2009 · run_workflow_rl_comparison.py",
     "Curriculum results": "hardware_network_100_stage_dev / stage_control · stage_comparison_0.json",
     "DRL algorithms": "Schulman et al. [8] · van Hasselt et al. [9] · Huang & Ontañón [11]",
-    "Training variants": "Curriculum Learning [10] · Prioritized Level Replay [15] · experiment manifests",
-    "PPO training results": "checkpoint histories · 5 matched training seeds · 29.12.2026",
-    "DQN training results": "checkpoint histories · 5 matched training seeds · 29.12.2026",
+    "Training variants": "Curriculum Learning [10] · PLR [15] · PER [16] · experiment manifests",
+    "Curriculum motivation": "Bengio et al. [10], 2009 · Ma et al. [22], 2025 · curriculum_stage / make_sim",
+    "Hard sampling": "Bengio et al. [10] · Paknejad et al. [21] · Ma et al. [22] · make_sim",
+    "PLR rationale": "Jiang et al. [15], 2021 · Teoh et al. [23], 2025 · PrioritizedLevelReplay",
+    "Deadline shaping": "Ng et al. [20], 1999 · Paknejad et al. [21], 2025 · Shafaie et al. [6], 2026",
+    "PER rationale": "Schaul et al. [16], 2016 · Han et al. [24], 2025 · PrioritizedTransitionReplay",
+    "PPO training results": "checkpoint histories · 5 matched training seeds · 30.12.2026",
+    "DQN training results": "checkpoint histories · 5 matched training seeds · 30.12.2026",
     "Validation comparison": "42 validation scenarios · aynı 4.200 görev · eğitim sonu ölçümü",
-    "Preview results": "hardware_network_100_plr_preview/variant_comparison.csv · 29.12.2026",
+    "Preview results": "hardware_network_100_plr_preview/ · hardware_network_100_deadline_per_preview/",
+    "Training ablation": "Aynı 42 scenario · beş seed · iki preview run arasındaki eşleşmiş farklar",
     "Semantic extraction": "qwen_workflow_v4_development_eval/results.json",
-    "Scheduling results": "hardware_network_100_dev/results.json · 378 scenarios",
-    "Workload analysis": "hardware_network_100_dev/results.json · post-hoc subgroup",
-    "Hard scenario results": "hardware_network_100_dev/results.json · 5 training seeds · post-hoc subgroup",
-    "Verification": "hardware_network_100_dev/results.json · verification subgroup",
-    "Training strategy": "hardware_network_100_dev ve hardware_network_100_hard_pilot/results.json",
+    "Contract validation": "qwen_workflow_v4_validated_dev/ ve qwen_workflow_v4_validated_holdout/ · results.json",
+    "Integration pilot": "qwen_drl_pipeline_dev/ · qwen_drl_pipeline_validated_dev/",
+    "Matched semantic results": "qwen_matched_4200_eval/results.json · qwen_matched_4200_validated/results.json",
+    "Matched integration": "qwen_matched_4200_reference/ · qwen_matched_4200_reference_per/",
+    "Matched ablation": "qwen_matched_4200_reference* · qwen_matched_4200_pipeline_raw* · qwen_matched_4200_pipeline_validated*",
+    "Matched end-to-end": "qwen_matched_4200_pipeline_validated/ · qwen_matched_4200_pipeline_validated_per/",
+    "Scheduling results": "hardware_network_100_dev/seed_*/results.json · 378 scenarios",
+    "Workload analysis": "hardware_network_100_dev/seed_*/results.json · post-hoc subgroup",
+    "Hard scenario results": "hardware_network_100_dev/seed_*/results.json · 5 training seeds · post-hoc subgroup",
+    "Verification": "hardware_network_100_dev/seed_*/results.json · verification subgroup",
+    "Training strategy": "hardware_network_100_dev/ · hardware_network_100_hard_pilot/ · hardware_network_100_hard_repeats/",
+    "Scale results": "hardware_network_scale_transfer/ · common scenario snapshot · 30.12.2026 09.31",
+}
+
+SCOPES = {
+    "Curriculum results": "4.200 VALIDATION · 1 SEED",
+    "Curriculum motivation": "4.200 VALIDATION · 1 SEED",
+    "Hard sampling": "4.200 DEV PREVIEW · 5 SEED",
+    "PLR rationale": "4.200 DEV PREVIEW · 5 SEED",
+    "Deadline shaping": "4.200 DEV PREVIEW · 5 SEED",
+    "PER rationale": "4.200 DEV PREVIEW · 5 SEED",
+    "PPO training results": "4.200 VALIDATION · TRAINING END",
+    "DQN training results": "4.200 VALIDATION · TRAINING END",
+    "Validation comparison": "4.200 VALIDATION · TRAINING END",
+    "Preview results": "4.200 DEV PREVIEW · REFERENCE CONTRACT",
+    "Training ablation": "4.200 DEV PREVIEW · REFERENCE CONTRACT",
+    "Semantic extraction": "3.240 DEVELOPMENT METNİ · QWEN",
+    "Contract validation": "3.240 DEVELOPMENT / 6.480 HOLDOUT METNİ",
+    "Integration pilot": "2.100 PILOT · MEDIAN DEADLINE 5.428 MS",
+    "Matched semantic results": "4.200 MATCHED METİN · SEMANTIC ACCURACY",
+    "Matched integration": "4.200 MATCHED GÖREV · REFERENCE CONTRACT",
+    "Matched ablation": "4.200 MATCHED GÖREV · ÜÇ CONTRACT KOŞULU",
+    "Matched end-to-end": "4.200 MATCHED GÖREV · QWEN + VALIDATOR",
+    "Scheduling results": "37.800 FULL DEVELOPMENT · CL · REFERENCE",
+    "Workload analysis": "37.800 FULL DEVELOPMENT · CL · REFERENCE",
+    "Hard scenario results": "8.100 ZOR GÖREV · CL · REFERENCE",
+    "Verification": "37.800 FULL DEVELOPMENT · CL · REFERENCE",
+    "Training strategy": "37.800 FULL DEVELOPMENT · CL / HS · REFERENCE",
+    "Scale results": "CL TRANSFER · 2 SEED · ARA SNAPSHOT",
+    "İlk CPU tahsisi deneyinde ne öğrendim?": "ÖNCEKİ PROTOTİP · 113.400 GÖREV/YÖNTEM",
+    "Koşullu izin mekanizmasının ilk sonuçları": "ÖNCEKİ PROTOTİP · 113.400 GÖREV/YÖNTEM",
+}
+
+METHOD_LINKS = {
+    "Curriculum motivation": (("Bengio et al. (2009) — Curriculum Learning", "https://icml.cc/2009/papers/119.pdf"), ("Ma et al. (2025) — Ad Hoc Networks", "https://doi.org/10.1016/j.adhoc.2025.104006")),
+    "Hard sampling": (("Ma et al. (2025) — MEC curriculum", "https://doi.org/10.1016/j.adhoc.2025.104006"), ("Paknejad et al. (2025) — deadline-aware MEC", "https://arxiv.org/abs/2507.09341")),
+    "PLR rationale": (("Jiang et al. (2021) — ICML PLR", "https://proceedings.mlr.press/v139/jiang21b.html"), ("Teoh et al. (2025) — Novelty / UED", "https://arxiv.org/abs/2502.05726")),
+    "Deadline shaping": (("Ng et al. (1999) — Reward Shaping", "https://people.eecs.berkeley.edu/~pabbeel/cs287-fa09/readings/NgHaradaRussell-shaping-ICML1999.pdf"), ("Paknejad et al. (2025)", "https://arxiv.org/abs/2507.09341"), ("Shafaie et al. (2026)", "https://arxiv.org/abs/2612.17007")),
+    "PER rationale": (("Schaul et al. (2016) — ICLR PER", "https://arxiv.org/abs/1511.05952"), ("Han et al. (2025) — MEC prioritized replay", "https://doi.org/10.1016/j.engappai.2025.112653")),
 }
 
 def picture(slide, name):
@@ -155,6 +224,151 @@ def parse_sections():
         takeaway = next((ln[2:] for ln in lines if ln.startswith("> ")), "")
         yield label,name,lines,table,takeaway,content
 
+def verify_results():
+    """Verify the numeric result tables against the local experiment artifacts."""
+    root = HERE.parents[1] / "artifacts/workflow_v1"
+    tables = {name if label == "Appendix" else label: rows[1:]
+              for label,name,_,rows,_,_ in parse_sections() if rows}
+
+    def read(path):
+        return json.loads((root / path).read_text(encoding="utf-8"))
+
+    def number(value):
+        return float(value.split("±")[0].split(" (")[0].replace("−","-")
+                     .replace(".","").replace(",",".").replace("%","").strip())
+
+    def check(value, expected):
+        if abs(number(value)-expected) > .011:
+            raise ValueError(f"Slide data mismatch: {value} vs {expected:.5f}")
+
+    def check_row(row, expected, offset=1):
+        for value, metric in zip(row[offset:],expected,strict=True):
+            check(value,metric)
+
+    def aggregate(rows):
+        n = sum(r["tasks"] for r in rows)
+        return (100*sum(r["successes"] for r in rows)/n,
+                sum(r["mean_device_energy_mj"]*r["tasks"] for r in rows)/n,
+                sum(r["mean_latency_ms"]*r["tasks"] for r in rows)/n,
+                100*sum(r["hard_violations"] for r in rows)/n)
+
+    def hard(r):
+        return r["cell"][1]<=1.4 and r["cell"][3]>=2.5
+
+    def stats(runs,method):
+        records = [r for run in runs for r in run if method in r]
+        a = aggregate([r[method] for r in records])
+        h = aggregate([r[method] for r in records if hard(r)])
+        return a[0],h[0],*a[1:]
+
+    def seed_runs(folder):
+        return [read(f.relative_to(root)) for f in sorted((root/folder).glob("seed_*/results.json"))]
+
+    cl_stage=read("hardware_network_100_stage_dev/stage_comparison_0.json")
+    mixed=read("hardware_network_100_stage_control/stage_comparison_0.json")
+    for row,c,m in zip(tables["Curriculum results"],cl_stage,mixed,strict=True):
+        check_row(row,[c["steps"],100*c["greedy_energy_wait"],100*c["ppo"],100*m["ppo"],100*c["dqn"],100*m["dqn"]])
+    training=("hardware_network_100_dev","hardware_network_100_hard_repeats",
+              "hardware_network_100_plr","hardware_network_100_deadline_per")
+    means={}
+    for method,label in (("ppo","PPO training results"),("dqn","DQN training results")):
+        means[method]=[]
+        for j,folder in enumerate(training,1):
+            vals=[]
+            for seed in range(5):
+                path=root/folder/f"seed_{seed:02d}"/f"checkpoint_history_{seed}.json"
+                if j==2 and seed==0:path=root/"hardware_network_100_hard_pilot/checkpoint_history_0.json"
+                val=100*next(x["success_rate"] for x in read(path.relative_to(root)) if x["method"]==method and x["steps"]==65536)
+                check(tables[label][seed][j],val);vals.append(val)
+            means[method].append(statistics.mean(vals));check(tables[label][-1][j],means[method][-1])
+    base=100*cl_stage[-1]["greedy_energy_wait"]
+    for i,row in enumerate(tables["Validation comparison"]):
+        if i==0:
+            check(row[1],base);check(row[3],base);continue
+        for col,method in ((1,"ppo"),(3,"dqn")):
+            if row[col]!="—":
+                val=means[method][min(i-1,3)];check(row[col],val);check(row[col+1],val-base)
+
+    keys=("success_percent","hard_success_percent","energy_mj","latency_ms","violation_percent")
+    with (root/"hardware_network_100_plr_preview/variant_comparison.csv").open(encoding="utf-8") as f:
+        preview=[[float(row[k]) for k in keys] for row in csv.DictReader(f)]
+    for method,i in (("ppo",4),("dqn",8)):
+        runs=[read(f.relative_to(root))["rows"] for f in sorted((root/"hardware_network_100_deadline_per_preview").glob(f"{method}_seed*.json"))]
+        if len(runs)!=5 or any(len(run)!=42 for run in runs):raise ValueError("Incomplete preview source")
+        preview.insert(i,stats(runs,method))
+    for row,expected in zip(tables["Preview results"],preview,strict=True):check_row(row,expected)
+    for row,a,b in zip(tables["Training ablation"],(1,2,3,5,6,5),(2,3,4,6,7,8),strict=True):
+        for cell,before,after in zip(row[1:],preview[a][:4],preview[b][:4],strict=True):
+            v,rest=cell.split(" → "); w,delta=rest.split(" (Δ ")
+            check(v,before);check(w,after);check(delta.rstrip(")"),after-before)
+
+    raw=read("qwen_workflow_v4_development_eval/results.json")
+    for row,key in zip(tables["Semantic extraction"],("deadline_ms","base_tiers","verified_tiers","exact_contract"),strict=True):
+        rec=raw["metrics"][key]
+        if row[1].replace(".","")!=f'{rec["correct"]} / {rec["total"]}':raise ValueError("Semantic count mismatch")
+        check(row[2],100*rec["accuracy"])
+    for label,path,matched in (("Contract validation","qwen_workflow_v4_validated_dev/results.json",False),("Matched semantic results","qwen_matched_4200_validated/results.json",True)):
+        d=read(path);rows=tables[label]
+        check_row(rows[0],[100*d["raw_metrics"]["exact_contract"]["accuracy"],100*d["metrics"]["exact_contract"]["accuracy"]])
+        if matched:check_row(rows[1],[100*d["raw_metrics"]["deadline_ms"]["accuracy"],100*d["metrics"]["deadline_ms"]["accuracy"]])
+        fields=["base_tiers_overgrant","verified_tiers_overgrant","stage_mismatch"]
+        if matched:fields.append("verified_tiers_undergrant")
+        for row,key in zip(rows[2 if matched else 1:],fields,strict=True):
+            check_row(row,[d["raw_failures"].get(key,0),d["validated_failures"].get(key,0)])
+    for i,method in enumerate(("greedy","ppo","dqn")):
+        vals=[]
+        for folder,condition in (("qwen_drl_pipeline_dev","reference_contract"),("qwen_drl_pipeline_dev","qwen_contract"),("qwen_drl_pipeline_validated_dev","qwen_contract")):
+            records=[r for file in (root/folder).glob(f"{method}_seed*.json") for r in read(file.relative_to(root)) if r["condition"]==condition]
+            vals.append(aggregate(records))
+        check_row(tables["Integration pilot"][i],[v[0] for v in vals]+[vals[1][3],vals[2][3]])
+    for i,method in enumerate(("greedy","ppo","dqn","dqn")):
+        suffix="_per" if i==3 else ""
+        folder=root/("qwen_matched_4200_reference"+suffix)
+        records=[r for f in folder.glob(f"{method}_seed*.json") for r in read(f.relative_to(root))]
+        a=aggregate(records);h=aggregate([r for r in records if r["deadline_factor"]<=1.4 and r["offered_load"]>=2.5])
+        check_row(tables["Matched integration"][i],[a[0],h[0],*a[1:]])
+        raw=[r for f in (root/("qwen_matched_4200_pipeline_raw"+suffix)).glob(f"{method}_seed*.json") for r in read(f.relative_to(root))]
+        validated=[r for f in (root/("qwen_matched_4200_pipeline_validated"+suffix)).glob(f"{method}_seed*.json") for r in read(f.relative_to(root))]
+        b=aggregate(raw);c=aggregate(validated)
+        check_row(tables["Matched ablation"][i],[a[0],b[0],c[0],b[3],c[3]])
+        h=aggregate([r for r in validated if r["deadline_factor"]<=1.4 and r["offered_load"]>=2.5])
+        check_row(tables["Matched end-to-end"][i],[c[0],h[0],*c[1:]])
+
+    cl=seed_runs("hardware_network_100_dev")
+    hs=[read("hardware_network_100_hard_pilot/results.json"),*seed_runs("hardware_network_100_hard_repeats")]
+    for i,method in enumerate(("greedy_energy","ppo","dqn")):
+        runs=[[r for r in run if method in r] for run in cl];records=[r for run in runs for r in run]
+        a=aggregate([r[method] for r in records]);h=aggregate([r[method] for r in records if hard(r)]);o=aggregate([r[method] for r in records if not hard(r)])
+        check_row(tables["Scheduling results"][i],a);check_row(tables["Workload analysis"][i],[h[0],o[0]])
+        scores=[aggregate([r[method] for r in run if hard(r)])[0] for run in runs if run]
+        row=tables["Hard scenario results"][i]; bounds=row[1].split("–")
+        check(bounds[0],min(scores));check(bounds[-1],max(scores));check_row(row,h[1:],offset=3)
+        for j,v in enumerate(("all_pass","honest_mixed","false_approval")):
+            check(tables["Verification"][j][i+1],sum(r[method]["hard_violations"] for r in records if r["cell"][2]==v)/len(scores))
+    for i,(runs,method) in enumerate(((cl,"greedy_energy"),(cl,"ppo"),(hs,"ppo"),(cl,"dqn"),(hs,"dqn"))):
+        check_row(tables["Training strategy"][i],stats(runs,method)[:4])
+    for row in tables["Scale results"]:
+        size=int(row[0].replace(".","")); count=int(row[1].split("/")[0])
+        runs=[{r["scenario_seed"]:r for r in read(f"hardware_network_scale_transfer/{size}/seed_{seed:02d}/results.json")} for seed in (0,4)]
+        common=sorted(set(runs[0]) & set(runs[1]))[:count]
+        if len(common)!=count:raise ValueError("Incomplete scale snapshot")
+        for i,method in enumerate(("greedy_energy","ppo","dqn"),2):
+            check(row[i],aggregate([run[k][method] for run in (runs[:1] if method=="greedy_energy" else runs) for k in common])[0])
+    cpu=read("cpu_benchmark_verified/summary.json")["methods"]
+    for row,key in zip(tables["İlk CPU tahsisi deneyinde ne öğrendim?"],("edf_fixed","edf_dynamic","edf_adaptive","fifo_fixed","fifo_dynamic"),strict=True):
+        d=cpu[key];check_row(row,[100*d["micro_success_rate"],d["mean_latency_ms"],d["mean_device_energy_mj"]])
+    relaxed=read("conditional_wait_relaxed/summary.json")["methods"];stress=read("conditional_wait_stress/summary.json")["methods"]
+    for row,key in zip(tables["Koşullu izin mekanizmasının ilk sonuçları"],("strict_dynamic_wait","loose_dynamic_wait","conditional_dynamic_wait"),strict=True):
+        check_row(row,[100*stress[key]["micro_success_rate"],100*relaxed[key]["micro_success_rate"],100*relaxed[key]["micro_hard_violation_rate"]])
+    print("Verified the quantitative experiment tables against source records.")
+
+
+if "--verify-results" in sys.argv or "--verify-only" in sys.argv:
+    verify_results()
+    if "--verify-only" in sys.argv:
+        sys.exit(0)
+
+
 def chart(slide, rows):
     colors = ["82939E",TEAL,"284D74"]
     for i, (x, header) in enumerate(((.55,"High load / short deadline"),(6.80,"Other scenarios"))):
@@ -171,7 +385,8 @@ def chart(slide, rows):
     slide.text(.55,5.55,12,.46,"81 yoğun senaryo / 8.100 görev  •  Diğer 297 senaryo / 29.700 görev",17,GRAY)
 
 for i,(label,title,lines,rows,takeaway,notes) in enumerate(parse_sections()):
-    s=Slide(title,label.upper(),SOURCES.get(label,"Tez ilerleme görüşmesi · 29.12.2026"))
+    scope = SCOPES.get(label,SCOPES.get(title))
+    s=Slide(title,label.upper()+(f" / {scope}" if scope else ""),SOURCES.get(label,"Tez ilerleme görüşmesi · 30.12.2026"))
     s.notes=notes
     s.links=[]
     s.media=None
@@ -199,7 +414,12 @@ for i,(label,title,lines,rows,takeaway,notes) in enumerate(parse_sections()):
         s.table(.55,1.74,WIDTHS[label],rows,1.20,17)
         s.footer(takeaway)
     elif label=="Training variants":
-        s.table(.55,1.74,WIDTHS[label],rows,1.05,16)
+        s.table(.55,1.74,WIDTHS[label],rows,.76,14)
+        s.footer(takeaway)
+    elif label=="Training ablation":
+        display = [rows[0]] + [[row[0]] + [cell.replace(" (Δ ", "\nΔ ").rstrip(")") for cell in row[1:]] for row in rows[1:]]
+        s.table(.55,1.69,WIDTHS[label],display,.62,13)
+        s.text(.62,6.13,12.0,.30,"Energy Greedy + Wait: %70,40 başarı · %36,22 zor görev · 85,01 mJ · 186,61 ms",12,GRAY)
         s.footer(takeaway)
     elif rows:
         widths=WIDTHS.get(label,WIDTHS.get(title))
@@ -210,6 +430,8 @@ for i,(label,title,lines,rows,takeaway,notes) in enumerate(parse_sections()):
             count=len(rows)
             height=min(.93 if label in ("Related work","Araştırma planı","Danışman görüşmesi") else .78,4.55/count)
             size=17 if count<=5 else 15
+            if label in ("Preview results","Evaluation sets"):
+                size=13
             if label=="Related work":
                 height=1.05
                 size=17
@@ -222,10 +444,18 @@ for i,(label,title,lines,rows,takeaway,notes) in enumerate(parse_sections()):
         elif label=="Hard scenario results":
             s.text(.62,5.05,12.0,.45,"PPO: Greedy’ye göre %2,9, DQN’e göre %22,1 daha az cihaz enerjisi",18,TEAL,True)
             s.text(.62,5.58,12.0,.44,"DQN, PPO’ya göre daha düşük gecikme ve izin ihlali oranı sağladı.",17,GRAY)
-        elif label=="Validation comparison":
-            s.text(.62,5.78,12.0,.43,"4.200 görevli ön benchmark tamamlandı • 37.800 görevli tam benchmark sırada",17,TEAL,True)
         elif label=="Semantic extraction":
             s.text(.62,5.82,12.0,.43,"Aynı development metinlerinde: Qwen v3 %36,23 → Qwen v4 %80,68",17,TEAL,True)
+        elif label=="Contract validation":
+            s.text(.62,5.81,12.0,.43,"6.480 bağımsız holdout: %98,70 → %98,70 · 75 yanlış kabul devam ediyor",15,GRAY)
+        elif label in METHOD_LINKS:
+            links = METHOD_LINKS[label]
+            width = 12.0 / len(links)
+            for index,(link_text,url) in enumerate(links,1):
+                rid = f"rIdMethodSource{index}"
+                s.text(.62+(index-1)*width,5.82,width-.10,.43,link_text,13,TEAL)
+                s.links.append((rid,url))
+                s.shapes[-1]=s.shapes[-1].replace("</a:rPr>",f'<a:hlinkClick r:id="{rid}"/></a:rPr>')
         if takeaway:
             s.footer(takeaway)
     elif label=="References":

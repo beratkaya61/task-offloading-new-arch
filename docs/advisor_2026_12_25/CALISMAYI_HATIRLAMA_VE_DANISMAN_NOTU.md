@@ -2,6 +2,8 @@
 
 25 Aralık 2026 • Son deney 2 Aralık 2026 • Son yerel bilimsel denetim 4 Aralık 2026
 
+Bu belge 25 Aralık'ta devralınan önceki deney durumunu kaydeder. Güncel framework ve sonuçlar [30 Aralık danışman anlatımında](BENIM_AGZIMDAN_TEZ_ANLATIMI.md) yer alır.
+
 **Okula kayıtlı tez başlığı** — Yeni Nesil Kenar Ağlarında Büyük Dil Modeli Yönlendirmeli Derin Pekiştirmeli Öğrenme ile Semantik Odaklı Görev Boşaltma ve Dinamik Kaynak Tahsisi
 
 ## 1. Problem, motivasyon ve bugün geldiğimiz yer

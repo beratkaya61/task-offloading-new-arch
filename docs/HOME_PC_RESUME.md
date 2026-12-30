@@ -1,18 +1,21 @@
-# Ev bilgisayarında devam — 29.12.2026
+# Ev bilgisayarında devam — 30.12.2026
 
-## 29 Aralık devir durumu
+## 30 Aralık devir durumu
+
+**Son durum (16:08):** Bağımsız 12.600 görevli DRL benchmark, 4.200 görevli Qwen entegrasyon benchmark ve mimari runtime ablation tamamlandı. PPO + CL + HS + PLR genel başarıda %75,36 (Greedy %71,07, DQN + CL + PER %75,03), doğrulanmış Qwen ile %74,80 (Greedy %70,90). Qwen exact contract %94,02 → %99,52. Ablation'da Dynamic CPU +5,76, Conditional Permission (Strict'e göre) +12,43 ve Wait +3,75 yüzde puan genel başarı katkısı sağladı. Nihai özetler `artifacts/workflow_v1/final_independent_12600/drl_summary.json`, `integration_summary.json` ve `ablation/results_summary.json` altında. Ayrıntılı replay kayıtları ve ağırlıklar için bu dizini ve aşağıdaki eğitim dizinlerini ayrıca taşı. Qwen Inference Latency ve ölçeklenebilirlik deneylerinin devamı kullanıcı tarafından ertelendi. Sonraki işler istatistiksel/literatür değerlendirmesi ve kullanıcı onayından sonra danışman sunumu, anlatım ve LaTeX makale güncellemesidir.
 
 Güncel öncelik `docs/QUADRO_NIHAI_GOREV_LISTESI.md` dosyasının başındaki kapanış sırasıdır. 50 device, 5 edge, 1 cloud topolojisindeki 4.200 görevli ortak development benchmark'ta Energy Greedy + Wait %70,40, PPO + CL + HS + PLR %75,80, DQN + CL + HS %74,40 başarı verdi. Ajan seçimi henüz nihai değildir.
 
-Qwen v4 development 3.240 metinde tamamlandı. Contract Validator sonrası exact contract %80,68'den %89,54'e yükseldi. Holdout 6.480 metin üzerinde çalışıyor. `scripts/run_workflow_semantic_pipeline.py` seçilebilir `--methods`, `--seeds`, `--ppo-run`, `--dqn-run` ile aynı contract ve simulator üzerinden farklı checkpoint'leri değerlendirebilir. Kayıtlı tahminlerle CPU üzerinde replay yapılabilir; canlı inference ayrıca GPU'da ölçülür.
+Qwen v4 development 3.240 metinde tamamlandı. Contract Validator sonrası exact contract %80,68'den %89,54'e yükseldi. 6.480 metinli sentetik holdout tamamlandı; ham ve doğrulanmış exact contract %98,70, desteklenmeyen 75 istek yanlış kabul edildi. `scripts/run_workflow_semantic_pipeline.py` seçilebilir `--methods`, `--seeds`, `--ppo-run`, `--dqn-run` ile aynı contract ve simulator üzerinden farklı checkpoint'leri değerlendirebilir. Deadline eşleştirilmiş 4.200 metin oluşturuldu; aynı Qwen modeli %94,40, Qwen + Validator %99,60 exact contract sağladı. Dört policy ile referans/ham/doğrulanmış contract replay tamamlandı. Qwen + Validator ile PPO %75,70, Greedy %70,38, DQN + CL + HS %74,57 ve DQN + CL + PER %74,63 başarı verdi. Canlı inference gecikmesinin deadline etkisi ayrı ölçülür.
 
 Makine değiştirilirse yerel `artifacts/workflow_v1/` altındaki şu dizinleri taşı. Mevcut deneyler ve model ağırlıkları Git dışında saklanır. Aktif süreçlerin tamamlanan checkpoint ve sonuçları çalışma bittikten sonra alınmalıdır.
 
-- `synthetic_workflow_text_v4/`, `qwen_workflow_v4/adapter/`, `qwen_workflow_v4_development_eval/`, `qwen_workflow_v4_validated_dev/`, `qwen_workflow_v4_holdout_eval/`, `qwen_workflow_v4_validated_holdout/` (son ikisi tamamlanınca).
+- `synthetic_workflow_text_v4/`, `qwen_workflow_v4/adapter/`, `qwen_workflow_v4_development_eval/`, `qwen_workflow_v4_validated_dev/`, `qwen_workflow_v4_holdout_eval/`, `qwen_workflow_v4_validated_holdout/`.
+- `synthetic_workflow_text_matched_4200/` ve `qwen_matched_4200_*` dizinleri (deadline eşleştirilmiş deney, sonuçlar tamamlandıkça).
 - `hardware_network_100_dev/`, `hardware_network_100_hard_pilot/`, `hardware_network_100_hard_repeats/`, `hardware_network_100_plr/`, `hardware_network_100_plr_preview/`, `hardware_network_100_hard_preview/`.
 - `hardware_network_100_deadline_per/` ve `hardware_network_100_deadline_per_preview/` (yeni PPO/DQN eğitimleri ve otomatik ön benchmark), `hardware_network_scale_transfer/` (200/400/800/1.600 görev), `qwen_drl_pipeline_dev/` ve `qwen_drl_pipeline_validated_dev/`.
 
-PLR için 37.800 görevli tam benchmark duraklatıldı. HS tam benchmark ve ölçek testleri sürüyor. Yeni PPO (deadline-aware reward shaping) ile DQN (PER) beşer seed olarak paralel eğitiliyor. Devam eden deneylerin kısmi sonuçları nihai skor olarak kullanılmamalıdır.
+PLR için 37.800 görevli tam benchmark duraklatıldı. HS tam benchmark, Deadline-aware PPO ve PER-DQN eğitimleri ve ortak ön benchmark tamamlandı. 200 görevli ölçek testi iki seed ile tamamlandı; 400/800/1.600 görevler sürüyor. Devam eden deneylerin kısmi sonuçları kendi kapsamıyla raporlanır.
 
 Güncel deney 50 cihaz, 5 edge ve 1 bulut üzerinde bölüm başına 100 görev kullanıyor. İş yerindeki koşular yerel olarak sürüyor. Evde `git pull --ff-only` ile kodu güncelle. Ağırlıklar ve deney çıktıları `artifacts/` altında yerel olarak tutuluyor. Ayrı bir çıktı klasöründe tek CPU çalışanıyla aşama karşılaştırmasını yeniden üretmek için PowerShell'de aşağıdaki komutları kullan.
 
@@ -25,7 +28,7 @@ $env:PYTHONPATH='src;scripts'
 
 Qwen v4 için önce `scripts/run_synthetic_workflow_text.py --output artifacts/workflow_v1/synthetic_workflow_text_v3`, ardından aynı betikle `--robust-reference artifacts/workflow_v1/synthetic_workflow_text_v3 --output artifacts/workflow_v1/synthetic_workflow_text_robust_holdout` ve son olarak `--network-reference artifacts/workflow_v1/synthetic_workflow_text_v3 --robust-test artifacts/workflow_v1/synthetic_workflow_text_robust_holdout --output artifacts/workflow_v1/synthetic_workflow_text_v4` kullan. Mevcut veri klasörlerini koru. QLoRA eğitimi iş yerinde ayrı bir süreçte çalışıyor.
 
-## Güncel Quadro oturumundan devir
+## Tarihsel Quadro devir notu — 28.12.2026
 
 - Taban `0139bd17ba0bb7817c42f3d7ba0c33f7d8545250` (`main`). Güncel kodlar yerel çalışma ağacında. Ev bilgisayarında 16 GB RAM ve GPU yok; CPU ile Greedy, MaskablePPO, Double DQN, fizik testleri, sentetik veri ve TF-IDF modelleri çalıştırılabilir. Beş paralel eğitim yerine başlangıçta tek worker tercih edilmeli. CUDA ortamı olduğu gibi kopyalanmamalı.
 - Tez mimarisi: Türkçe istek → semantik iş akışı sözleşmesi → gözlenen doğrulama/izin maskesi → cihaz/edge/bulut, CPU dilimi ve bekleme kararı. Qwen metni yorumlar; PPO ve DQN karar verir; Greedy güçlü karşılaştırma yöntemidir. Yeni koşullu Qwen henüz karar hattına uçtan uca bağlanmadı. Dinamik CPU ve koşullu izin prototipleri uygulanmış durumda.

@@ -2,6 +2,8 @@
 
 **Rapor tarihi:** 04 Aralık 2026. **Son ölçüm:** 02 Aralık 2026.
 
+**Tarihsel rapor:** Güncel mimari, deney sonuçları ve danışman sunumu için [30 Aralık anlatımını](docs/advisor_2026_12_25/BENIM_AGZIMDAN_TEZ_ANLATIMI.md) kullanın. Bu rapor önceki atomik prototipin durumunu belgeliyor.
+
 **Okula bildirilen tez başlığı:** Yeni Nesil Kenar Ağlarında Büyük Dil Modeli Yönlendirmeli Derin Pekiştirmeli Öğrenme ile Semantik Odaklı Görev Boşaltma ve Dinamik Kaynak Tahsisi
 
 **Bugünkü durum:** LLM ile gereksinim çıkarma ve PPO ile görev boşaltma bağlantısı çalışıyor. Ancak **dinamik kaynak tahsisi uygulanmadı**, ana insan etiketlemesi tamamlanmadı ve **LLM'nin küçük modellere, PPO'nun güçlü Greedy'ye üstünlüğü henüz gösterilemedi**. Deney altyapısının çalışması, tezin deneysel hedeflerinin tamamlandığı anlamına gelmiyor.

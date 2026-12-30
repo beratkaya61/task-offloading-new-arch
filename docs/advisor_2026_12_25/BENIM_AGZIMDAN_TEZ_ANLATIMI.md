@@ -1,6 +1,6 @@
-﻿# Danışman görüşmesi • 29 Aralık 2026
+﻿# Danışman görüşmesi • 30 Aralık 2026
 
-Sunumu ilk 24 slaytta anlatıyorum. Eklerde deney ayrıntıları, olası sorular ve bağlantılı kaynakça var. Sayılar 29 Aralık’ta tamamlanmış synthetic development deneylerine ait. [25 Aralık çalışma geçmişi](CALISMAYI_HATIRLAMA_VE_DANISMAN_NOTU.md) önceki sürümleri anlatıyor.
+Bu metin güncel mimari, danışman sunumu ve makale girdilerinin ortak kaynağı. Ana sunumda yöntemi ve sonuçları, eklerde deney ayrıntılarını ve kaynakçayı anlatıyorum. Tabloların her biri kendi development, holdout veya tamamlanan ortak senaryo kapsamıyla etiketleniyor. [25 Aralık çalışma geçmişi](CALISMAYI_HATIRLAMA_VE_DANISMAN_NOTU.md) ve `makale/main.tex` önceki atomik deney aşamasına ait taslakları içeriyor.
 
 ## Tez ilerleme görüşmesi | Yüksek lisans tezi
 Yeni Nesil Kenar Ağlarında Büyük Dil Modeli Yönlendirmeli Derin Pekiştirmeli Öğrenme ile Semantik Odaklı Görev Boşaltma ve Dinamik Kaynak Tahsisi
@@ -28,8 +28,9 @@ Bu, karar mantığını göstermek için kurduğum bir örnek. İki Compute sat�
 
 | Karar | Kullandığım bilgi | Çıktı |
 | --- | --- | --- |
-| Semantic extraction | Türkçe istek ve süre sınırı | Workflow contract |
-| Permission control | Sözleşme ve gözlenen kontrol sonucu | Action mask |
+| Semantic extraction | Türkçe istek ve süre sınırı | Raw workflow contract |
+| Contract Validator | Kaynak metin ve Qwen çıktısı | Validated contract veya abstention |
+| Permission control | Validated contract, gözlenen verification ve kaynak durumu | Action mask |
 | Task offloading | İzinler, bağlantı ve kuyruk durumu | Hedef veya bekleme |
 | CPU allocation | Hedefteki boş kapasite ve kalan süre | CPU payı |
 
@@ -60,11 +61,11 @@ Hocam, doğal dilden contract üretme fikrinin güçlü bir öncülü var. Qi ve
 Bu çalışmalardaki başarı yüzdelerini kendi tablomun yanına koymadım. Örneğin UGQP bir LLM-agent workflow için kaliteyi bir proxy ile ölçüyor. Benim başarı tanımımda izin ihlali olan görev başarısız sayılıyor. Ortak bir deney için aynı iş yükünü, yetkileri, CPU seçeneklerini ve süre bütçesini kullanmam gerekiyor.
 
 ## System design | Qwen ne çıkarıyor, karar ajanı ne seçiyor?
-![Architecture — dashed line: planned integration](../advisor_assets/mec_semantik_mimari.png)
+![Architecture — Contract Validator between semantic extraction and runtime permission control](../advisor_assets/mec_semantik_mimari.png)
 
-> Bugünkü simülasyonda karar ajanına senaryonun referans sözleşmesini verdim.
+> Contract Validator, Qwen'in çıkardığı izinleri kaynak metne göre kontrol ediyor.
 
-Qwen3-8B’yi 4-bit QLoRA (rank 8, 1 epoch) ile Türkçe istekten yapılandırılmış alanlar çıkaracak şekilde eğittim [7]. Simülatör izinlere ve kaynak durumuna göre kullanılabilir eylemleri belirliyor. Maskable PPO veya Double DQN bu seçeneklerden birini seçiyor [8, 9]. Henüz Qwen’in hatasının görev başarısına etkisini ölçmedim. İki bileşeni ayrı ölçmem, hatanın kaynağını bulmamı kolaylaştırıyor.
+Qwen3-8B’yi 4-bit QLoRA (rank 8, 1 epoch) ile Türkçe istekten yapılandırılmış alanlar çıkaracak şekilde eğittim [7]. Çıktıyı Contract Validator'a veriyorum. Bu aşamada metindeki açık izin şartları ve contract yapısı kontrol ediliyor. Örneğin kullanıcı Cloud kullanımını yasakladıysa Qwen yanlışlıkla Cloud'a izin verse bile bu izni kaldırabiliyorum. Invalid veya unsupported contract durumunda istemi reddediyorum. Runtime Permission Control ise yürütme sırasında gözlenen verification sonucuna ve kaynak kapasitesine göre action mask oluşturuyor. Maskable PPO veya Double DQN bu seçeneklerden birini seçiyor [8, 9]. Referans contract, ham Qwen contract ve doğrulanmış Qwen contract ile aynı fiziksel senaryoları değerlendirerek bu bileşenlerin etkisini ölçüyorum.
 
 ## Simulation topology | 50 cihaz, 5 Edge server ve 1 Cloud instance
 ![Device / Edge / Cloud topology](../advisor_assets/mec_topoloji_50_5_1.png)
@@ -85,6 +86,21 @@ Her on cihazın yakın olduğu bir Edge var. Yakın bağlantıyı 50–200, diğ
 Her senaryoda 100 görev var. Toplam 37.800 farklı görev örneğini bütün yöntemlere aynı senaryo seed’leriyle sundum. İki öğrenen yöntemde beş ayrı training seed kullandım. Energy Greedy + Wait'i aynı senaryolarda bir kez çalıştırdım. Wait seçeneği bir sonraki olaya kadar kararı erteleyebiliyor. Süre bu sırada ilerliyor. Eğitimde iki ajana da örnek kararlar gösterdim. Ödülde başarı, izin ihlali, tamamlanamayan işler, bekleme, gecikme ve cihaz enerjisi yer alıyor.
 
 Hocam, PPO ve DQN'e Wait seçeneği verdim ve cihaz enerjisini reward function'a dahil ettim. Bu nedenle ana karşılaştırma için enerjiye duyarlı ve bekleme yeteneği olan Greedy'yi seçtim. Üç yöntem aynı senaryoları, izinleri, CPU paylarını, ağ ve enerji modelini kullanıyor. Greedy süreye uyabilecek seçenekler arasında daha düşük cihaz enerjisini önceliklendiriyor. PPO ve DQN ise başarı, enerji, gecikme ve ihlal maliyetini birlikte içeren reward function üzerinden policy öğreniyor.
+
+## Evaluation sets | Deney sonuçlarını nasıl birbirinden ayırıyorum?
+| Deney seti | Örnek sayısı ve kapsam | Amaç |
+| --- | --- | --- |
+| Training validation | 4.200 görev/seed | Eğitim sonu ve checkpoint seçimi |
+| Development preview | Ayrı 4.200 görev/seed | Bütün DRL eğitim sürümlerinin ortak kıyası |
+| Full development | 37.800 görev/seed | CL ve CL + HS tam benchmark ve alt grupları |
+| Semantic extraction | 3.240 development / 6.480 sentetik holdout metni | Qwen ve Validator doğruluğu |
+| Integration pilot | 2.100 görev/seed, median deadline 5.428 ms | İlk contract replay ve izin hatası etkisi |
+| Matched integration | 4.200 görev/seed, median deadline 176 ms | Aynı preview fiziğinde Qwen/Validator ablation |
+| Scale transfer | 200, 400, 800, 1.600 görev/senaryo | CL checkpoint'lerinin büyüyen iş yükünde performansı |
+
+> Referans contract deneylerinde doğru izinler verilir. Entegrasyon deneylerinde Qwen çıktıları kullanılır.
+
+Training validation, development preview ve matched integration aynı örnek sayısına sahip olsa da farklı ölçüm koşullarıdır. Validation eğitim sürecindeki model seçimini, preview ayrı fizik senaryolarında adayların performansını ölçer. Matched integration preview'daki fizik senaryolarını tekrar kullanır ve deadline değerlerini metin şemasına uygun tam milisaniyeye yuvarlar. Full development benchmark 378 scenario içerir. Buradaki CL ve HS sonuçları tamamlandı, PLR ve yeni PER/Deadline Shaping sürümlerini tam benchmark sonucu gibi göstermiyorum. Entegrasyon pilotunda daha geniş deadline kullandığımız için oranlarını zorlu preview benchmark ile doğrudan kıyaslamıyorum. İki ayrı metin split'inde semantik doğruluk ve simulator task success da ayrı metriklerdir.
 
 ## Curriculum Learning | Neden ve nasıl aşamalı eğitim uyguladım?
 Yoğun görev yükü ve kısa deadline koşullarında ajanın doğru kararları keşfetmesini kolaylaştırmak istedim.
@@ -146,50 +162,114 @@ Double DQN ise Deep Q-Network'ün bir geliştirmesi. Gelecekteki eylemi seçmek 
 | Curriculum Learning (CL) | Üç aşamada düşük yükten tüm koşullara geçiş. | Erken öğrenmeyi kolaylaştırmak. |
 | CL + Hard Sampling (HS) | Son aşamada %30 olasılıkla yüksek yük ve kısa deadline seçmek. | Ajanın zor koşullarla daha sık karşılaşmasını sağlamak. |
 | CL + HS + Prioritized Level Replay (PLR) | Son aşamada %50 olasılıkla önceden görülen senaryolara dönmek. Öğrenme hatası yüksek ve uzun süredir görülmeyen senaryolara öncelik vermek. | Öğrenme potansiyeli yüksek senaryolardan tekrar deneyim kazanmak. |
+| PPO + CL + HS + PLR + Deadline Shaping | Tamamlanabilir acil görevlerde potansiyel tabanlı ek ödül sinyali. | Deadline ve bekleme kararlarını iyileştirmek. |
+| DQN + CL + Prioritized Experience Replay (PER) | TD error yüksek geçmiş geçişleri daha sık örneklemek. | Kritik karar deneyimlerinden tekrar öğrenmek. |
 
-> Her konfigürasyonda Maskable PPO ve Double DQN kullanıyorum. Eğitim bütçesi 65.536 step.
+> Her DRL sürümü 65.536 step ve beş seed ile eğitildi. Son iki strateji kendi ajanına uygulandı.
 
 Hard Sampling, Curriculum Learning’in üçüncü aşamasındaki senaryo dağılımını değiştiriyor. Prioritized Level Replay ise ajan tarafından daha önce görülen örnekleri öğrenme sinyaline göre yeniden seçiyor [15]. Bu çalışmada PPO için rollout advantage büyüklüğünü, DQN için TD error büyüklüğünü öncelik hesabında kullandım. Yeni senaryolar Hard Sampling dağılımından geliyor, replay seçildiğinde daha önce karşılaşılan bir eğitim senaryosu tekrar oluşturuluyor. Her iki ajan için de aynı aşamalar ve öğrenme bütçesi kullanılıyor.
 
-## PPO training results | PPO eğitim yöntemlerinin seed bazında karşılaştırması
-| Training seed | CL (%) | CL + HS (%) | CL + HS + PLR (%) |
-| --- | --- | --- | --- |
-| 0 | 72,95 | 77,38 | 77,98 |
-| 1 | 73,07 | 71,26 | 78,40 |
-| 2 | 78,12 | 70,64 | 71,43 |
-| 3 | 71,74 | 73,21 | 75,83 |
-| 4 | 75,55 | 76,10 | 75,12 |
-| Ortalama | 74,29 | 73,72 | 75,75 |
+## Curriculum motivation | Curriculum Learning (CL) — aşamalı öğrenme
+| Bileşen | Çalışmamızdaki karşılığı |
+| --- | --- |
+| Amaç | Ajanın önce seyrek geliş ve geniş deadline altında hedef/CPU kararlarını öğrenmesini, sonra kaynak rekabetine uyum sağlamasını istiyorum. |
+| Uygulama | İlk %20 düşük yük, sonraki %20 artan yük, son %60 bütün yük/deadline kombinasyonları. Ajan ağırlıkları korunuyor. |
+| Literatür | Bengio vd. (2009) [10] temel yöntem. Ma vd. (2025) [22], büyük ölçekli vehicular MEC offloading için phased curriculum training. |
+| Ölçülen etki | Tek eşleşmiş validation seed'inde ilk aşama PPO: CL %72,71; Mixed Training %41,48. Eğitim sonu CL %76,19; Mixed %76,21. |
 
-> 4.200 ortak validation görevi, 65.536 step sonundaki başarı. Her sütun beş seed.
+> İlk aşamadaki öğrenme avantajı; eğitim sonunda üstünlük garanti edilmedi.
+
+MEC simülatöründe ajan aynı anda hangi iş akışını, hangi yürütme katmanını ve kaç CPU payını seçeceğini öğreniyor. Bu nedenle eğitim görevlerini aniden hepsi yoğun olacak şekilde vermek yerine üç aşamada zorluk dağılımını genişlettim. İlk aşamada load multiplier 0,3–1,5 ve deadline factor 1,8–3,0 aralığında. İkinci aşamada yük 0,5–3,0 ve deadline factor 1,15–3,0. Son aşamada yük 0,3–4,0 ve deadline factor 1,0–3,0. Her model 65.536 karar adımı boyunca eğitiliyor. Bengio vd.'nin curriculum ilkesinden [10] yararlandım. Ma vd. (2025) [22] de vehicular MEC ortamında çok ajanlı öğrenmenin yakınsama güçlüğü için aşamalı eğitim uyguluyor. Bizim yük ve deadline dağılımlarımız kendi MEC ortamımıza ait. Tek eşleşmiş seed'de PPO ilk aşamada daha hızlı gelişti fakat Mixed Training eğitim sonunda farkı kapattı. Bu yüzden aşamalı öğrenmeyi kontrollü bir eğitim stratejisi olarak değerlendiriyorum.
+
+## Hard sampling | Hard Sampling (HS) — zor senaryo örnekleme
+| Bileşen | Çalışmamızdaki karşılığı |
+| --- | --- |
+| Amaç | Çok sayıda eşzamanlı iş ve kısa deadline altında yanlış Wait, hedef ve CPU tahsisi kararlarını azaltmayı hedefliyorum. |
+| Uygulama | CL'nin son aşamasında %30 olasılıkla yük ≥ 2,5 ve deadline factor ≤ 1,4; diğer örneklerde bütün dağılım. |
+| Literatür | Curriculum Learning [10], Ma vd. (2025) [22] ve Paknejad vd. (2025) [21]. %30 sabit zor örnekleme oranı çalışmamıza özgü. |
+| Ölçülen etki | 4.200 görevli preview, PPO %74,33 → %73,31; DQN %74,30 → %74,40. Her iki ajan için enerji ve gecikme düştü. |
+
+> Zor görevleri daha sık göstermek tek başına başarı artışını garanti etmedi.
+
+Hard Sampling'de, zorluğu doğrudan fiziksel koşullarla tanımladım. Özellikle 2,5, 3 ve 4 load multiplier ile 1,0, 1,15 ve 1,4 deadline factor kombinasyonları sıkı süre ve yoğun kaynak rekabetini temsil ediyor. Curriculum'un son aşamasındaki yeni senaryoların %30'unda bu zor alt dağılımdan örnek alıyorum, kalan %70'inde tüm koşullar açık. Bu sabit zorluk ağırlıklı örnekleme bizim tasarımımızdır. [10] ve [15] eğitim örneklerinin seçiminden öğrenme avantajı elde etme fikrini, [21] ise gerçek zamanlı MEC problemlerinde deadline önceliğinin önemini destekliyor. Ölçülen sonuçlarda HS genel başarıyı belirgin artırmadı; PPO ve DQN'nin cihaz enerjisi ve gecikmesi azaldı. Bu nedenle HS'nin katkısını diğer stratejilerle birlikte ve ayrı ablation'la inceliyorum.
+
+## PLR rationale | Prioritized Level Replay (PLR) — senaryoyu yeniden öğrenme
+| Bileşen | Çalışmamızdaki karşılığı |
+| --- | --- |
+| Amaç | Ajanın öğrenme hatasının yüksek olduğu veya uzun süredir tekrar görmediği MEC senaryolarına dönmesini sağlamak. |
+| Uygulama | Son aşamada %50 replay olasılığı. Senaryo seed'leri öğrenme skoru sırasına (%90) ve örneklenmeme süresine (%10) göre seçiliyor. |
+| Literatür | Jiang vd. (2021) [15] senaryo replay temeli. Teoh vd. (2025) [23], novelty ve regret ile environment çeşitliliğini geliştirmeyi araştırıyor. |
+| Ölçülen etki | PPO + CL + HS %73,31 → PLR %75,80; DQN + CL + HS %74,40 → PLR %71,67. |
+
+> PPO'da +2,49 puan genel başarı; DQN'de −2,73 puan (ortak 4.200 görev).
+
+PLR'deki replay birimi 100 workflow içeren ve fiziksel ağ koşullarını tanımlayan senaryo seed'idir. PPO'da mutlak rollout advantage, Double DQN'de mutlak TD error ortalamasını öğrenme skoru olarak kullanıyorum. Skor eski ve yeni ölçümün 0,5 ağırlıklı ortalaması ile güncelleniyor. Bir replay seçildiğinde sıralama temelli olasılıkların %90'ı ve tekrar görülmeme süresi olasılıklarının %10'u ile senaryo seçiyorum. Bu PLR'nin [15] MEC iş yüklerine uyarlaması. Teoh vd. (2025) [23], öğrenme potansiyeline ek olarak ortam yeniliğini ölçerek curriculum çeşitliliğini geliştiren CENIE yöntemini öneriyor. Bizim uygulamamız rank ve staleness kullanan PLR uyarlaması. PPO + CL + HS + PLR, 4.200 görevli ortak ön benchmark'ta Greedy'ye göre 5,39 yüzde puan başarı avantajı sağladı. DQN'de aynı uyarlama başarıyı düşürdüğü için genellenmiş bir PLR üstünlüğü iddia etmiyorum.
+
+## Deadline shaping | Deadline-aware Reward Shaping (DS) — acil görevin ödülü
+| Bileşen | Çalışmamızdaki karşılığı |
+| --- | --- |
+| Amaç | Deadline'a yetişmesi öngörülen acil görevlerde erken öğrenme sinyali vererek gecikmeyi ve gereksiz beklemeyi azaltmak. |
+| Uygulama | PPO'nun mevcut ödülüne potansiyel farkı ekledim. Uygun son Compute aşamasının potansiyeli aciliyet ile 1–1,25 arasında ölçekleniyor. |
+| Literatür | Ng vd. (1999) [20] potential-based reward shaping. Paknejad vd. (2025) [21] deadline odaklı MEC ödülü. Shafaie vd. (2026) [6] canlı controller deadline maliyeti. |
+| Ölçülen etki | PPO + PLR %75,80 → DS %73,68. Mean latency 313,17 → 200,89 ms; enerji 88,05 → 86,00 mJ. |
+
+> Gecikme 112,28 ms azaldı; genel başarı 2,12 yüzde puan geriledi.
+
+Uygulamada seçilen son Compute eyleminin gözlenebilir preview sonucunda zamanında tamamlanması ve varsa kalite/güvenilirlik eşiklerini karşılaması öngörülüyorsa running potential değeri 1 olarak başlıyor. Görev için absolute deadline ile predicted finish arasındaki farkı deadline bütçesine bölerek normalize edilmiş slack elde ediyorum. Urgency = 1 − clip(slack, 0, 1); uygun eylemin potansiyeli 1 + 0,25 × urgency oluyor. Tamamlama anında ilgili potansiyel kaldırılıyor. Ajanın mevcut ödülüne F(s,s') = γΦ(s') − Φ(s), γ = 0,999 ekleniyor. Ng vd.'nin [20] potansiyel tabanlı ödül formu ve Paknejad vd.'nin [21] deadline duyarlı offloading motivasyonunu birleştiren bir uyarlama. Asıl terminal görev başarısı, gerçek simülatör sonucuna göre ölçülüyor. Bu deneyde gecikme iyileşti ancak başarı düşüşü nedeniyle DS'yi tek başına nihai PPO seçimi olarak kabul etmedim.
+
+## PER rationale | Prioritized Experience Replay (PER) — kritik geçişleri yeniden öğrenme
+| Bileşen | Çalışmamızdaki karşılığı |
+| --- | --- |
+| Amaç | Double DQN'in büyük tahmin hatası olan karar deneyimlerinden daha sık öğrenmesini ve buffer kullanımını iyileştirmek. |
+| Uygulama | Replay buffer'da mutlak TD error + 10⁻⁶ önceliği; α = 0,6, β = 0,4 → 1.0 importance-sampling düzeltmesi. CL ile birlikte kullanıldı. |
+| Literatür | Schaul vd. (2016) [16] PER'in temeli. Han, Chai ve Li (2025) [24] MEC offloading kararlarında prioritized replay kullanıyor. |
+| Ölçülen etki | DQN + CL %74,30 → CL + PER %74,46; enerji 109,84 → 95,15 mJ; latency 245,91 → 195,39 ms. Zor başarı %53,67 → %41,00. |
+
+> PER genel başarı ve maliyeti iyileştirdi; zor görev başarısı geriledi.
+
+Double DQN daha önceki (state, action, reward, next state) geçişlerini replay buffer'da saklıyor. Bizim proportional PER uyarlamasında i geçişinin önceliği pᵢ = |δᵢ| + ε, ε = 10⁻⁶. Örneklenme olasılığı P(i) = pᵢ^α / Σⱼ pⱼ^α, α = 0,6 olarak belirleniyor. Importance-sampling ağırlığı (N × P(i))^(−β) normalize ediliyor ve β eğitim boyunca 0,4'ten 1'e yükseltiliyor. Mevcut deney 20.000 geçişlik buffer, 64 geçişlik minibatch, her dört adımdaki güncelleme ve 3-step return ile uygulanıyor. Schaul vd. [16] önceliklendirme ve örnekleme yanlılığını düzeltme mekanizmasının temel kaynağıdır. Han vd. (2025) [24] MEC ortamında prioritized replay ile dueling DQN tabanlı çok amaçlı offloading optimizasyonunu inceliyor. PLR bütün senaryo seed'lerini, PER ise buffer'daki tekil geçişleri önceliklendiriyor. Bu DQN sürümü CL + PER'dir ve diğer replay/sampling modülleri kapalıdır. Genel başarı artışı 0,16 puan olmasına karşın enerji ve gecikme daha düşük. Zor görev başarısındaki 12,67 puanlık düşüşü de raporluyorum.
+
+## PPO training results | PPO — eğitim sonu validation seti
+| Training seed | CL (%) | CL + HS (%) | CL + HS + PLR (%) | + Deadline Shaping (%) |
+| --- | --- | --- | --- | --- |
+| 0 | 72,95 | 77,38 | 77,98 | 73,12 |
+| 1 | 73,07 | 71,26 | 78,40 | 72,93 |
+| 2 | 78,12 | 70,64 | 71,43 | 74,00 |
+| 3 | 71,74 | 73,21 | 75,83 | 76,33 |
+| 4 | 75,55 | 76,10 | 75,12 | 74,45 |
+| Ortalama | 74,29 | 73,72 | 75,75 | 74,17 |
+
+> Validation: 4.200 görev/seed · 65.536 step · preview senaryoları farklı.
 
 Hocam, tablodaki CL sütunu beş seed’lik Curriculum Learning eğitimim. Hard Sampling ile CL'ye zor koşul örneklemesi, PLR ile de ikisine öğrenme potansiyeline göre yeniden örnekleme ekledim. Validation ortalamam CL’de %74,29, CL + HS’de %73,72, CL + HS + PLR’de %75,75 oldu. PLR ile önceki Hard Sampling konfigürasyonuma göre 2,03 yüzde puanlık yükseliş görüyorum. Beş PPO eğitiminin tamamı bitti ve seed bazındaki sonuçları checkpoint history dosyalarından doğruladım. Bu değerler eğitim sonu validation sonuçları.
 
 Curriculum Learning’in kendi etkisini ise önceki slaytta aynı budget ve seed ile baştan tüm koşulları gören Mixed Training kontrol grubuyla ölçtüm. Bu kontrollü deney tek seed üzerindeydi. Beş seed’lik CL/HS/PLR tablosundan ayrı yorumluyorum.
 
-## DQN training results | Double DQN eğitim yöntemlerinin seed bazında karşılaştırması
-| Training seed | CL (%) | CL + HS (%) | CL + HS + PLR (%) |
-| --- | --- | --- | --- |
-| 0 | 64,05 | 68,33 | 75,69 |
-| 1 | 64,79 | 72,62 | 58,60 |
-| 2 | 75,33 | 65,64 | 72,52 |
-| 3 | 64,81 | 76,71 | 71,83 |
-| 4 | 76,60 | 72,29 | 70,74 |
-| Ortalama | 69,11 | 71,12 | 69,88 |
+## DQN training results | Double DQN — eğitim sonu validation seti
+| Training seed | CL (%) | CL + HS (%) | CL + HS + PLR (%) | CL + PER (%) |
+| --- | --- | --- | --- | --- |
+| 0 | 64,05 | 68,33 | 75,69 | 75,64 |
+| 1 | 64,79 | 72,62 | 58,60 | 75,45 |
+| 2 | 75,33 | 65,64 | 72,52 | 74,60 |
+| 3 | 64,81 | 76,71 | 71,83 | 76,76 |
+| 4 | 76,60 | 72,29 | 70,74 | 75,69 |
+| Ortalama | 69,11 | 71,12 | 69,88 | 75,63 |
 
-> 4.200 ortak validation görevi, 65.536 step sonundaki başarı. Her sütun beş seed.
+> Validation: 4.200 görev/seed · 65.536 step · preview senaryoları farklı.
 
-Double DQN’de CL + HS uygulandığında eğitim sonu validation ortalaması %69,11’den %71,12’ye yükseldi. Bu artış 2,00 yüzde puan. CL + HS + PLR’de ortalama %69,88 oldu. PLR bu doğrulamada Hard Sampling'e göre 1,24 yüzde puan düşüş gösterdi. Özellikle seed 1'de %58,60 olan başarı ortalamayı aşağı çekti. DQN için Prioritized Experience Replay ayrı bir yöntem. Mevcut deneyde TD error değerlerini senaryoları önceliklendirmek için kullanıyorum. Experience Replay'deki tekil geçişleri önceliklendirme ayrı bir deney adayı.
+Double DQN’de CL + HS uygulandığında eğitim sonu validation ortalaması %69,11’den %71,12’ye yükseldi. CL + HS + PLR’de ortalama %69,88 oldu. PLR bu doğrulamada Hard Sampling'e göre 1,24 yüzde puan düşüş gösterdi. Özellikle seed 1'de %58,60 olan başarı ortalamayı aşağı çekti. Ardından CL ile Prioritized Experience Replay (PER) uyguladım. TD error yüksek geçişleri replay buffer içinde daha sık örnekledim. CL + PER'in eğitim sonu validation ortalaması %75,63 oldu. Model seçimine yönelik validation ve ayrı 4.200 görevli development benchmark sonuçlarını ayrı yorumluyorum.
 
-## Validation comparison | Eğitim stratejileri Greedy’ye göre ne kazandırdı?
+## Validation comparison | Validation setinde Greedy’ye göre kazanım
 | Training strategy | PPO success (%) | PPO Δ (pp) | DQN success (%) | DQN Δ (pp) |
 | --- | --- | --- | --- | --- |
 | Energy Greedy + Wait | 71,55 | — | 71,55 | — |
 | Curriculum Learning | 74,29 | +2,74 | 69,11 | −2,43 |
 | CL + Hard Sampling | 73,72 | +2,17 | 71,12 | −0,43 |
 | CL + HS + PLR | 75,75 | +4,20 | 69,88 | −1,67 |
+| CL + HS + PLR + Deadline Shaping | 74,17 | +2,62 | — | — |
+| CL + PER | — | — | 75,63 | +4,08 |
 
-> 4.200 validation görevi. Farklar Energy Greedy + Wait’e karşı yüzde puan cinsinden.
+> Eğitim sonu validation seti; farklar Energy Greedy + Wait'e karşı yüzde puan cinsinden.
 
 Bu tablo eğitim stratejilerinin aynı validation koşullarındaki etkisini gösteriyor. PPO, PLR ile Greedy’nin 4,20 yüzde puan önüne çıkıyor ve DQN'in aynı eğitim konfigürasyonundan 5,88 yüzde puan daha yüksek sonuç veriyor. DQN + PLR, Greedy’nin 1,67 yüzde puan gerisinde kaldı. Bu nedenle PPO + PLR ön adayım. Eğitim sonu model seçiminde kullanılan validation setinden sonra ayrı geliştirme görevlerinde ortak ön benchmark ile karşılaştırıyorum.
 
@@ -197,24 +277,42 @@ Bu tablo eğitim stratejilerinin aynı validation koşullarındaki etkisini gös
 
 Makaleye eğitim stratejilerinin validation tablosunu, 4.200 görevli ön karşılaştırmayı ve 37.800 görevli tam karşılaştırmayı ayrı deney tabloları olarak aktarmayı planlıyorum. Policy seçimini başarı, cihaz enerjisi, gecikme ve izin ihlali kanıtları üzerinden savunacağım.
 
-## Preview results | 4.200 karma görevde bütün eğitim sürümleri
+## Preview results | Ayrı 4.200 görevli development benchmark
 | Policy & training | Success (%) | Hard success (%) | Energy (mJ) | Latency (ms) | Violation (%) |
 | --- | --- | --- | --- | --- | --- |
 | Energy Greedy + Wait | 70,40 | 36,22 | 85,01 | 186,61 | 0,357 |
 | PPO · CL | 74,33 ± 2,87 | 50,02 | 90,53 | 278,94 | 0,348 |
 | PPO · CL + HS | 73,31 ± 3,46 | 46,16 | 86,69 | 243,24 | 0,357 |
 | PPO · CL + HS + PLR | 75,80 ± 3,18 | 49,42 | 88,05 | 313,17 | 0,348 |
+| PPO · CL + HS + PLR + DS | 73,68 ± 1,77 | 45,56 | 86,00 | 200,89 | 0,352 |
 | DQN · CL | 74,30 ± 3,71 | 53,67 | 109,84 | 245,91 | 0,262 |
 | DQN · CL + HS | 74,40 ± 1,25 | 51,00 | 103,34 | 216,58 | 0,276 |
 | DQN · CL + HS + PLR | 71,67 ± 6,42 | 46,20 | 108,93 | 225,91 | 0,257 |
+| DQN · CL + PER | 74,46 ± 1,13 | 41,00 | 95,15 | 195,39 | 0,319 |
 
-> 42 karma senaryo ve 4.200 görev/seed. Her DRL sürümü beş seed. ± başarı standart sapması.
+> Validation'dan ayrı 4.200 görev/seed; beş seed, ± standart sapma. DS = Deadline Shaping.
 
 Hocam, ajan seçiminden önce her iki DRL algoritmasının bütün eğitim sürümlerini aynı 4.200 development görevinde ölçtüm. Her sürüm için beş seed, yani 21.000 görev değerlendirmesi var. Önceden tamamlanan benchmark'lardan aynı senaryoları aldım ve eksik senaryoları ayrıca değerlendirdim.
 
-PPO + CL + HS + PLR genel başarıda %75,80 ile en yüksek sonucu verdi. Greedy’ye göre fark 5,39 yüzde puan. Aynı konfigürasyon DQN’de %71,67 başarı sağladı. DQN’in genel başarı açısından en iyi sürümü CL + HS (%74,40), zor koşullarda en yüksek başarıyı sağlayan sürümü ise CL (%53,67). PPO + PLR, DQN + HS’ye göre cihaz başına görev enerjisini yaklaşık %14,8 azaltırken ortalama görev gecikmesi 313,17 ms; DQN + HS’de bu değer 216,58 ms. DQN + HS’nin beş seed’deki başarı standart sapması da daha düşük (1,25 yüzde puan). PPO + PLR en yüksek genel başarı ve DQN'e göre enerji avantajıyla ön adayım. DQN + HS, gecikme ve eğitim tekrarları arasındaki istikrar açısından güçlü bir aday. Bu değerlendirmeyi 37.800 görevli tam benchmark ile doğrulayacağım.
+Eğitim sonunda ölçtüğüm validation seti ve bu preview benchmark'ın fiziksel scenario seed'leri farklı. Validation senaryoları `101000000000000` tabanından, development benchmark senaryoları `121000000000000` tabanından oluşturuldu. Validation tablosu 65.536 step sonundaki başarıyı, preview tablosu validation ile seçilmiş checkpoint'in farklı görevler üzerindeki başarısını gösteriyor. Her ikisinde de görev sayısı 4.200 olduğu için tablo kapsamını ayrıca belirtiyorum.
 
-Tam veri tablosu ve seed sonuçları [variant comparison](../../artifacts/workflow_v1/hardware_network_100_plr_preview/variant_comparison.csv) dosyasında yer alıyor.
+PPO + CL + HS + PLR genel başarıda %75,80 ile en yüksek sonucu verdi. Greedy’ye göre fark 5,39 yüzde puan. Deadline Shaping eklediğim PPO'da başarı %73,68'e düşerken ortalama gecikme 313,17 ms'den 200,89 ms'ye indi. DQN'in genel başarı açısından en iyi sürümü CL + PER (%74,46), zor koşullarda en yüksek başarıyı sağlayan sürümü CL (%53,67). CL + HS (%74,40) ile CL + PER arasında genel başarı farkı 0,06 puan; HS zor görevlerde %51,00, PER %41,00 başarı verdi. PER ile cihaz enerjisi 95,15 mJ ve ortalama gecikme 195,39 ms oldu. PPO + PLR genel başarı ve DQN'e göre enerji avantajıyla ön adayım. İki DQN sürümünü de deadline eşleştirilmiş Qwen entegrasyon deneyine dahil ettim.
+
+CL, HS ve PLR için [variant comparison](../../artifacts/workflow_v1/hardware_network_100_plr_preview/variant_comparison.csv), Deadline Shaping ve PER için [yeni benchmark kayıtları](../../artifacts/workflow_v1/hardware_network_100_deadline_per_preview/) kullanıldı.
+
+## Training ablation | Her eğitim değişikliği ne kazandırdı?
+| Karşılaştırma | Success (%) / Δ pp | Hard success (%) / Δ pp | Energy (mJ) / Δ | Latency (ms) / Δ |
+| --- | --- | --- | --- | --- |
+| PPO: CL → CL + HS | 74,33 → 73,31 (Δ −1,02) | 50,02 → 46,16 (Δ −3,87) | 90,53 → 86,69 (Δ −3,84) | 278,94 → 243,24 (Δ −35,71) |
+| PPO: CL + HS → CL + HS + PLR | 73,31 → 75,80 (Δ +2,49) | 46,16 → 49,42 (Δ +3,27) | 86,69 → 88,05 (Δ +1,36) | 243,24 → 313,17 (Δ +69,93) |
+| PPO: CL + HS + PLR → + DS | 75,80 → 73,68 (Δ −2,12) | 49,42 → 45,56 (Δ −3,87) | 88,05 → 86,00 (Δ −2,05) | 313,17 → 200,89 (Δ −112,28) |
+| DQN: CL → CL + HS | 74,30 → 74,40 (Δ +0,10) | 53,67 → 51,00 (Δ −2,67) | 109,84 → 103,34 (Δ −6,51) | 245,91 → 216,58 (Δ −29,33) |
+| DQN: CL + HS → CL + HS + PLR | 74,40 → 71,67 (Δ −2,73) | 51,00 → 46,20 (Δ −4,80) | 103,34 → 108,93 (Δ +5,59) | 216,58 → 225,91 (Δ +9,33) |
+| DQN: CL → CL + PER | 74,30 → 74,46 (Δ +0,16) | 53,67 → 41,00 (Δ −12,67) | 109,84 → 95,15 (Δ −14,69) | 245,91 → 195,39 (Δ −50,52) |
+
+> 4.200 ortak görev/seed · önce → sonra · Δ yuvarlanmamış değerlerden hesaplandı.
+
+Energy Greedy + Wait ortak referansı %70,40 genel başarı, %36,22 zor görev başarısı, 85,01 mJ cihaz enerjisi ve 186,61 ms gecikme. Tablodaki Δ değerleri ise her yeni eğitim sürümünün kendi önceki sürümüne göre değişimini gösteriyor. PPO için PLR genel görev başarısını en fazla artıran ek eğitim stratejisi oldu. Deadline Shaping daha düşük gecikme sağladı ancak başarıyı geriletti. DQN tarafında PER, CL'ye göre enerji ve gecikmeyi düşürdü; zor görev başarısında belirgin bir kayıp oluştu. Nihai aday seçimi için ortak entegrasyon deneyindeki başarı, ihlal ve maliyetleri birlikte kullanacağım.
 
 ## Semantic extraction | Qwen hangi alanları doğru çıkarıyor?
 | Qwen3-8B · QLoRA v4 | Doğru / Ölçülen | Accuracy |
@@ -230,25 +328,100 @@ Bu Qwen eğitiminde 37.216 metin, bir epoch ve 4.652 optimizer update kullandım
 
 Qwen v3 ve Qwen v4'ü aynı 3.240 development metni üzerinde de karşılaştırdım. Tam contract exact match v3'te %36,23, v4'te %80,68 oldu. QLoRA eğitimi ve veri sürümünü birlikte yenilediğim bu karşılaştırmada yuvarlanmamış değerlerle 44,44 yüzde puan artış ölçtüm.
 
-## Scheduling results | Hangi yöntem kaç görevi başarıyla tamamladı?
+## Contract validation | Qwen kaynaklı izin hatalarını nasıl azalttım?
+| Metrik (3.240 development metni) | Qwen | Qwen + Validator |
+| --- | --- | --- |
+| Exact Contract Accuracy | %80,68 | %89,54 |
+| Base tier overgrant (adet) | 93 | 0 |
+| Verified tier overgrant (adet) | 239 | 0 |
+| Stage mismatch (adet) | 53 | 0 |
+
+> Aynı development setinde Exact Contract Accuracy 8,86 yüzde puan arttı.
+
+Hocam, Qwen bir görev için hangi katmanların izinli olduğunu çıkarıyor. Model bazen açık bir yasağa rağmen Cloud veya Edge kullanımına izin verebiliyor. Bu nedenle kaynak metindeki açık izin yasaklarını ve aşama koşullarını denetleyen Contract Validator geliştirdim. Örneğin "Önce cihazda anonimleştir, doğrulama başarılı olursa Edge kullan, Cloud yasak" isteğinde yanlış çıkarılmış Cloud iznini kaldırıyorum. Doğrulayıcı açık metin dayanağıyla izinleri sınırlandırıyor ve geçersiz contract'ları reddediyor. Runtime Permission Control, gözlenen verification sonucuna göre Action Mask'i güncelliyor. Gerçek verification sonucunu simülatördeki ihlal hesabı için ayrı tutuyorum. Bu iki mekanizmanın etkisini ayrı ölçüyorum.
+
+Bağımsız 6.480 sentetik holdout metninde Qwen ve Qwen + Validator Exact Contract Accuracy %98,70 oldu. Bu sette ham Qwen'in base/verified tier overgrant sayısı zaten sıfırdı ve desteklenmeyen 75 isteğin yanlış kabulü validator sonrasında da devam etti. Development verisindeki kazanım tek başına tüm yeni metinlerde güvenlik garantisi vermiyor. Ayrıca 4.200 deadline eşleştirilmiş görev üzerinde Contract Validator'ın offloading performansına etkisini ölçüyorum.
+
+## Integration pilot | Qwen hatalarının offloading kararına etkisi
+| Policy | Reference success (%) | Raw Qwen success (%) | Validated success (%) | Raw violation (%) | Validated violation (%) |
+| --- | --- | --- | --- | --- | --- |
+| Energy Greedy + Wait | 99,19 | 87,19 | 92,43 | 2,52 | 0,24 |
+| PPO · CL + HS + PLR | 98,99 | 84,10 | 92,19 | 5,43 | 0,20 |
+| DQN · CL + HS | 95,41 | 83,50 | 88,83 | 2,93 | 0,13 |
+
+> İlk 2.100 görevli pilot • Median deadline 5.428 ms • Qwen inference gecikmesi dahil değil.
+
+İlk pilotta Qwen'in hatalı izinlerini düzeltmenin hem görev başarısına hem de gerçek izin ihlali oranına katkısını gösterdim. Greedy'nin Validator sonrası PPO'dan 0,24 yüzde puan daha yüksek olduğunu da gözledim. Pilotun deadline dağılımı önceki DRL deneyinden çok daha genişti. Bu nedenle aynı fiziksel senaryolara uygun metinler hazırlayarak ikinci bir entegrasyon deneyi başlattım.
+
+## Matched semantic results | 4.200 deadline eşleştirilmiş metin
+| Metrik | Raw Qwen | Qwen + Contract Validator |
+| --- | --- | --- |
+| Exact Contract Accuracy | %94,40 (3.965/4.200) | %99,60 (4.183/4.200) |
+| Deadline Accuracy | %100,00 | %100,00 |
+| Base tier overgrant (adet) | 193 | 6 |
+| Verified tier overgrant (adet) | 28 | 0 |
+| Stage mismatch (adet) | 18 | 17 |
+| Verified tier undergrant (adet) | 0 | 11 |
+
+> 42 preview senaryosundaki 4.200 desteklenen isteğin semantic accuracy sonucu.
+
+4.200 metin için Qwen inference ve Contract Validator değerlendirmesi tamamlandı. Medyan deadline 176 ms ve 900 zor görevli fiziksel dağılıma karşılık gelen bu metinlerde exact contract doğruluğu 5,19 yüzde puan arttı. Açık izin genişletme hataları azaldı. 17 stage mismatch, 6 base tier overgrant ve 11 verified tier undergrant devam ediyor. Bu veri seti yürütülmesi desteklenen görevlerden oluşuyor. Unsupported ve conflict isteklerin abstention davranışını önceki 6.480 metinli sentetik holdout üzerinden ayrıca değerlendiriyorum. Bu tablo semantic extraction sonucudur. Aynı isteklerdeki görev başarısını tamamlanan replay tablolarında ayrı gösteriyorum.
+
+## Matched integration | Preview görevleri — Reference Contract
+| Policy | Success (%) | Hard success (%) | Energy (mJ) | Latency (ms) | Violation (%) |
+| --- | --- | --- | --- | --- | --- |
+| Energy Greedy + Wait | 70,48 | 36,44 | 85,00 | 186,31 | 0,357 |
+| PPO · CL + HS + PLR | 75,82 | 49,31 | 88,04 | 314,50 | 0,348 |
+| DQN · CL + HS | 74,44 | 51,42 | 103,28 | 215,68 | 0,276 |
+| DQN · CL + PER | 74,58 | 40,93 | 95,52 | 195,60 | 0,314 |
+
+> Reference Contract · 4.200 fiziksel görev · tam ms deadline · beş DRL seed.
+
+Önceki 42 fiziksel senaryoyu ve 900 zor görevi korudum. Her görev için ayrı doğal dil isteği oluşturdum ve deadline'ı contract şemasındaki tam milisaniye değerine yuvarladım (en fazla 0,5 ms fark). Bu nedenle aynı seçilmiş checkpoint'lerle tekrar yürütülen referans contract sonuçları önceki preview tablosuna çok yakın. Örneğin DQN + HS %74,40 → %74,44 ve DQN + PER %74,46 → %74,58. Referans sözleşme üzerinden PPO %75,82, Greedy %70,48 başarı verdi. Her üç contract koşulunun karşılaştırması aşağıdaki ablation tablosunda yer alıyor.
+
+## Matched ablation | 4.200 görev — Contract Validator etkisi
+| Policy | Reference success (%) | Raw Qwen success (%) | Validated success (%) | Raw violation (%) | Validated violation (%) |
+| --- | --- | --- | --- | --- | --- |
+| Energy Greedy + Wait | 70,48 | 69,64 | 70,38 | 1,000 | 0,333 |
+| PPO · CL + HS + PLR | 75,82 | 74,50 | 75,70 | 0,952 | 0,324 |
+| DQN · CL + HS | 74,44 | 73,47 | 74,57 | 0,710 | 0,252 |
+| DQN · CL + PER | 74,58 | 73,67 | 74,63 | 0,800 | 0,290 |
+
+> 42 eşleşmiş scenario · 4.200 görev/seed · Qwen inference süresi fiziksel deadline'a eklenmedi.
+
+Hocam, bu kez ilk 2.100 görevli pilotun geniş deadline sorununu çözdüm. 4.200 görevin median deadline değeri 176 ms. Qwen'in aynı görevlerden çıkardığı ham sözleşme ile PPO %74,50 başarı ve %0,952 izin ihlali sağladı. Contract Validator sonrasında başarı %75,70'e yükseldi ve ihlal oranı %0,324'e düştü. PPO'nun doğru referans sözleşmesiyle %75,82 olan başarısının büyük bölümünü korudum. Bütün yöntemlerin aynı istek kimlikleri, scenario seed'leri ve veri hash'leriyle değerlendirilmesini doğruladım. Dört adayda da validator genel başarıyı yükseltti, gerçek izin ihlalini azalttı.
+
+## Matched end-to-end | Qwen + Contract Validator — dört aday
+| Policy | Success (%) | Hard success (%) | Energy (mJ) | Latency (ms) | Violation (%) |
+| --- | --- | --- | --- | --- | --- |
+| Energy Greedy + Wait | 70,38 | 36,67 | 84,77 | 185,29 | 0,333 |
+| PPO · CL + HS + PLR | 75,70 ± 3,13 | 49,22 | 87,78 | 310,98 | 0,324 |
+| DQN · CL + HS | 74,57 ± 1,29 | 51,47 | 102,84 | 213,13 | 0,252 |
+| DQN · CL + PER | 74,63 ± 1,07 | 40,98 | 95,38 | 193,74 | 0,290 |
+
+> 4.200 görev/seed · 900 zor görev · DRL beş seed · Greedy tek koşu · ± standart sapma.
+
+Genel görev başarısında PPO + CL + HS + PLR %75,70 ile önde. Energy Greedy + Wait karşısında fark 5,32 yüzde puan, DQN + CL + PER karşısında yaklaşık 1,07 puan. Zor görev başarısında DQN + CL + HS %51,47 ile en yüksek değeri verdi. Greedy en düşük cihaz enerjisini ve gecikmeyi sağladı. PPO, iki DQN sürümüne göre daha düşük cihaz enerjisi tüketiyor ancak daha uzun fiziksel gecikmeye sahip. Bu nedenle genel başarısı en yüksek olan PPO sürümünü birincil aday olarak belirliyorum. Bu development sonuçlarının bağımsız fizik senaryolarında korunup korunmadığını ve canlı Qwen çıkarımının deadline maliyetini ayrıca ölçmem gerekiyor.
+
+## Scheduling results | 37.800 görevli tam benchmark — CL modelleri
 | Policy | Success (%) | Energy (mJ) | Latency (ms) | Violation (%) |
 | --- | --- | --- | --- | --- |
 | Energy Greedy + Wait | 70,05 | 81,92 | 187,88 | 0,304 |
-| Maskable PPO | 73,67 ± 2,77 | 87,58 | 289,08 | 0,295 |
-| Double DQN | 73,92 ± 3,84 | 106,14 | 248,40 | 0,242 |
+| Maskable PPO + CL | 73,67 ± 2,77 | 87,58 | 289,08 | 0,295 |
+| Double DQN + CL | 73,92 ± 3,84 | 106,14 | 248,40 | 0,242 |
 
-> Success için ± değeri beş training seed’in standart sapmasıdır. Enerji ve gecikme görev başına ortalamadır.
+> Reference Contract · 37.800 görev/seed · beş CL seed · ± standart sapma.
 
-Bir görev tamamlandığında deadline, reliability ve accuracy koşullarına bakıyorum. İzin ihlali varsa görevi başarısız sayıyorum. Energy Greedy + Wait’e göre PPO 3,62 yüzde puan, DQN 3,87 yüzde puan önde. DQN’in başarı ortalaması PPO’dan 0,25 puan yüksek. PPO ise DQN’e göre görev başına yaklaşık %17,5 daha az cihaz enerjisi tüketiyor. Energy Greedy + Wait en düşük ortalama cihaz enerjisini ve gecikmeyi verdi. Bunlar referans sözleşmeli development sonuçları.
+Bu tablo, 378 senaryodan oluşan 37.800 görevli tam development benchmark'ta yalnızca Curriculum Learning (CL) uygulanmış PPO ve DQN modellerini karşılaştırıyor. Bu nedenle 4.200 görevli preview'daki PLR ve PER adaylarıyla aynı sonuç beklenmiyor. Bir görev tamamlandığında deadline, reliability ve accuracy koşullarına bakıyorum. İzin ihlali varsa görevi başarısız sayıyorum. Energy Greedy + Wait’e göre PPO + CL 3,62 yüzde puan, DQN + CL 3,87 yüzde puan önde. DQN + CL'in başarı ortalaması PPO + CL'den 0,25 puan yüksek. PPO + CL ise DQN + CL'e göre görev başına yaklaşık %17,5 daha az cihaz enerjisi tüketiyor. Energy Greedy + Wait en düşük ortalama cihaz enerjisini ve gecikmeyi verdi.
 
-## Workload analysis | PPO ve DQN yoğun yükte daha fazla görevi tamamladı
+## Workload analysis | 37.800 görevli CL benchmark — zor ve diğer koşullar
 | Policy | High load / short deadline (%) | Other scenarios (%) |
 | --- | --- | --- |
 | Energy Greedy + Wait | 32,26 | 80,35 |
-| Maskable PPO | 47,84 | 80,71 |
-| Double DQN | 50,02 | 80,44 |
+| Maskable PPO + CL | 47,84 | 80,71 |
+| Double DQN + CL | 50,02 | 80,44 |
 
-> Yoğun ve kısa süreli grupta yük ≥ 2,5 ve deadline katsayısı ≤ 1,4. Her iki koşul birlikte aranıyor.
+> Full CL benchmark · 8.100 zor / 29.700 diğer görev · Reference Contract.
 
 Hocam, benim için önemli bulgulardan biri genel başarı oranının yanında ağın zorlandığı durumdaki performans. Aynı 100 görevli episode’ları, offered load ve deadline factor bakımından iki grupta inceledim. Load değeri 2,5, 3,0 veya 4,0 olduğunda ve deadline factor 1,0, 1,15 veya 1,4 olduğunda görevler birbirine daha yakın zamanlarda geliyor ve tamamlanmaları için süre daha kısıtlı. Üç verification koşulu ve her hücre için üç episode ile bu grup 81 senaryo ve 8.100 görev içeriyor.
 
@@ -256,54 +429,66 @@ Energy Greedy + Wait bu grupta görevlerin %32,26’sını başarıyla tamamlad�
 
 Sonuç, öğrenen yöntemlerin avantajının kaynak rekabetinin daha yoğun olduğu ve karar için zamanın kısıtlı kaldığı koşullarda büyüdüğünü gösteriyor. Greedy seçili görevin anlık maliyetini değerlendiriyor. DRL ajanları, kararların sonraki durum ve ödüllere etkisini de öğrenebiliyor. Bu mekanizmanın katkısını hangi eylemler aracılığıyla sağladıklarını ayrıca karar bazında incelemem gerekiyor. Zor alt grubu development sonuçlarını incelerken belirledim. Bir sonraki bağımsız deneyde tanımını önceden sabitleyeceğim.
 
-## Hard scenario results | Zor koşullardaki kazanım beş seed’de de görüldü
+## Hard scenario results | CL benchmark — 8.100 zor görevde seed sonuçları
 | Policy | Success range (%) | Seeds above Greedy | Energy (mJ) | Latency (ms) | Violation (%) |
 | --- | --- | --- | --- | --- | --- |
 | Energy Greedy + Wait | 32,26 | — | 82,72 | 240,05 | 0,346 |
-| Maskable PPO | 39,84–56,52 | 5/5 | 80,32 | 484,97 | 0,363 |
-| Double DQN | 43,65–54,02 | 5/5 | 103,14 | 346,66 | 0,306 |
+| Maskable PPO + CL | 39,84–56,52 | 5/5 | 80,32 | 484,97 | 0,363 |
+| Double DQN + CL | 43,65–54,02 | 5/5 | 103,14 | 346,66 | 0,306 |
 
-> 81 ortak senaryo, 8.100 görev. PPO ve DQN için beş training seed; Greedy için bir kural tabanlı koşu.
+> Full CL benchmark'ın zor alt grubu · 81 senaryo · 8.100 görev/seed.
 
 Hocam, bu avantajı yalnızca ortalama başarıya bakarak değerlendirmedim. Aynı 8.100 görevi beş PPO ve beş DQN training seed’i ile ayrı ayrı ölçtüm. PPO’nun seed bazında en düşük başarısı %39,84 ve en yüksek başarısı %56,52. DQN için bu aralık %43,65–54,02. Her iki model de beş tekrarın tamamında Energy Greedy + Wait’in %32,26 başarısını geçti. Beş eğitim tekrarı başına aynı 8.100 görev ölçüldüğünden ajan başına 40.500 görev değerlendirmesi mevcut.
 
 Zor koşullarda PPO, görev başına 80,32 mJ enerji harcadı. Bu, Greedy’nin 82,72 mJ değerinden yaklaşık %2,9 ve DQN’in 103,14 mJ değerinden yaklaşık %22,1 düşük. DQN daha yüksek başarı ortalaması ve daha düşük gecikme sağlıyor. PPO’nun gecikmesi 484,97 ms ve izin ihlali oranı %0,363. Dolayısıyla PPO’nun enerji avantajıyla birlikte gecikme ve güvenlik maliyetlerini de göz önünde tutuyorum. Bu sonuçlar bağımsız nihai test öncesindeki development alt grup bulguları.
 
-## Verification | İzin ihlalleri hangi durumda ortaya çıktı?
-| Verification koşulu | Energy Greedy + Wait | PPO | DQN |
+## Verification | 37.800 görevli CL benchmark — izin ihlali
+| Verification koşulu | Energy Greedy + Wait | PPO + CL | DQN + CL |
 | --- | --- | --- | --- |
 | Tüm kontroller olumlu | 0 | 0 | 0 |
 | Doğru onay veya ret | 0 | 0 | 0 |
 | Hatalı onay | 115 | 111,4 | 91,6 |
 
-> Her satırda 12.600 görev var. Tabloda bir koşu başına ortalama ihlal sayısını gösteriyorum.
+> Full CL benchmark · her koşul 12.600 görev/seed · ortalama ihlal adedi.
 
 Simülatörde gerçek veri durumuyla ajanın gördüğü onayı ayrı tutuyorum. Kontrol hatalı bir onay verirse action mask yanlış bir hedefi açabiliyor. Bütün ihlaller bu koşulda oluştu. Örneğin PPO’da beş koşuda 557 ihlal gördüm. Bu sonuç gerçek bir güvenlik garantisi vermiyor. Yanlış izni açma ve gereksiz yere kapatma hatalarını ayrı inceleyeceğim.
 
-## Training strategy | Yoğun senaryoları daha sık gösterince ne değişti?
-| Tek eşleşmiş seed | Overall success (%) | Hard success (%) | Energy (mJ) | Latency (ms) |
+## Training strategy | 37.800 görev — CL ve CL + Hard Sampling
+| Policy (five seeds) | Overall success (%) | Hard success (%) | Energy (mJ) | Latency (ms) |
 | --- | --- | --- | --- | --- |
 | Energy Greedy + Wait | 70,05 | 32,26 | 81,92 | 187,88 |
-| PPO · ana eğitim | 73,40 | 47,07 | 111,18 | 210,51 |
-| PPO · hard sampling | 77,24 | 54,20 | 86,85 | 429,04 |
-| DQN · ana eğitim | 67,33 | 43,65 | 111,27 | 234,80 |
-| DQN · hard sampling | 73,54 | 49,64 | 103,69 | 219,71 |
+| PPO · CL | 73,67 | 47,84 | 87,58 | 289,08 |
+| PPO · CL + HS | 72,68 | 43,75 | 83,70 | 247,58 |
+| DQN · CL | 73,92 | 50,02 | 106,14 | 248,40 |
+| DQN · CL + HS | 73,83 | 47,06 | 100,28 | 218,98 |
 
-> Son aşama: %30 hard sampling • Energy ve latency bütün 37.800 görev üzerinden.
+> 378 ortak senaryo ve 37.800 görev/seed. Greedy bir koşu, DRL beş seed. Son aşamada %30 HS.
 
-Aynı seed ve aynı 378 senaryo için PPO 3,84 puan, DQN 6,21 puan kazandı. Özellikle 8.100 görevlik zor grupta hard sampling sonrasında PPO %47,07’den %54,20’ye, DQN %43,65’ten %49,64’e yükseldi. Yuvarlanmamış oranlarla artışlar sırasıyla 7,12 ve 5,99 yüzde puan. Bu tek eşleşmiş seed’de hard sampling uygulanan PPO, zor grupta Greedy’nin 21,94 ve DQN’in 4,56 yüzde puan önünde. Bütün 37.800 görev üzerinden ölçülen enerji ve gecikme sonuçlarında PPO’nun cihaz enerjisi 111,18 mJ’den 86,85 mJ’ye indi. Ortalama gecikmesi 210,51 ms’den 429,04 ms’ye yükseldi. Tekrarlarda kazanç korunursa yeni eğitim düzenini bağımsız deney öncesinde sabitleyeceğim.
+İlk tek seed pilotunda HS ile PPO %77,24 başarı verdi. Beş seed'lik tam development benchmark tamamlandığında ortalama %72,68 oldu. Böylece ilk tekrardaki artışın genelleşmediğini gördüm. Beş tekrarda HS, PPO genel başarısını yaklaşık 0,99 puan ve DQN genel başarısını 0,09 puan azalttı. Buna karşılık her iki yöntemin cihaz enerjisi ve ortalama gecikmesi düştü. PLR ve yeni eğitim stratejilerinin ortak 4.200 görevli karşılaştırmasını ayrı ön benchmark tablosunda gösteriyorum. PLR'nin 37.800 görevli tam değerlendirmesi duraklatıldı.
+
+## Scale results | CL checkpoint'leri ile ölçek aktarımı
+| Tasks / scenario | Common scenarios | Greedy success (%) | PPO + CL (%) | DQN + CL (%) |
+| --- | --- | --- | --- | --- |
+| 200 | 378 / 378 | 61,99 | 68,69 | 64,52 |
+| 400 | 123 / 378 (ara) | 48,18 | 54,99 | 47,40 |
+| 800 | 15 / 378 (ara) | 57,27 | 61,45 | 53,13 |
+| 1.600 | 9 / 378 (ara) | 81,31 | 79,67 | 73,62 |
+
+> 30 Aralık 09.31 itibarıyla ortak tamamlanan senaryolar; DRL seed 0 ve 4, Greedy tek koşu.
+
+50 Device, 5 Edge ve 1 Cloud kaynak kapasitesini sabit tutup görev yoğunluğunu artırıyorum. 200 görevli iki seed tamamlandığında PPO %68,69, Greedy %61,99, DQN %64,52 başarı verdi. Diğer üç görev büyüklüğünde yalnızca bütün yöntemlerin aynı senaryolarda tamamladığı kısmi kayıtları gösteriyorum. 1.600 görevli ara sonucun yüksek olması tüm 378 senaryonun zorluk dağılımını yansıttığı anlamına gelmiyor.
 
 ## Araştırma planı | Uçtan uca değerlendirmeyi nasıl tamamlayacağım?
 | Adım | Ölçeceğim etki |
 | --- | --- |
 | 1   Tekrarlar ve ölçek | Aynı kazanım farklı seed’lerde ve 200, 400, 800, 1.600 görevde sürüyor mu? |
-| 2   Semantic ablation | Aynı göreve referans sözleşme, kural tabanlı çıkarım ve Qwen çıktısı verirsem ne değişiyor? |
+| 2   Semantic ablation | Referans contract, ham Qwen ve Qwen + Contract Validator ile aynı görevde ne değişiyor? |
 | 3   End-to-end evaluation | Qwen’in karar süresi ve hataları başarıya, enerjiye ve izin ihlallerine nasıl yansıyor? |
 | 4   Independent test | Yöntemleri sabitledikten sonra ayrılmış veride eşleştirilmiş farklar ve güven aralıkları ne gösteriyor? |
 
 > Ölçek deneyinde cihaz ve sunucu sayıları sabit. Görev sayısı artıyor.
 
-Tez başlığındaki LLM yönlendirmesinin değerini ikinci ve üçüncü adımla ölçeceğim. Aynı istek için kurallarla ve Qwen ile elde ettiğim sözleşmeleri aynı scheduler’a vereceğim. Geçersiz veya çelişkili bir istek gelirse hangi durumda işlemi durduracağımı ve bunu nasıl puanlayacağımı da önceden belirlemeliyim. Metin ve simülasyon için ayrı holdout kullanacağım.
+Tez başlığındaki LLM yönlendirmesinin değerini ikinci ve üçüncü adımla ölçüyorum. Aynı fiziksel iş yükünde referans contract, ham Qwen ve doğrulanmış Qwen contract sonuçlarını karşılaştırıyorum. Invalid veya abstaining contract simülatörde reddediliyor ve başarısızlık olarak sayılıyor. Sonraki bağımsız değerlendirmede adayları ve örnekleme protokolünü dondurup canlı çıkarım süresinin deadline üzerindeki etkisini de ayrıca ölçeceğim.
 
 ## Danışman görüşmesi | Tezde hangi iddiayı sınamak istiyorum?
 | Danışmanımla netleştireceğim konu | Benim önerim |
@@ -312,7 +497,7 @@ Tez başlığındaki LLM yönlendirmesinin değerini ikinci ve üçüncü adıml
 | Model seçimi | Önce izin ihlali sınırını belirlemek. Ardından başarı, cihaz enerjisi ve gecikmeyi birlikte değerlendirmek. |
 | Kanıt düzeyi | Ayrılmış sentetik testte karar süresini de ölçmek, insan verisiyle dış geçerliliği daha sonra sınamak. |
 
-> En büyük açık, yanlış bir iznin gerçek karar hattında kaç görevi etkilediğini ölçmek.
+> En büyük açık, deadline eşleştirilmiş entegrasyon kazanımının bağımsız senaryolarda korunup korunmadığı.
 
 Hocam, şu aşamada PPO’nun yoğun koşullarda Greedy’ye karşı avantajını ve DQN’e göre enerji kazancını gösterebiliyorum. Danışmak istediğim konu, ihlal için hangi toleransı kabul edeceğimiz. Eğer sıfır ihlal şartsa hatalı onay durumunda nasıl davranacağımızı önce çözmemiz gerekiyor. Son yöntem seçimini bu ölçüte göre yapmayı öneriyorum.
 
@@ -370,20 +555,21 @@ Bu deneyde Strict başlangıçtaki izinleri korudu. Loose doğrulama sonucunu be
 | Yöntem | Projedeki durum |
 | --- | --- |
 | Curriculum Learning [10] | Uygulandı; eşleşmiş kontrol ölçüldü. |
-| Hard sampling | Son aşamada %30 zor koşul; tek seed pilot tamamlandı. |
+| Hard sampling [10, 15, 21] | Son aşamada %30 zor koşul; beş seed tam benchmark tamamlandı. |
 | Maskable PPO [11] | Geçersiz eylemler için action mask kullanılıyor. |
 | Prioritized Level Replay [15] | CL + HS ile birlikte uygulandı. PPO ve DQN eğitimleri tamamlandı. |
-| Prioritized Experience Replay [16] | Aday; DQN önem skorlu replay henüz ayrı deneyle doğrulanmadı. |
+| Prioritized Experience Replay [16] | DQN + CL + PER uygulandı; beş seed ve 4.200 görevli benchmark tamamlandı. |
+| Deadline-aware Reward Shaping [20, 21] | PPO + CL + HS + PLR üzerine uygulandı; beş seed ve ortak benchmark tamamlandı. |
 | Risk-sensitive optimization | Zor alt grupları inceleme var. CVaR eğitimi henüz doğrulanmadı. |
 
 > Yöntemi seçerken kazanımın bağımsız testte ve farklı seed’lerde sürmesini arıyorum.
 
-Hard Sampling sabit bir örnekleme olasılığı kullanıyor. PLR uyarlamam ise geçmiş senaryolara öğrenme hatası ve yeniden görülme süresine göre dinamik öncelik atıyor. CVaR, kötü sonuçların kuyruğuna göre risk ölçüsü tanımlar. Prioritized Experience Replay ve CVaR ayrı araştırma adayları.
+Hard Sampling sabit bir örnekleme olasılığı kullanıyor. PLR uyarlamam geçmiş senaryolara öğrenme hatası ve yeniden görülme süresine göre dinamik öncelik atıyor. PER ise DQN'in replay buffer içindeki geçmiş geçişlerini TD error ile önceliklendiriyor. Deadline Shaping PPO için beklenen ilerlemeye ek ödül sinyali sağlıyor. CVaR, kötü sonuçların kuyruğuna göre risk ölçüsü tanımlayan henüz uygulanmamış ayrı bir araştırma adayı.
 
 ## Appendix | Danışman soruları: yöntem ve altyapı
 **Neden Energy Greedy + Wait yeterli olmayabilir?** Greedy o anki iş için süre ve enerji maliyetini gözeterek uygun bir seçim yapıyor. Yoğun yükte bir göreve yaptığı CPU tahsisi sonraki işleri etkileyebiliyor. 8.100 görevlik yoğun alt grupta öğrenen yöntemlerin başarı farkını ölçtüm. Karar bazında hangi CPU eylemlerinin bu farkı oluşturduğuna bakacağım.
 
-**PPO neden tercih edilecek?** DQN’in bugünkü genel başarı ortalaması biraz yüksek. PPO’nun düşük cihaz enerjisi ve zor örneklemedeki pilot kazanımı bir tercih gerekçesi olabilir. Beş eşleşmiş tekrar ve bağımsız testten sonra karar vereceğim.
+**PPO neden tercih edilecek?** Ortak 4.200 görevli development benchmark'ta PPO + CL + HS + PLR %75,80 ile en yüksek genel başarıyı verdi. DQN + CL + PER %74,46, DQN + CL + HS %74,40 oldu. PPO daha yüksek ortalama gecikmeye sahip. Nihai seçimi deadline eşleştirilmiş Qwen entegrasyonu ve bağımsız değerlendirme ile gerekçelendireceğim.
 
 **Wait eylemi ne kazandırıyor?** CPU boşalacağı biliniyorsa görev hemen pahalı bir yere gönderilmeden bekleyebilir. Bir sonraki simülatör olayına geçiyor ve süre azalıyor. Ortak karşılaştırmada üç yönteme de bu imkânı verdim.
 
@@ -396,20 +582,20 @@ Hard Sampling sabit bir örnekleme olasılığı kullanıyor. PLR uyarlamam ise 
 
 **Tezdeki yenilik ne?** En yakın öncüllere göre incelenen özgül hipotez, doğal dilden çıkarılmış bir iş akışında verification ile değişen izinlerin dinamik CPU tahsisi ve offloading kararına etkisi. Ablation ve yakın yöntem benchmark’ları tamamlandığında katkının derecesi belirlenecek.
 
-**%80 başarı hedefi karşılandı mı?** Ana geliştirme karşılaştırmasındaki genel ortalamalar hedefin altında. Tek seed hard sampling pilotunda PPO %77,24. Birden fazla seed ve bütün iş yüklerinde sağlam sonuç hedefliyorum.
+**%80 başarı hedefi karşılandı mı?** 4.200 karma görevli development benchmark'ta en iyi PPO sürümü %75,80. Daha geniş deadline içeren 2.100 görevli ilk entegrasyon pilotunda %92,19 ölçtüm, ancak aynı pilotta Greedy %92,43 oldu. 4.200 deadline eşleştirilmiş görev üzerinden karşılaştırmaya devam ediyorum.
 
-## Appendix | Task list: 29 Aralık ilerleme durumu
+## Appendix | Task list: 30 Aralık ilerleme durumu
 | Task | Durum |
 | --- | --- |
 | Q0–Q4 · Prototip ve baseline | Mekanizmalar mevcut; yakın literatür yöntemi eşleştirme açık. |
-| Q5–Q6 · Veri ve semantic extractor | Sentetik split ve Qwen v4 development tamamlandı. 6.480 holdout metni üzerinde bağımsız test sürüyor. |
-| Q7 · DRL benchmark | Ana benchmark ve 4.200 görevli tüm sürüm ön benchmark'ı tamamlandı. HS tam benchmark sürüyor. PLR tam benchmark duraklatıldı. Deadline-aware PPO ve PER-DQN eğitiliyor. |
-| Q8 · Bağımsız sonuç | Qwen–DRL integration pilotu ve Contract Validator uygulanmış durumda. Policy seçimi, bağımsız end-to-end evaluation ve canlı inference maliyeti açık. |
+| Q5–Q6 · Veri ve semantic extractor | Qwen v4 development ve 6.480 sentetik holdout testi tamamlandı. |
+| Q7 · DRL benchmark | HS tam benchmark ve Deadline-aware PPO/PER-DQN ön benchmark tamamlandı. PLR tam benchmark duraklatıldı; ölçek testleri sürüyor. |
+| Q8 · Bağımsız sonuç | İlk pilot ve deadline eşleştirilmiş 4.200 görevli ablation tamamlandı. PPO %75,70. Bağımsız nihai test ve canlı inference maliyeti açık. |
 | Q9–Q10 · Sunum ve makale | Güncel danışman sunumu hazır. Nihai makale deney kanıtlarını bekliyor. |
 
-Qwen v4'ün development setindeki 3.240 metinde açık izin yasakları ve aşama koşullarını kontrol eden Contract Validator geliştirdim. Exact Contract Accuracy %80,68'den %89,54'e yükseldi. Base/verified tier overgrant 93/239'dan 0/0'a, stage mismatch sayısı 53'ten 0'a düştü. Bu sonuç geliştirme verisine aittir. Bazı desteklenen isteklerin reddedilmesi ve eksik izin çıkarımı devam ediyor. Aynı 2.100 görev üzerinde ham ve doğrulanmış sözleşmenin Greedy, PPO ve DQN'e etkisini ölçüyorum. Aynı state/action arayüzünü kullanan yeni policy checkpoint'lerini Qwen'i yeniden eğitmeden bağlayabiliyorum.
+2.100 görevli entegrasyon pilotunu tamamladım. Validator sonrası başarı Energy Greedy + Wait için %92,43, PPO için %92,19, DQN için %88,83 oldu. Bu pilotun median deadline değeri 5.428 ms iken önceki 4.200 görevli ön benchmark'ta 175,57 ms idi. Bu nedenle aynı fiziksel senaryoların deadline ve izin koşullarına uyan yeni 4.200 metin oluşturdum ve eşleştirilmiş ablation deneyini başlattım. Aynı state/action arayüzünü kullanan yeni policy checkpoint'lerini Qwen'i yeniden eğitmeden bağlayabiliyorum.
 
-Ölçek aktarımında 200, 400, 800 ve 1.600 görev için kısmi kayıtlar var. Kesin karşılaştırma için bütün yöntemlerin ortak senaryo setini tamamlaması gerekiyor. Qwen v3’ün v4 development setindeki ölçümü ve PLR PPO/DQN eğitimleri tamamlandı. 4.200 görevli ortak ön benchmark sonrasında yeni eğitimleri başlattım; sonuçları aynı görevlerde değerlendireceğim.
+Ölçek aktarımında 200 görevli iki seed tamamlandı; 400, 800 ve 1.600 görev deneyleri sürüyor. Deadline-aware PPO ve PER-DQN eğitimleri ile 4.200 görevli ön benchmark tamamlandı. PPO + CL + HS + PLR genel başarı bakımından %75,80 ile ön adayım. Nihai seçim için deadline eşleştirilmiş entegrasyon ve bağımsız değerlendirme sonuçlarını bekliyorum.
 
 ## References | Semantic-aware edge orchestration
 [1] Bocci, A., Forti, S., Ferrari, G.-L. & Brogi, A. (2023). Declarative Secure Placement of FaaS Orchestrations in the Cloud-Edge Continuum. Electronics, 12(6), 1332. https://doi.org/10.3390/electronics12061332
@@ -453,7 +639,18 @@ Qwen v4'ün development setindeki 3.240 metinde açık izin yasakları ve aşama
 
 [19] Wu, Q. et al. (2025). Large Language Model-Based Task Offloading and Resource Allocation for Digital Twin Edge Computing Networks. arXiv:2507.19050. https://arxiv.org/abs/2507.19050
 
+[20] Ng, A. Y., Harada, D. & Russell, S. (1999). Policy Invariance Under Reward Transformations: Theory and Application to Reward Shaping. Proceedings of ICML. https://people.eecs.berkeley.edu/~pabbeel/cs287-fa09/readings/NgHaradaRussell-shaping-ICML1999.pdf
+
+[21] Paknejad, M., Fard Moshiri, P., Simsek, M., Kantarci, B. & Mouftah, H. T. (2025). Meeting Deadlines in Motion: Deep RL for Real-Time Task Offloading in Vehicular Edge Networks. arXiv:2507.09341. https://arxiv.org/abs/2507.09341
+
 [17] enerji tasarrufunu deadline ve kaynak kısıtları altında birlikte ele alıyor. [18] görev boşaltma kararını LLM üzerinde çok turlu öğrenme ile geliştiriyor. [19] birden fazla araçtan gelen işleri Lyapunov optimization ile düzenliyor. Bu üç çalışma da kaynak ve gecikme dengesinin araştırma açısından önemini destekliyor.
+
+## References | Recent curriculum and replay research
+[22] Ma, S., Chai, Z., Li, Y., Fu, J. & Sun, L. (2025). Computation offloading for vehicular networks via sparse-attention-based multi-agent reinforcement learning. Ad Hoc Networks, 179, 104006. https://doi.org/10.1016/j.adhoc.2025.104006
+
+[23] Teoh, J., Li, W. & Varakantham, P. (2025). Improving Environment Novelty Quantification for Effective Unsupervised Environment Design. arXiv:2502.05726. https://arxiv.org/abs/2502.05726
+
+[24] Han, C., Chai, Z. & Li, Y. (2025). Distributed task offloading in edge computing: A multi-objective adaptive deep reinforcement learning algorithm. Engineering Applications of Artificial Intelligence, 162, 112653. https://doi.org/10.1016/j.engappai.2025.112653
 
 ## Evidence | Deney kayıtları ve devam durumu
 - [Ana benchmark manifest](../../artifacts/workflow_v1/hardware_network_100_dev/manifest.json) ve [ham kayıt](../../artifacts/workflow_v1/hardware_network_100_dev/results.json)
@@ -462,10 +659,12 @@ Qwen v4'ün development setindeki 3.240 metinde açık izin yasakları ve aşama
 - [Hard sampling pilot](../../artifacts/workflow_v1/hardware_network_100_hard_pilot/results.json)
 - [Hard Sampling tekrarları](../../artifacts/workflow_v1/hardware_network_100_hard_repeats/manifest.json) ve [PLR eğitim manifesti](../../artifacts/workflow_v1/hardware_network_100_plr/manifest.json)
 - [Qwen v4 development](../../artifacts/workflow_v1/qwen_workflow_v4_development_eval/results.json) ve [veri ayrımı](../../artifacts/workflow_v1/synthetic_workflow_text_v4/summary.json)
+- [Contract Validator development](../../artifacts/workflow_v1/qwen_workflow_v4_validated_dev/results.json) ve [bağımsız holdout](../../artifacts/workflow_v1/qwen_workflow_v4_validated_holdout/results.json)
+- [Deadline eşleştirilmiş 4.200 görev](../../artifacts/workflow_v1/synthetic_workflow_text_matched_4200/summary.json)
 - [Qwen v3’ün v4 development setindeki ölçümü](../../artifacts/workflow_v1/qwen_workflow_v3_on_v4_development_eval/results.json)
 - [Önceki danışman görüşmesi notları](CALISMAYI_HATIRLAMA_VE_DANISMAN_NOTU.md)
 - [Araştırma task list](../QUADRO_NIHAI_GOREV_LISTESI.md)
 
 > 29.12.2026 itibarıyla yeni seed ve ölçek değerlendirmelerinden yalnızca tamamlanmış ortak sonuçları sunuma alacağım.
 
-Q2 ve Q3 için kaynak tahsisi, koşullu izinler ve workflow simülatörünü geliştirdim. Q6 için yeni Qwen eğitimi, v3/v4 development karşılaştırması ve Contract Validator geliştirme ölçümü tamamlandı. Q7 için ana benchmark ve 4.200 görevli ön benchmark tamamlandı. HS tam benchmark, ölçek testi ve yeni deadline-aware PPO/PER-DQN eğitimleri sürüyor. Q8 için integration pilotu, bağımsız holdout, nihai policy seçimi, canlı inference ve kontrollü ablation çalışmaları açık. Q9 için danışman sunumunu hazırladım. Q10'da nihai kanıt doğrulandığında makale taslağını güncelleyeceğim.
+Q2 ve Q3 için kaynak tahsisi, koşullu izinler ve workflow simülatörünü geliştirdim. Q6 için Qwen v4 eğitimi, development ve sentetik holdout değerlendirmesi, Contract Validator ölçümü tamamlandı. Q7 için ana benchmark, HS tam benchmark ve yeni eğitim stratejilerinin ortak ön benchmark'ı tamamlandı. Ölçek testleri sürüyor. Q8 için ilk integration pilotu ve deadline eşleştirilmiş 4.200 görevli replay ablation tamamlandı. PPO + PLR %75,70 genel başarı ile ön adayım. Bağımsız uçtan uca değerlendirme, canlı inference deadline etkisi ve kalan kontrollü ablation çalışmaları açık. Q9 için danışman sunumunu hazırladım. Q10'da nihai kanıt doğrulandığında makale taslağını güncelleyeceğim.

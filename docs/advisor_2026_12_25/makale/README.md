@@ -1,4 +1,6 @@
-# Makale taslağı
+# Makale taslağı — önceki atomik prototip (25.12.2026)
+
+**30.12.2026 güncel makale girdisi:** [Danışman anlatımı ve deney tabloları](../BENIM_AGZIMDAN_TEZ_ANLATIMI.md), [güncel framework mimarisi (PDF)](../../advisor_assets/mec_semantik_mimari.pdf) ve [aktif görev listesi](../../QUADRO_NIHAI_GOREV_LISTESI.md). Bu klasördeki `main.tex`, `main.pdf` ve `figures/framework.pdf`, 2 Aralık atomik offloading sonuçları üzerinden oluşturulan tarihsel taslağa aittir. Yeni method ve results bölümleri nihai deney kanıtlarıyla güncellenecek.
 
 `main.tex` mevcut çalışmanın İngilizce akademik makale taslağıdır. Hedef dergi henüz belirlenmediği için genel `article` sınıfı kullanılmıştır. Kaynakça `references.bib`, İngilizce mimari çizimi `figures/framework.pdf` içindedir. ZIP dosyası Overleaf'e tek proje olarak yüklenebilir. Yerel TeX ortamında `pdflatex main`, `bibtex main`, iki kez `pdflatex main` komutlarıyla derlenebilir.
 

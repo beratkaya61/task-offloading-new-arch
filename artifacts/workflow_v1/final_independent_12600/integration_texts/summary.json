@@ -1,0 +1,9 @@
+{
+  "rows": 4200,
+  "scenarios": 42,
+  "hard_tasks": 900,
+  "domains": 16,
+  "subset_of": "artifacts\\workflow_v1\\final_independent_12600\\reference_texts\\holdout.jsonl",
+  "sha256": "52311fda5e8270d7163061788dff1b4613054f81f290ec1061b9ec4e0c7a920a",
+  "selection": "balanced all deadline/load pairs, verification regimes rotated"
+}

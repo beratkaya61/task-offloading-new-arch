@@ -1,0 +1,364 @@
+{
+  "task_count_per_seed": 4200,
+  "scenarios": 42,
+  "seeds": [
+    0,
+    1,
+    2,
+    3,
+    4
+  ],
+  "hard_tasks_per_seed": 900,
+  "data_sha256": "52311fda5e8270d7163061788dff1b4613054f81f290ec1061b9ec4e0c7a920a",
+  "scenario_manifest_sha256": "d307c4d926bea0c60388050292d88f71e0553a40affab2de5456f316ab847825",
+  "method": "frozen Maskable PPO + CL + HS + PLR, one runtime intervention at a time, reference contract",
+  "variants": {
+    "full": {
+      "overall": {
+        "tasks": 21000,
+        "success": 75.02380952380952,
+        "hard_success": 42.644444444444446,
+        "energy_mj": 85.73498765944935,
+        "latency_ms": 341.895535226261,
+        "violation": 0.2857142857142857
+      },
+      "by_seed": [
+        {
+          "tasks": 4200,
+          "success": 77.5,
+          "hard_success": 49.77777777777778,
+          "energy_mj": 86.13122059685854,
+          "latency_ms": 538.5170390126901,
+          "violation": 0.2857142857142857
+        },
+        {
+          "tasks": 4200,
+          "success": 77.97619047619048,
+          "hard_success": 49.333333333333336,
+          "energy_mj": 91.69351295133875,
+          "latency_ms": 527.0521840733028,
+          "violation": 0.2857142857142857
+        },
+        {
+          "tasks": 4200,
+          "success": 70.54761904761905,
+          "hard_success": 30.333333333333332,
+          "energy_mj": 83.82397781592785,
+          "latency_ms": 196.07491307413554,
+          "violation": 0.2857142857142857
+        },
+        {
+          "tasks": 4200,
+          "success": 75.21428571428571,
+          "hard_success": 46.111111111111114,
+          "energy_mj": 83.31090703739424,
+          "latency_ms": 245.77978430059446,
+          "violation": 0.2857142857142857
+        },
+        {
+          "tasks": 4200,
+          "success": 73.88095238095238,
+          "hard_success": 37.666666666666664,
+          "energy_mj": 83.71531989572735,
+          "latency_ms": 202.0537556705821,
+          "violation": 0.2857142857142857
+        }
+      ]
+    },
+    "fixed_cpu": {
+      "overall": {
+        "tasks": 21000,
+        "success": 69.26190476190476,
+        "hard_success": 39.51111111111111,
+        "energy_mj": 85.66817929781371,
+        "latency_ms": 538.3410812940045,
+        "violation": 0.2857142857142857
+      },
+      "by_seed": [
+        {
+          "tasks": 4200,
+          "success": 69.54761904761905,
+          "hard_success": 41.111111111111114,
+          "energy_mj": 86.15254840817572,
+          "latency_ms": 757.3778483702653,
+          "violation": 0.2857142857142857
+        },
+        {
+          "tasks": 4200,
+          "success": 71.21428571428571,
+          "hard_success": 42.22222222222222,
+          "energy_mj": 90.82385086436021,
+          "latency_ms": 946.0535173171461,
+          "violation": 0.2857142857142857
+        },
+        {
+          "tasks": 4200,
+          "success": 67.64285714285714,
+          "hard_success": 34.333333333333336,
+          "energy_mj": 86.90998896248949,
+          "latency_ms": 210.38051656750432,
+          "violation": 0.2857142857142857
+        },
+        {
+          "tasks": 4200,
+          "success": 69.33333333333333,
+          "hard_success": 40.44444444444444,
+          "energy_mj": 79.64713888842637,
+          "latency_ms": 549.5702353596075,
+          "violation": 0.2857142857142857
+        },
+        {
+          "tasks": 4200,
+          "success": 68.57142857142857,
+          "hard_success": 39.44444444444444,
+          "energy_mj": 84.80736936561671,
+          "latency_ms": 228.3232888554995,
+          "violation": 0.2857142857142857
+        }
+      ]
+    },
+    "strict_permission": {
+      "overall": {
+        "tasks": 21000,
+        "success": 62.595238095238095,
+        "hard_success": 37.15555555555556,
+        "energy_mj": 150.9738599120776,
+        "latency_ms": 926.8896396762171,
+        "violation": 0.0
+      },
+      "by_seed": [
+        {
+          "tasks": 4200,
+          "success": 62.666666666666664,
+          "hard_success": 44.0,
+          "energy_mj": 159.754328927822,
+          "latency_ms": 1804.8451186999996,
+          "violation": 0.0
+        },
+        {
+          "tasks": 4200,
+          "success": 63.07142857142857,
+          "hard_success": 40.0,
+          "energy_mj": 160.39157198593628,
+          "latency_ms": 1507.4110961938918,
+          "violation": 0.0
+        },
+        {
+          "tasks": 4200,
+          "success": 61.714285714285715,
+          "hard_success": 30.22222222222222,
+          "energy_mj": 158.72095746707737,
+          "latency_ms": 228.87478090488014,
+          "violation": 0.0
+        },
+        {
+          "tasks": 4200,
+          "success": 63.142857142857146,
+          "hard_success": 38.44444444444444,
+          "energy_mj": 117.3893365193953,
+          "latency_ms": 851.2786473207753,
+          "violation": 0.0
+        },
+        {
+          "tasks": 4200,
+          "success": 62.38095238095238,
+          "hard_success": 33.111111111111114,
+          "energy_mj": 158.61310466015703,
+          "latency_ms": 242.03855526153916,
+          "violation": 0.0
+        }
+      ]
+    },
+    "loose_permission": {
+      "overall": {
+        "tasks": 21000,
+        "success": 71.74761904761905,
+        "hard_success": 40.577777777777776,
+        "energy_mj": 71.49392260931474,
+        "latency_ms": 300.058144921349,
+        "violation": 6.295238095238095
+      },
+      "by_seed": [
+        {
+          "tasks": 4200,
+          "success": 74.85714285714286,
+          "hard_success": 48.0,
+          "energy_mj": 71.35545186278323,
+          "latency_ms": 437.2470129197137,
+          "violation": 6.357142857142857
+        },
+        {
+          "tasks": 4200,
+          "success": 76.14285714285714,
+          "hard_success": 47.333333333333336,
+          "energy_mj": 78.41690743985653,
+          "latency_ms": 450.76918310661716,
+          "violation": 5.761904761904762
+        },
+        {
+          "tasks": 4200,
+          "success": 65.80952380952381,
+          "hard_success": 29.333333333333332,
+          "energy_mj": 69.28312678868916,
+          "latency_ms": 197.49495781299373,
+          "violation": 6.571428571428571
+        },
+        {
+          "tasks": 4200,
+          "success": 72.07142857142857,
+          "hard_success": 42.22222222222222,
+          "energy_mj": 69.70635083772476,
+          "latency_ms": 214.9822550258063,
+          "violation": 6.142857142857143
+        },
+        {
+          "tasks": 4200,
+          "success": 69.85714285714286,
+          "hard_success": 36.0,
+          "energy_mj": 68.70777611752,
+          "latency_ms": 199.79731574161414,
+          "violation": 6.642857142857143
+        }
+      ]
+    },
+    "no_wait": {
+      "overall": {
+        "tasks": 21000,
+        "success": 71.27142857142857,
+        "hard_success": 37.77777777777778,
+        "energy_mj": 132.15677542866172,
+        "latency_ms": 189.1150425841672,
+        "violation": 0.17142857142857143
+      },
+      "by_seed": [
+        {
+          "tasks": 4200,
+          "success": 70.80952380952381,
+          "hard_success": 37.77777777777778,
+          "energy_mj": 130.1567618827361,
+          "latency_ms": 186.53228222381136,
+          "violation": 0.16666666666666666
+        },
+        {
+          "tasks": 4200,
+          "success": 71.38095238095238,
+          "hard_success": 37.55555555555556,
+          "energy_mj": 133.08995671739234,
+          "latency_ms": 191.12432347890393,
+          "violation": 0.16666666666666666
+        },
+        {
+          "tasks": 4200,
+          "success": 71.33333333333333,
+          "hard_success": 38.22222222222222,
+          "energy_mj": 131.10644230431268,
+          "latency_ms": 186.34979830292568,
+          "violation": 0.19047619047619047
+        },
+        {
+          "tasks": 4200,
+          "success": 71.54761904761905,
+          "hard_success": 38.22222222222222,
+          "energy_mj": 133.2066002708413,
+          "latency_ms": 190.8422021621168,
+          "violation": 0.16666666666666666
+        },
+        {
+          "tasks": 4200,
+          "success": 71.28571428571429,
+          "hard_success": 37.111111111111114,
+          "energy_mj": 133.22411596802624,
+          "latency_ms": 190.72660675307827,
+          "violation": 0.16666666666666666
+        }
+      ]
+    }
+  },
+  "paired_bootstrap": {
+    "fixed_cpu": {
+      "overall": {
+        "difference_pp": 5.761904761904762,
+        "bootstrap_95_ci": [
+          1.2809523809523808,
+          10.681071428571418
+        ]
+      },
+      "hard": {
+        "difference_pp": 3.1333333333333333,
+        "bootstrap_95_ci": [
+          -2.9555555555555557,
+          9.155555555555555
+        ]
+      }
+    },
+    "strict_permission": {
+      "overall": {
+        "difference_pp": 12.428571428571429,
+        "bootstrap_95_ci": [
+          8.295119047619048,
+          16.38095238095238
+        ]
+      },
+      "hard": {
+        "difference_pp": 5.488888888888889,
+        "bootstrap_95_ci": [
+          2.4444444444444446,
+          8.555555555555555
+        ]
+      }
+    },
+    "loose_permission": {
+      "overall": {
+        "difference_pp": 3.276190476190476,
+        "bootstrap_95_ci": [
+          2.0142857142857142,
+          4.938095238095238
+        ]
+      },
+      "hard": {
+        "difference_pp": 2.066666666666667,
+        "bootstrap_95_ci": [
+          0.8222222222222222,
+          3.7333333333333334
+        ]
+      }
+    },
+    "no_wait": {
+      "overall": {
+        "difference_pp": 3.7523809523809524,
+        "bootstrap_95_ci": [
+          0.8855952380952382,
+          6.404761904761905
+        ]
+      },
+      "hard": {
+        "difference_pp": 4.866666666666666,
+        "bootstrap_95_ci": [
+          -2.4444444444444446,
+          11.177777777777777
+        ]
+      }
+    }
+  },
+  "validator_qwen_ablation": {
+    "raw": {
+      "tasks": 21000,
+      "success": 73.69047619047619,
+      "hard_success": 41.977777777777774,
+      "energy_mj": 82.47135176466678,
+      "latency_ms": 321.3609534119776,
+      "violation": 0.9285714285714286,
+      "rejections": 420
+    },
+    "validated": {
+      "tasks": 21000,
+      "success": 74.8,
+      "hard_success": 42.44444444444444,
+      "energy_mj": 85.30412701595786,
+      "latency_ms": 338.07003504206324,
+      "violation": 0.2857142857142857,
+      "rejections": 100
+    }
+  },
+  "bootstrap_note": "Exploratory two-way resampling of seeds and physical scenarios, 20000 replicates, no multiplicity adjustment."
+}

@@ -2,17 +2,16 @@
 
 Bu depo, MEC/IoT ortamında LLM ile çıkarılan semantik görev gereksinimlerinin DRL tabanlı task offloading üzerindeki katkısını sıfırdan ve bilimsel olarak doğrulanabilir biçimde incelemek için kurulmaktadır.
 
-> **Güncel durum — 04.12.2026:** Resmî tez başlığı görev boşaltmayla birlikte
-> dinamik kaynak tahsisini de içeriyor. Gereksinim çıkarımı ve PPO hedef seçimi
-> çalışıyor; kaynak tahsisi henüz uygulanmadı. Eğitim 4.311 metinle, güncel insan
-> referanslı karşılaştırma 59 geliştirme metniyle yapıldı. Ana insan etiketlemesi
-> ve nihai deneyler tamamlanmadı. Tek güncel danışman özeti:
-> [hedef, veri, yöntem, sonuç ve tamamlama planı](TEZ_DANISMANI_MEVCUT_DURUM_VE_LITERATUR_OZETI.md).
-> Aşağıdaki eski faz kapanışları tezin resmî kapsamının bittiği anlamına gelmez.
+> **Güncel durum — 30.12.2026:** Qwen3-8B QLoRA, Contract Validator, Conditional Permission, Dynamic CPU Allocation ve 50 Device / 5 Edge / 1 Cloud simülatörü uygulanmış durumda. 4.200 görevli deadline eşleştirilmiş Qwen + Validator development benchmark'ta PPO + CL + HS + PLR %75,70, Energy Greedy + Wait %70,38, DQN + CL + HS %74,57, DQN + CL + PER %74,63 görev başarısı verdi. PPO genel başarıda ön aday. Bağımsız nihai değerlendirme ve canlı inference maliyeti açık.
+> Güncel anlatım, mimari ve sunum için aşağıdaki dosyaları kullanın. 4 Aralık raporu ve önceki makale taslağı önceki prototipin deneysel kanıtlarıdır.
 
 Başlangıç belgeleri:
 
 - [Ev bilgisayarında kaldığımız yerden devam](docs/HOME_PC_RESUME.md)
+- [Güncel danışman anlatımı ve deney tabloları](docs/advisor_2026_12_25/BENIM_AGZIMDAN_TEZ_ANLATIMI.md)
+- [Güncel PowerPoint sunumu](docs/advisor_2026_12_25/Tez_Danisman_Sunumu_2026-12-25.pptx)
+- [Güncel framework mimarisi (PDF)](docs/advisor_assets/mec_semantik_mimari.pdf)
+- [Aktif tez ve yayın görev listesi](docs/QUADRO_NIHAI_GOREV_LISTESI.md)
 - [Faz 0 eski depo denetimi ve literatür taraması](phase_reports/PHASE_0_LEGACY_AUDIT_AND_LITERATURE_REVIEW.md)
 - [Faz 1 araştırma sözleşmesi](docs/RESEARCH_CONTRACT.md)
 - [İki insanlı semantik annotasyon protokolü](docs/ANNOTATION_PROTOCOL.md)
@@ -28,7 +27,7 @@ Başlangıç belgeleri:
 - [Bilimsel ve mimari sözleşme](TODO_ANTIGRAVITY_TASK_OFFLOADING_UPGRADE.md)
 - [Publication reproducibility rehberi](REPRODUCIBILITY.md)
 - [Faz 7 generalization/source sonuçları](phase_reports/PHASE_7_GENERALIZATION_RESULTS.md)
-- [Danışman mevcut durum belgesi](TEZ_DANISMANI_MEVCUT_DURUM_VE_LITERATUR_OZETI.md)
+- [4 Aralık tarihsel danışman durum belgesi](TEZ_DANISMANI_MEVCUT_DURUM_VE_LITERATUR_OZETI.md)
 
 Tarihsel dar kapsamın durumu: Faz 0–7'nin çekirdek işleri tamamlandı. Leakage-free
 semantic v3.2, development-only calibration, NEP-v2 exact/noisy/independent
