@@ -1,0 +1,170 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=24mm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{amsmath,amssymb,booktabs,graphicx,tabularx,microtype}
+\usepackage[hidelinks]{hyperref}
+\graphicspath{{figures/}{../../advisor_assets/}}
+\newcommand{\pp}{percentage points}
+\title{Verification-Conditioned Task Offloading and Dynamic CPU Allocation from Turkish Service Requests in Mobile Edge Computing}
+\author{}
+\date{Working manuscript, 31 December 2026}
+\begin{document}
+\maketitle
+\begin{abstract}
+A user may permit an edge server to process a camera image only after a device has removed identifying information and verified the transformation. A placement policy must therefore decide both when a target becomes eligible and whether the remaining time justifies using it. We evaluate a three-layer system that extracts a workflow contract with QLoRA-adapted Qwen3-8B, checks the contract against the request, and updates feasible placement and CPU actions at runtime. In a simulator with 50 devices, five edge servers and one cloud instance, Maskable PPO completed 75.36\% of 12,600 workflows in held-out test scenarios within their constraints, compared with 75.03\% for the best Double DQN variant and 71.07\% for energy-aware greedy scheduling with waiting. Holding PPO weights and 4,200 test workflows fixed, verification-conditioned permissions achieved 75.02\% success and 0.286\% permission violations. Permanently restrictive permissions achieved 62.60\% success, while permanently expanded permissions achieved 71.75\% success and 6.295\% violations. With validated Qwen predictions, PPO retained 74.80\% success. These results quantify the value of updating eligibility during execution under synthetic workloads and show where uncertainty, language errors and waiting costs remain.
+\end{abstract}
+
+\section{Introduction}
+In mobile edge computing (MEC), spare CPU at an edge server can shorten computation, while transmission and queueing consume a task's deadline. For sensitive data, the set of permitted servers also depends on what has happened to the data. Consider a Turkish request that asks a device to conceal faces, verify the result and return an analysis within 500\,ms. The user permits edge processing after successful verification. Enforcing the initial permission throughout execution can waste usable capacity. Granting the expanded permission at arrival can disclose an image after a failed transformation.
+
+An earlier atomic-placement prototype motivated this question. On 59 human-referenced development texts, three extractors with different field-level scores produced identical effective placement inputs. This observation led us to introduce workflows in which a change of data state affects the next scheduling decision. The subsequent workflow experiments use automatically labelled synthetic Turkish requests.
+
+We investigate three questions. First, how much do verification-conditioned permissions and dynamic CPU allocation contribute with the decision policy held fixed? Second, under common physical conditions, how do learned policies compare with a heuristic that can also wait and account for device energy? Third, how much performance survives when an extracted contract replaces the reference contract? We implement the transition from observed verification to an action mask, compare training strategies at a common budget, and evaluate extraction and scheduling on matched tasks.
+
+\section{Relation to previous work}
+STEPS maps natural-language service requirements to a contract and jointly selects an edge node and resources \cite{steps}. LeDRL uses a language model to guide an offloading policy from task and network information \cite{ledrl}. Secure FaaS placement models information flow across the cloud--edge continuum \cite{securefaas}. These approaches motivate the extraction, scheduling and permission components of our design. Here the experimental intervention is the time at which a previously restricted target becomes available to a ready workflow stage.
+
+Risk-aware workflow offloading incorporates dependency and queue information into PPO \cite{ugqp}. EdgeIntent and deadline-aware LLM control also motivate measuring interpretation time on a live service path \cite{jev,deadline}. Our evaluation replays predicted contracts and measures simulated execution from the point at which the contract is available. Cross-paper percentages use different task definitions and timing budgets. We quantify the contribution using paired controls inside our simulator.
+
+\section{Workflow and system design}
+\begin{figure}[htbp]\centering
+\includegraphics[width=\linewidth]{mec_semantik_mimari.pdf}
+\caption{The Semantic Layer converts text into a contract. The Control Layer combines that contract with observed events and free resources. The Execution Layer applies the selected action and returns the next event.}\label{fig:arch}
+\end{figure}
+\paragraph{Semantic Layer.}
+Qwen3-8B \cite{qwen} extracts a stage plan, a deadline, initial execution tiers, tiers permitted after verification, and the verification requirement. We use four-bit QLoRA \cite{qlora} with rank 8 and one training epoch. A deterministic Contract Validator checks schema consistency and explicit textual evidence, including restrictions on remote execution. Unsupported or invalid requests can be rejected. Contract validation checks the interpretation of the request. The later \emph{Verify} event concerns the outcome of a simulated data transformation.
+
+\paragraph{Control Layer.}
+Let $B_i$ and $V_i$ denote the base and post-verification tier sets for the relevant compute stage of workflow $i$. Let $\hat v_i(t)$ indicate an observed successful verification by time $t$. Under the conditional rule the scheduler uses
+\begin{equation}
+ A_i(t)=\begin{cases}V_i & \hat v_i(t)=1,\\B_i & \text{otherwise.}\end{cases}
+\end{equation}
+For the example in the introduction, $B_i=\{\mathrm{Device}\}$ and $V_i=\{\mathrm{Device},\mathrm{Edge}\}$. At remote server $j$, simultaneous allocations obey $\sum_i f_{ij}(t)\leq F_j$, where $F_j$ is the server capacity and each active share is either $F_j/2$ or $F_j$. The action mask intersects readiness, observed eligibility and available CPU. A dispatch selects a workflow, target and CPU share. A policy may also reject a ready workflow or wait until the next event when one is available. An observed approval can be erroneous. We therefore score violations against the simulated underlying state and true permissions.
+
+\paragraph{Execution Layer.}
+The simulator schedules arrivals, transfers, stage completion and verification. In the camera example, \emph{Transform} and \emph{Verify} run locally. An observed approval can open an edge action for \emph{Compute}. The scheduler can still choose the device if transfer would consume the remaining budget. If approval is erroneous, dispatching to the edge can produce a recorded violation even when the action mask allowed the dispatch. Figure~\ref{fig:arch} shows the event feedback that enables this distinction.
+
+\begin{figure}[htbp]\centering
+\includegraphics[width=\linewidth]{mec_topoloji_50_5_1.pdf}
+\caption{Hardware-informed simulated topology. Each device reaches all five edge servers. The drawing shows its nearest link. GHz describes processor clocks and Mbit/s describes transfer rates.}\label{fig:topology}
+\end{figure}
+\paragraph{Physical resources.}
+Figure~\ref{fig:topology} uses modelled capacities of 1.8, 10.2 and 25.6\,Gcycles/s for a device, an edge server and the cloud instance, respectively. Each remote task takes one or both of a server's two slices, subject to remaining capacity. Thus 510\,Mcycles require 100\,ms at half an edge server or 50\,ms at full capacity, before transmission or waiting. The simulator samples 50--200\,Mbit/s for the nearest edge link and 10--100\,Mbit/s for the other four. Cloud access adds a 100--1,000\,Mbit/s backhaul and 5--25\,ms one-way propagation. Device power assumptions are 0.9\,W for computation, 0.5\,W for transmission, 0.3\,W for reception and 0.05\,W for idle time. These parameters describe a simulation of resource contention.
+
+\paragraph{Decision objective.}
+The observation includes remaining time, predicted computation and transfer costs, observed permissions, device energy budget, queue state and free slices. The workflow-level terminal reward includes
+\begin{equation}
+r_i=S_i-2H_i-I_i-0.05(E_i/0.05)-0.1(T_i/0.5),
+\end{equation}
+where $S_i$ denotes joint success, $H_i$ a hard permission violation, $I_i$ an incomplete workflow, $E_i$ device energy in joules and $T_i$ simulated latency in seconds. Training also includes progress shaping and resource or wait penalties. The reported success rate counts all offered workflows, including rejections. Success requires completion within the deadline, true permission compliance and any applicable reliability or accuracy threshold.
+
+\section{Experimental design}
+\paragraph{Data and comparison units.}
+The workflow extractor was trained on 37,216 synthetic Turkish texts from 84 template families across 12 domains. Language development used 3,240 texts from 18 families, and a separate synthetic holdout used 6,480 texts from 27 families. Reference fields were assigned at generation. DRL agents instead collected interaction experience in episodes of 100 workflows. For integrated evaluation we paired each physical task with text encoding its deadline and semantic requirements.
+
+Six deadline factors, seven offered loads and three verification regimes (all pass, honest mixed, false approval) defined 126 combinations. Development evaluation used 37,800 workflows, including a 4,200-workflow comparison of training variants. Checkpoint selection used a separate 4,200-workflow validation set. Frozen candidates were tested on 126 fresh scenarios, or 12,600 workflows. A balanced subset of 42 of these scenarios supplied the 4,200 integration workflows. The hard subgroup combined offered load $\geq2.5$ and deadline factor $\leq1.4$ and comprised 2,700 and 900 tasks in these two tests. Re-evaluation with five training seeds measures training variability and reuses the physical tasks.
+
+\paragraph{Policies and training.}
+Energy Greedy + Wait gives priority to a near deadline, prefers a deadline-feasible low-device-energy choice, and can wait. Maskable PPO \cite{ppo,mask} learns a distribution over admissible actions. Double DQN \cite{ddqn} separates next-action selection and value evaluation, with masking for available choices. Each learned variant used five seeds, 65,536 environment steps and discount 0.999. Training used 32 teacher episodes and three teacher epochs. PPO used imitation weight 0.1 and DQN used three-step returns.
+
+Curriculum Learning (CL) \cite{curriculum} allocated approximately 20\%, 20\% and 60\% of steps to low load, increasing load and full diversity. Hard Sampling (HS) selected a hard load/deadline combination with probability 0.30 in the final stage's new-scenario sampling. Prioritized Level Replay (PLR) \cite{plr} replayed training scenarios with probability 0.50 in that stage, combining a learning signal with time since sampling. Prioritized Experience Replay (PER) \cite{per} sampled DQN transitions using absolute temporal-difference error. We also tested deadline-aware potential shaping (DS) for PPO. In a single matched CL versus mixed-training control, the first-stage PPO success advantage was 31.24 points. After the full budget it was $-0.02$ points. This control supports an early learning benefit and leaves the terminal benefit uncertain.
+
+\section{Results}
+\subsection{Training variants and model selection}
+Table~\ref{tab:preview} compares checkpoints on the same development tasks. Adding PLR to CL+HS increased PPO success by 2.49 points and reduced DQN success by 2.73 points. Adding DS reduced PPO latency by 112.28\,ms at a cost of 2.12 success points. For DQN, PER reduced energy by 14.69\,mJ relative to CL, while hard-task success dropped by 12.67 points. We retained PPO+CL+HS+PLR and two DQN candidates with different success--cost profiles for independent evaluation.
+\begin{table}[htbp]\centering\small
+\caption{Training variants on the 4,200-task development preview. Success, hard success and violations are percentages. The spread is the standard deviation across five training seeds.}\label{tab:preview}
+\begin{tabular}{@{}lrrrrr@{}}\toprule
+Policy & Success & Hard & mJ/task & ms/task & Viol.\\\midrule
+Energy Greedy + Wait & 70.40 & 36.22 & 85.01 & 186.61 & 0.357\\
+PPO + CL & 74.33$\pm$2.87 & 50.02 & 90.53 & 278.94 & 0.348\\
+PPO + CL + HS & 73.31$\pm$3.46 & 46.16 & 86.69 & 243.24 & 0.357\\
+PPO + CL + HS + PLR & 75.80$\pm$3.18 & 49.42 & 88.05 & 313.17 & 0.348\\
+PPO + CL + HS + PLR + DS & 73.68$\pm$1.77 & 45.56 & 86.00 & 200.89 & 0.352\\
+DQN + CL & 74.30$\pm$3.71 & 53.67 & 109.84 & 245.91 & 0.262\\
+DQN + CL + HS & 74.40$\pm$1.25 & 51.00 & 103.34 & 216.58 & 0.276\\
+DQN + CL + HS + PLR & 71.67$\pm$6.42 & 46.20 & 108.93 & 225.91 & 0.257\\
+DQN + CL + PER & 74.46$\pm$1.13 & 41.00 & 95.15 & 195.39 & 0.319\\
+\bottomrule\end{tabular}\end{table}
+
+\subsection{Independent scheduling and semantic integration}
+\begin{table}[htbp]\centering\small
+\caption{Frozen policies on 12,600 new tasks with reference contracts. Success, hard success and permission violations are percentages. Energy and latency are per offered task.}\label{tab:drl}
+\begin{tabular}{@{}lrrrrr@{}}\toprule
+Policy & Success & Hard & mJ/task & ms/task & Viol.\\\midrule
+Energy Greedy + Wait & 71.07 & 30.85 & 81.14 & 189.13 & 0.294\\
+PPO + CL + HS + PLR & 75.36 & 45.64 & 84.22 & 327.54 & 0.287\\
+DQN + CL + HS & 73.62 & 45.32 & 100.59 & 220.31 & 0.252\\
+DQN + CL + PER & 75.03 & 36.32 & 92.11 & 197.94 & 0.262\\
+\bottomrule\end{tabular}\end{table}
+On reference contracts (Table~\ref{tab:drl}), PPO led Greedy by 4.29 points overall and 14.79 points on hard tasks. On other tasks the difference was 1.43 points. DQN+PER led the latter subgroup at 85.59\%. PPO's overall advantage over DQN+PER was 0.33 points. Scenario- and training-seed-paired bootstrap resampling (20,000 replicates) yielded marginal 95\% intervals of $[1.71,6.99]$ points for PPO minus Greedy and $[-1.90,2.76]$ for PPO minus DQN+PER. Hard-task performance and lower device energy relative to the DQN variants motivated the choice of PPO for runtime ablation. Greedy and both DQN variants had shorter mean latency.
+
+On 3,240 language-development requests, exact contract accuracy increased from 80.68\% to 89.54\% after validation. In the 6,480-text holdout both conditions achieved 98.70\%, with 75 unsupported requests still falsely accepted. An early 2,100-task integration pilot had a median deadline of 5,428\,ms and yielded 92.43\% for validated Greedy and 92.19\% for validated PPO. Its task distribution motivated explicitly matching language deadlines to physical scenarios. The final integration subset had a median deadline of 173\,ms.
+
+\begin{table}[htbp]\centering\small
+\caption{Contract source and task success (\%) on the same 4,200 workflows. The last three columns give mean device energy, latency and permission violations for Qwen + Validator.}\label{tab:int}
+\begin{tabular}{@{}lrrrrrr@{}}\toprule
+Policy & Ref. & Qwen & Validated & mJ/task & ms/task & Viol. (\%)\\\midrule
+Energy Greedy + Wait & 70.71 & 69.52 & 70.90 & 82.22 & 190.74 & 0.286\\
+PPO + CL + HS + PLR & 75.02 & 73.69 & 74.80 & 85.30 & 338.07 & 0.286\\
+DQN + CL + HS & 73.49 & 72.23 & 73.25 & 100.51 & 221.55 & 0.262\\
+DQN + CL + PER & 74.82 & 73.42 & 74.63 & 91.72 & 199.98 & 0.257\\
+\bottomrule\end{tabular}\end{table}
+Among the 4,200 supported integration requests, the validator increased exact contracts from 3,949 (94.02\%) to 4,180 (99.52\%). Table~\ref{tab:int} shows the resulting scheduling outcomes. PPO gained 1.11 points with validated predictions, reaching 74.80\%, compared with 75.02\% on the same tasks with reference contracts. Its violation rate fell from 0.929\% to 0.286\%. The validated PPO--Greedy success difference was 3.90 points (95\% interval 0.78 to 7.42), and the PPO--DQN+PER difference was 0.17 points (interval $-2.52$ to 3.20).
+
+\subsection{What do permissions, CPU choice and waiting contribute?}
+\begin{table}[htbp]\centering\small
+\caption{One runtime intervention per row on 4,200 matched workflows with reference contracts. The last row is the full PPO system. Rates are percentages.}\label{tab:abl}
+\begin{tabular}{@{}lrrrrr@{}}\toprule
+Policy & Success & Hard & mJ/task & ms/task & Viol.\\\midrule
+Static strict & 62.60 & 37.16 & 150.97 & 926.89 & 0.000\\
+Static loose & 71.75 & 40.58 & 71.49 & 300.06 & 6.295\\
+Fixed CPU & 69.26 & 39.51 & 85.67 & 538.34 & 0.286\\
+Forced progress & 71.27 & 37.78 & 132.16 & 189.12 & 0.171\\
+Conditional + dynamic CPU + wait & 75.02 & 42.64 & 85.73 & 341.90 & 0.286\\
+\bottomrule\end{tabular}\end{table}
+We changed one runtime component at a time on the same tasks and frozen PPO weights. Table~\ref{tab:abl} shows why two static permission controls are needed. Keeping the initial set throughout the task prevented observed violations but sacrificed 12.43 success points relative to the conditional rule (paired 95\% interval 8.30 to 16.38). Keeping the expanded set throughout the task produced 6.295\% violations. The conditional rule increased success by 3.28 points over that control (2.01 to 4.94) and reduced violations to 0.286\%.
+
+Enabling dynamic CPU in place of a fixed single slice gained 5.76 success points (1.28 to 10.68). Allowing intentional waiting gained 3.75 points (0.89 to 6.40). Waiting reduced mean device energy from 132.16 to 85.73\,mJ and raised mean latency from 189.12 to 341.90\,ms. All paired differences use unrounded estimates. These interventions estimate changes for the frozen policy under the stated conditions. Retraining each control would answer a separate policy-design question.
+
+\section{Discussion and future work}
+The permission experiment ties a semantic distinction in the user's request to a measurable scheduling outcome. Once verification completes, an extra execution tier can help meet a deadline. An incorrect approval can expose data to that same tier. The action mask enforces the information available to the scheduler, and scoring against the underlying state exposes this residual risk. The association between text accuracy and system success also depends on which field is wrong and whether the associated action would be chosen.
+
+The study uses synthetic language, simulated verification, one hardware-informed topology and device-side energy. Template structure can make extraction easier than open-ended user language. Integration latency begins with a cached contract. A deployment study would include inference, admission and queueing on a common clock. The selected policies were developed on related scenario families, and the integration hard subgroup contains only nine scenarios. The intervals are exploratory and marginal. The strongest evidence concerns paired component interventions within this environment.
+
+A scale-transfer check used CL checkpoints trained with 100 tasks per scenario. At 200 tasks, across all 378 common scenarios for seeds 0 and 4, success was 68.69\% for PPO, 64.52\% for DQN and 61.99\% for Greedy. At 400, 800 and 1,600 tasks only 123, 15 and 9 common scenarios, respectively, were available. These partial samples leave scaling at the largest loads unresolved. A next experiment would first estimate attainable success on small, hard instances, then test learnability-based scenario sampling and lower-tail risk objectives under the same budget. A physical testbed and newly collected requests would address complementary questions about timing and language coverage.
+
+\section{Conclusion}
+Updating permissible execution tiers after observed verification raised success from 62.60\% to 75.02\% relative to static restrictive permissions and reduced violations from 6.295\% to 0.286\% relative to static expanded permissions. Dynamic CPU allocation and waiting provided additional, individually measured benefits under a common frozen policy. With Qwen-derived, validated contracts, PPO reached 74.80\% on the matched integration tasks. The results support runtime permission updates in this simulated setting and identify latency and hard-task completion as remaining costs.
+
+\section*{Reproducibility}
+\begin{sloppypar}
+The project records task manifests, per-scenario evaluations and training seeds. The independent experiment directory is \path{artifacts/workflow_v1/final_independent_12600/}. Its \path{drl_summary.json}, \path{integration_summary.json} and \path{ablation/results_summary.json} record the three main comparisons. The development variant data are retained under the \path{hardware_network_100_plr_preview} and \path{hardware_network_100_deadline_per_preview} directories. The workflow reward and action masking are implemented in \path{src/task_offloading/env/workflow.py}. Author information and public artifact availability will be supplied at submission.
+\end{sloppypar}
+\appendix
+\section{Development controls and training variability}
+Two earlier simulator experiments guided the choice of interventions. An earliest-deadline-first scheduler achieved 26.91\% with a fixed CPU share and 39.59\% when it always took both slices. With the same CPU and waiting rules, permanently restrictive, permanently expanded and verification-conditioned permissions yielded 35.70\%, 66.58\% and 77.00\% success in the relaxed prototype, respectively. Expanded permissions incurred 16.332\% violations compared with 0.834\% under the conditional rule. Each prototype condition evaluated 113,400 workflows. Their capacity and workload assumptions differed from the final topology. These results motivated holding the learned policy and physical tasks fixed in Table~\ref{tab:abl}.
+
+Table~\ref{tab:devcl} records the full development benchmark before scenario replay and transition replay. Table~\ref{tab:seed} shows how the final independent results varied across training runs with identical test scenarios. In particular, PPO's overall average masks a spread of more than seven points between seeds.
+\begin{table}[htbp]\centering\small
+\caption{Earlier CL policies on the 37,800-workflow development benchmark. Values after $\pm$ give the standard deviation across five training seeds.}\label{tab:devcl}
+\begin{tabular}{@{}lrrrr@{}}\toprule
+Policy & Success (\%) & mJ/task & ms/task & Viol. (\%)\\\midrule
+Energy Greedy + Wait & 70.05 & 81.92 & 187.88 & 0.304\\
+Maskable PPO + CL & 73.67$\pm$2.77 & 87.58 & 289.08 & 0.295\\
+Double DQN + CL & 73.92$\pm$3.84 & 106.14 & 248.40 & 0.242\\
+\bottomrule\end{tabular}\end{table}
+\begin{table}[htbp]\centering\small
+\caption{Success (\%) on 12,600 held-out workflows by training seed.}\label{tab:seed}
+\begin{tabular}{@{}lrrr@{}}\toprule
+Seed & PPO + CL + HS + PLR & DQN + CL + HS & DQN + CL + PER\\\midrule
+0 & 77.50 & 72.87 & 74.33\\
+1 & 78.42 & 71.49 & 75.66\\
+2 & 71.06 & 73.52 & 73.99\\
+3 & 75.77 & 73.95 & 76.25\\
+4 & 74.06 & 76.25 & 74.92\\
+\bottomrule\end{tabular}\end{table}
+\bibliographystyle{plain}
+\bibliography{references}
+\end{document}
