@@ -29,20 +29,32 @@ def color(value):
 class Slide:
     def __init__(self, title, label='TEZ İLERLEME GÖRÜŞMESİ', source=''):
         self.shapes = []
+        self.jumps = []
         self.n = 1
         self.rect(0, 0, 13.333, 7.5, BG)
         self.rect(0, 0, 13.333, .115, TEAL)
-        self.text(.5, .25, 12.3, .32, label, 11, TEAL, True)
-        self.text(.5, .66, 12.3, .78, title, 28, NAVY, True)
+        self.text(.5, .23, 10.9, .34, label, 11, TEAL, True)
+        if len(SLIDES)>1:
+            self.text(11.45,.23,1.36,.34,"İçindekiler",12,TEAL,True,"r")
+            self.jump(2)
+        self.text(.5, .66, 12.3, .78, title, 26 if len(title)<64 else 23, NAVY, True)
         self.rect(.5, 7.05, 12.33, .015, 'C9D4DB')
         self.text(.5, 7.12, 11.7, .27, source or '25.12.2026  /  Son ölçüm: 02.12.2026', 9, GRAY)
         self.text(12.15, 7.10, .68, .30, str(len(SLIDES)+1), 11, GRAY, True, 'r')
         SLIDES.append(self)
 
-    def _shape(self, x, y, w, h, body, fill=None, line=None, rounded=False):
+    def jump(self, target):
+        rid = f"rIdJump{len(self.jumps)+1}"
+        self.jumps.append((rid,target))
+        self.shapes[-1]=self.shapes[-1].replace("</a:rPr>",f'<a:hlinkClick r:id="{rid}" action="ppaction://hlinksldjump"/></a:rPr>')
+
+    def _shape(self, x, y, w, h, body, fill=None, line=None, rounded=False, preset=None):
         self.n += 1
-        geometry = 'roundRect' if rounded else 'rect'
+        geometry = preset or ('roundRect' if rounded else 'rect')
         self.shapes.append(f'<p:sp><p:nvSpPr><p:cNvPr id="{self.n}" name="Shape {self.n}"/><p:cNvSpPr txBox="1"/><p:nvPr/></p:nvSpPr><p:spPr><a:xfrm><a:off x="{emu(x)}" y="{emu(y)}"/><a:ext cx="{emu(w)}" cy="{emu(h)}"/></a:xfrm><a:prstGeom prst="{geometry}"><a:avLst/></a:prstGeom>{color(fill) if fill else "<a:noFill/>"}<a:ln>{color(line) if line else "<a:noFill/>"}</a:ln></p:spPr>{body}</p:sp>')
+
+    def arrow(self, x, y, width, height, fill, right=True):
+        self._shape(x, y, width, height, "", fill, preset="rightArrow" if right else "leftArrow")
 
     def rect(self, x, y, w, h, fill, line=None, rounded=False):
         self._shape(x, y, w, h, '', fill, line, rounded)
@@ -65,12 +77,13 @@ class Slide:
         for i, row in enumerate(rows):
             xx = x
             for j, val in enumerate(row):
-                bg = NAVY if i == 0 else (WHITE if i % 2 else 'E4EDF0')
-                self.text(xx, y+i*row_h, widths[j]-.015, row_h-.016, val, size, WHITE if i == 0 else INK, i == 0 or j == 0, 'l' if j==0 else 'c', bg, .095)
+                bg = NAVY if i == 0 else ('F0F5F8' if i % 2 else 'E2EDF2')
+                self.text(xx, y+i*row_h, widths[j]-.015, row_h-.016, val, size, WHITE if i == 0 else INK, i == 0 or j == 0, 'l' if j==0 else 'c', bg, .045)
                 xx += widths[j]
 
     def footer(self, value):
-        self.text(.62, 6.52, 12.1, .39, value, 14, TEAL, True)
+        self.rect(.55,6.40,12.2,.55,"E3F3F1")
+        self.text(.68,6.40,11.94,.55,value,14 if len(value)<112 else 12,TEAL,True)
 
     def xml(self):
         return HEADER + f'<p:sld {NS}><p:cSld><p:spTree>{group_root()}{"".join(self.shapes)}</p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:sld>'
@@ -91,8 +104,8 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 NARRATION = HERE / "BENIM_AGZIMDAN_TEZ_ANLATIMI.md"
 WIDTHS = {
+    "MDP":[2.7,9.5],
     "Problem": [2.15,5.05,5.0],
-    "Araştırma sorusu": [2.6,5.2,4.4],
     "Related work": [2.4,4.9,4.9],
     "Experiment design": [3.3,8.9],
     "Evaluation sets": [3.0,4.45,4.75],
@@ -132,7 +145,7 @@ WIDTHS = {
     "Task list: 30 Aralık ilerleme durumu": [4.1,8.1],
 }
 SOURCES = {
-    "Related work": "Numaralı kaynaklar ve tam künyeler sunumun ekinde · 29.12.2026",
+    "Related work": "Tam künyeler ve bağlantılar  /  Ek D · 71–76",
     "Simulation topology": "hardware_network_100_dev/manifest.json · hardware_informed_v1",
     "Experiment design": "hardware_network_100_dev/manifest.json",
     "Evaluation sets": "Training, semantic and simulation manifests · research protocol",
@@ -162,7 +175,7 @@ SOURCES = {
     "Hard scenario results": "hardware_network_100_dev/seed_*/results.json · 5 training seeds · post-hoc subgroup",
     "Verification": "hardware_network_100_dev/seed_*/results.json · verification subgroup",
     "Training strategy": "hardware_network_100_dev/ · hardware_network_100_hard_pilot/ · hardware_network_100_hard_repeats/",
-    "Scale results": "hardware_network_scale_transfer/ · common scenario snapshot · 30.12.2026 09.31",
+    "Scale results": "hardware_network_scale_transfer/ · seed 0 ve 4 · ortak senaryolar",
 }
 
 SCOPES = {
@@ -189,7 +202,7 @@ SCOPES = {
     "Hard scenario results": "8.100 ZOR GÖREV · CL · REFERENCE",
     "Verification": "37.800 FULL DEVELOPMENT · CL · REFERENCE",
     "Training strategy": "37.800 FULL DEVELOPMENT · CL / HS · REFERENCE",
-    "Scale results": "CL TRANSFER · 2 SEED · ARA SNAPSHOT",
+    "Scale results": "CL TRANSFER · 2 SEED · KISMİ SONUÇLAR",
     "İlk CPU tahsisi deneyinde ne öğrendim?": "ÖNCEKİ PROTOTİP · 113.400 GÖREV/YÖNTEM",
     "Koşullu izin mekanizmasının ilk sonuçları": "ÖNCEKİ PROTOTİP · 113.400 GÖREV/YÖNTEM",
 }
@@ -210,14 +223,38 @@ def picture(slide, name):
         f'<p:pic><p:nvPicPr><p:cNvPr id="{slide.n}" name="{name}"/>'
         '<p:cNvPicPr><a:picLocks noChangeAspect="1"/></p:cNvPicPr><p:nvPr/></p:nvPicPr>'
         '<p:blipFill><a:blip r:embed="rIdImage"/><a:stretch><a:fillRect/></a:stretch></p:blipFill><p:spPr>'
-        f'<a:xfrm><a:off x="{emu(2.25)}" y="{emu(1.50)}"/><a:ext cx="{emu(8.84)}" cy="{emu(4.86)}"/></a:xfrm>'
+        f'<a:xfrm><a:off x="{emu(.61)}" y="{emu(1.50)}"/><a:ext cx="{emu(12.1)}" cy="{emu(4.84)}"/></a:xfrm>'
         '<a:prstGeom prst="rect"><a:avLst/></a:prstGeom></p:spPr></p:pic>'
     )
+
+CHAPTERS = [(int(start), int(end), name) for name, start, end in re.findall(
+    r"(?m)^- \[(.+?)\]\(#bolum-\d+\) · (\d+)–(\d+)", NARRATION.read_text(encoding="utf-8-sig"))]
+WIDTHS.update({
+    "Motivation":[2.9,4.4,4.9], "Research path":[2.3,4.7,5.2],
+    "Research gap":[5.2,7],
+    "Resource example":[3.8,3.8,4.6], "Data design":[2.9,4.1,5.2],
+    "Metrics":[3.1,9.1], "Pilot lesson":[4.4,3,2.4,2.4],
+    "Final DRL":WIDTHS["Preview results"], "Final costs":WIDTHS["Preview results"],
+    "Final semantics":[5.8,3,3.4], "Final integration":[3.3,2,1.8,2.55,2.55],
+    "Permission evidence":[3.4,2.2,2.2,2.2,2.2], "Resource evidence":WIDTHS["Preview results"],
+    "Conclusions":[4.1,8.1], "Limitations":[3.2,9], "Future Work":[3.5,5.6,3.1],
+    "Discussion":[3.4,8.8], "Seed detail":[2.4,3.6,3.1,3.1],
+    "Statistical detail":[5,1.7,1.7,1.7,2.1], "Ablation intervals":[3,1.9,2.7,1.9,2.7],
+})
+for key in ("Final DRL","Final groups","Seed detail","Statistical detail","Uncertainty"):
+    SOURCES[key]="final_independent_12600 / drl_summary.json  ·  126 senaryo  ·  5 training seed"
+for key in ("Final semantics","Final integration","Final costs"):
+    SOURCES[key]="final_independent_12600 / integration_summary.json  ·  42 senaryo  ·  Qwen3-8B + QLoRA"
+for key in ("Runtime ablation","Permission evidence","Resource evidence","Ablation intervals"):
+    SOURCES[key]="final_independent_12600 / ablation / results_summary.json  ·  Maskable PPO + CL + HS + PLR"
+SOURCES["Uncertainty"]="drl_summary.json ve integration_summary.json  ·  Paired bootstrap  ·  20.000 tekrar"
 
 def parse_sections():
     for part in re.split(r"(?m)^## ", NARRATION.read_text(encoding="utf-8-sig"))[1:]:
         title, content = part.split("\n",1)
         label, name = title.split(" | ",1)
+        label = label.split(" · ",1)[-1]
+        content = content.split('<a id="bolum-')[0].strip()
         lines = [ln.strip() for ln in content.splitlines() if ln.strip()]
         table = [[v.strip() for v in ln.strip("|").split("|")] for ln in lines
                  if ln.startswith("|") and not re.fullmatch(r"[| :\-]+",ln)]
@@ -334,6 +371,10 @@ def verify_results():
         h=aggregate([r for r in validated if r["deadline_factor"]<=1.4 and r["offered_load"]>=2.5])
         check_row(tables["Matched end-to-end"][i],[c[0],h[0],*c[1:]])
 
+    for j,source in enumerate(("Integration pilot","Matched end-to-end")):
+        col=3 if not j else 1
+        check_row(tables["Pilot lesson"][j],[number(row[col]) for row in tables[source][:2]],offset=2)
+
     cl=seed_runs("hardware_network_100_dev")
     hs=[read("hardware_network_100_hard_pilot/results.json"),*seed_runs("hardware_network_100_hard_repeats")]
     for i,method in enumerate(("greedy_energy","ppo","dqn")):
@@ -360,6 +401,74 @@ def verify_results():
     relaxed=read("conditional_wait_relaxed/summary.json")["methods"];stress=read("conditional_wait_stress/summary.json")["methods"]
     for row,key in zip(tables["Koşullu izin mekanizmasının ilk sonuçları"],("strict_dynamic_wait","loose_dynamic_wait","conditional_dynamic_wait"),strict=True):
         check_row(row,[100*stress[key]["micro_success_rate"],100*relaxed[key]["micro_success_rate"],100*relaxed[key]["micro_hard_violation_rate"]])
+    final = Path("final_independent_12600")
+    drl = read(final/"drl_summary.json")
+    integration = read(final/"integration_summary.json")
+    ablation = read(final/"ablation/results_summary.json")
+    if integration["data_sha256"] != ablation["data_sha256"]:
+        raise ValueError("Ablation and integration task sets differ")
+    def scores(record):
+        return [record[k] for k in ("success","hard_success","energy_mj","latency_ms","violation")]
+
+    from math import comb
+    series = {}
+    for i,key in enumerate(("greedy","ppo","dqn_hs","dqn_per")):
+        method = drl["methods"][key]
+        main = method["full"]
+        check_row(tables["Final DRL"][i],scores(main))
+        folder = "drl_per" if key=="dqn_per" else "drl_main"
+        runs = [json.loads(f.read_text(encoding="utf-8")) for f in sorted(
+            (root/final/folder).glob(key.split("_")[0]+"_seed*.json"))]
+        if len(runs)!=(1 if not i else 5) or any(len(run)!=126 for run in runs):
+            raise ValueError(f"Incomplete independent benchmark: {key}")
+        series[key] = {}
+        other = []
+        for j,run in enumerate(runs):
+            if i: check(tables["Seed detail"][j][i],aggregate(run)[0])
+            for r in run:
+                idx = r["scenario_seed"]
+                series[key][idx] = series[key].get(idx,0)+r["successes"]*(1 if i else 5)
+                if not (r["deadline_factor"]<=1.4 and r["offered_load"]>=2.5): other.append(r)
+        check_row(tables["Final groups"][i],[main["hard_success"],aggregate(other)[0]])
+        ref,raw,valid = [integration["conditions"][k][key] for k in ("reference","raw","validated")]
+        check_row(tables["Final integration"][i],[ref["success"],raw["success"],valid["success"],valid["success"]-raw["success"]])
+        check_row(tables["Final costs"][i],scores(valid))
+
+    def interval(row, records):
+        for j,d in enumerate(records):
+            check(row[1+2*j],d["difference_pp"])
+            for value,n in zip(row[2+2*j].split(" … "),d["bootstrap_95_ci"],strict=True): check(value,n)
+    p_values=[]
+    for i,key in enumerate(("greedy","dqn_hs","dqn_per")):
+        interval(tables["Uncertainty"][i],[x["paired_bootstrap"][key]["overall"] for x in (drl,integration)])
+        delta=[v-series[key][k] for k,v in series["ppo"].items()]
+        win,loss= sum(d>0 for d in delta),sum(d<0 for d in delta)
+        n=win+loss
+        row=tables["Statistical detail"][i]
+        check_row(row[:4],[win,loss,len(delta)-n])
+        p_values.append((2*sum(comb(n,j) for j in range(min(win,loss)+1))/2**n,i))
+    adjusted=0
+    for j,(p,i) in enumerate(sorted(p_values)):
+        adjusted=max(adjusted,min(1,(3-j)*p))
+        check(tables["Statistical detail"][i][-1],adjusted)
+
+    sem=read(final/"qwen_validated/results.json")
+    for j,prefix in enumerate(("raw","validated"),1):
+        exact=sem["raw_metrics" if j==1 else "metrics"]["exact_contract"]
+        rows=tables["Final semantics"]
+        check(rows[0][j],100*exact["accuracy"])
+        check(rows[1][j],exact["correct"])
+        for k,key in enumerate(("base_tiers_overgrant","verified_tiers_overgrant","stage_mismatch","verified_tiers_undergrant"),2):
+            check(rows[k][j],sem[prefix+"_failures"].get(key,0))
+    variants={k:r["overall"] for k,r in ablation["variants"].items()}
+    for i,key in enumerate(("fixed_cpu","strict_permission","loose_permission","no_wait")):
+        vals=ablation["paired_bootstrap"][key]
+        interval(tables["Ablation intervals"][i],[vals["overall"],vals["hard"]])
+        check_row(tables["Runtime ablation"][i],[variants[key]["success"],variants["full"]["success"],vals["overall"]["difference_pp"]])
+    check_row(tables["Runtime ablation"][-1],list(map(number,tables["Final integration"][1][2:])))
+    for i,key in enumerate(("strict_permission","loose_permission","full")):
+        check_row(tables["Permission evidence"][i],[variants[key][k] for k in ("success","violation","energy_mj","latency_ms")])
+    for i,key in enumerate(("fixed_cpu","no_wait","full")): check_row(tables["Resource evidence"][i],scores(variants[key]))
     print("Verified the quantitative experiment tables against source records.")
 
 
@@ -367,6 +476,107 @@ if "--verify-results" in sys.argv or "--verify-only" in sys.argv:
     verify_results()
     if "--verify-only" in sys.argv:
         sys.exit(0)
+
+
+LAYER_COLORS = {"Semantic Layer":TEAL, "Control Layer":NAVY, "Execution Layer":"A05222"}
+SOURCES.update({
+    "Pilot lesson":"qwen_drl_pipeline_validated_dev  ·  qwen_matched_4200_pipeline_validated  /  Development",
+    "Semantic Layer":"Qwen3-8B [7]  /  semantic/workflow_contract.py  ·  semantic/permission_validator.py",
+    "Control Layer":"Maskable PPO [8, 11]  ·  Double DQN [9]  /  env/workflow.py",
+    "Execution Layer":"sim/workflow.py  ·  env/workflow.py  /  Simüle edilmiş örnek",
+    "Event sequence":"Temsili kamera senaryosu  /  Transform → Verify → Compute  ·  500 ms",
+})
+
+
+def layer_flow(slide, label, rows):
+    """Use the same layer colours, stage order and example across the three views."""
+    tone = LAYER_COLORS[label]
+    for j, layer in enumerate(LAYER_COLORS):
+        active = layer == label
+        slide.text(.55+4.08*j,1.51,4.04,.49,layer,16,
+                   WHITE if active else GRAY,True,"c",tone if active else "EAF0F3")
+    for j,(stage,role,example) in enumerate(rows[1:4]):
+        x=.55+4.2*j
+        slide.rect(x,2.26,3.8,3.05,"F1F5F7")
+        slide.rect(x,2.26,3.8,.055,tone)
+        slide.text(x+.12,2.4,3.56,.44,stage,18,tone,True,"c")
+        slide.text(x+.16,2.94,3.48,1.1,role,15,INK,False,"c")
+        slide.rect(x+.18,4.14,3.44,.015,"C6D4DD")
+        slide.text(x+.12,4.21,3.56,.99,example,14,tone,True,"c")
+        if j<2:
+            slide.arrow(x+3.85,3.65,.30,.20,tone)
+    heading,first,second = rows[4]
+    slide.text(.55,5.51,2.54,.65,heading,14,WHITE,True,"c",tone)
+    slide.text(3.09,5.51,4.00,.65,first,14,INK,True,"c","E6EEF2")
+    slide.text(7.10,5.51,5.65,.65,second,14,INK,False,"c","E6EEF2")
+
+
+def event_sequence(slide,rows):
+    """A time-ordered swimlane diagram. One marker per event on the active layer."""
+    centers = {name:1.43+1.92*j for j,name in enumerate(LAYER_COLORS)}
+    for name,x in centers.items():
+        slide.text(x-.88,1.56,1.80,.50,name,14,WHITE,True,"c",LAYER_COLORS[name])
+        slide.rect(x-.01,2.06,.02,4.06,"CFDCE2")
+    slide.text(6.25,1.56,6.5,.50,"Kamera görevi  /  500 ms",16,NAVY,True)
+    previous = None
+    for j,(step,layer,action,observation) in enumerate(rows[1:]):
+        x,y=centers[layer],2.43+.675*j
+        if previous is not None:
+            slide.rect(previous-.016,y-.48,.032,.49,"849DAC")
+            if previous!=x:
+                right=x>previous
+                start = previous if right else x+.44
+                slide.rect(start,y-.015,abs(previous-x)-.44,.03,"849DAC")
+                slide.arrow(x-.48 if right else x+.22,y-.083,.26,.166,LAYER_COLORS[layer],right)
+        slide.text(x-.20,y-.20,.40,.40,step,16,WHITE,True,"c",LAYER_COLORS[layer],margin=0)
+        slide.text(6.25,y-.325,6.48,.30,action,16,LAYER_COLORS[layer],True)
+        slide.text(6.25,y-.012,6.48,.32,observation,14,INK)
+        previous=x
+
+
+def plot_results(slide,label,rows):
+    """Use a shared scale within each panel. Draw lines and marks as editable shapes."""
+    def number(v):
+        return float(v.replace("−","-").replace(",","."))
+    if label=="Uncertainty":
+        slide.text(.6,1.55,12,.5,"PPO’nun başarı farkı ve %95 güven aralığı  ·  yüzde puan",17,GRAY)
+        for j,heading in enumerate(("12.600 görev  /  Reference","4.200 görev  /  Qwen + Validator")):
+            x=3.6+4.7*j
+            slide.text(x,2.2,4.35,.42,heading,15,NAVY,True,"c")
+            zero=x+1.52
+
+            for k,row in enumerate(rows[1:]):
+                y=3.06+k*.94
+                if not j: slide.text(.56,y-.16,3,.4,row[0],16,NAVY,True)
+                slide.rect(zero,y-.17,.02,.33,"99AAB5")
+                point=number(row[1+j*2])
+                low,high=map(number,row[2+j*2].split(" … "))
+                tone=TEAL if low>0 else "456582"
+                slide.rect(zero+low*.33,y,(high-low)*.33,.045,tone)
+                slide.rect(zero+point*.33-.08,y-.06,.16,.16,tone)
+                slide.text(x,y+.1,4.35,.36,row[1+j*2]+"   ["+row[2+j*2]+"]",14,tone,True,"c")
+        slide.text(.6,5.82,12,.35,"Dikey çizgi eşit başarıyı gösteriyor. Sıfırı kapsayan aralıklarda üstünlük belirsiz.",15,GRAY)
+    elif label=="Runtime ablation":
+        for x,w,title in ((.55,4.35,rows[0][0]),(4.95,1.55,rows[0][1]),(6.5,1.55,rows[0][2]),(8.35,4.2,"Başarı farkı  ·  yüzde puan")):
+            slide.text(x,1.7,w,.55,title,15,NAVY,True)
+        for j,row in enumerate(rows[1:]):
+            y=2.4+j*.77
+            for x,w,v in ((.55,4.35,row[0]),(4.95,1.55,row[1]),(6.5,1.55,row[2])):
+                slide.text(x,y,w,.48,v,16,INK,True)
+            length=number(row[-1])*.25
+            slide.rect(8.35,y+.09,length,.29,TEAL if j!=4 else "456582")
+            slide.text(8.47+length,y,1.12,.48,row[-1],16,NAVY,True)
+    else:
+        for j in range(2):
+            x=3.6+j*4.66
+            slide.text(x,1.75,4.3,.5,rows[0][j+1],17,NAVY,True)
+            for k,row in enumerate(rows[1:]):
+                y=2.56+k*.86
+                if not j: slide.text(.55,y,3,.48,row[0],16,NAVY,True)
+                slide.rect(x,y+.06,3.26,.36,"E8EFF3")
+                slide.rect(x,y+.06,number(row[j+1])*.0326,.36,["879BA7",TEAL,"335D84","607F9E"][k])
+                slide.text(x+3.3,y,1,.48,row[j+1],16,NAVY,True,"r")
+        slide.text(.55,5.92,12,.35,"Ortak eksen 0–100%   /   2.700 zor görev   /   9.900 diğer görev",14,GRAY)
 
 
 def chart(slide, rows):
@@ -386,8 +596,9 @@ def chart(slide, rows):
 
 for i,(label,title,lines,rows,takeaway,notes) in enumerate(parse_sections()):
     scope = SCOPES.get(label,SCOPES.get(title))
-    s=Slide(title,label.upper()+(f" / {scope}" if scope else ""),SOURCES.get(label,"Tez ilerleme görüşmesi · 30.12.2026"))
-    s.notes=notes
+    chapter=next(name for start,end,name in CHAPTERS if start<=i+1<=end)
+    s=Slide(title,chapter.replace("i","İ").upper()+("   /   "+scope if scope else ""),SOURCES.get(label,"Yüksek lisans tezi   /   31 Aralık 2026"))
+    s.notes=re.sub(r"\[([^\]]+)\]\([^)]+\)",r"\1",notes)
     s.links=[]
     s.media=None
     if i==0:
@@ -395,18 +606,35 @@ for i,(label,title,lines,rows,takeaway,notes) in enumerate(parse_sections()):
         s.rect(.75,4.8,11.9,.025,TEAL)
         s.text(.75,5.02,11.85,1.02,takeaway,24,TEAL,True)
         s.text(.75,6.30,11.85,.4,"Mobile Edge Computing | Semantic-aware Task Offloading | Dynamic CPU Allocation",15,GRAY)
+    elif label=="Navigation":
+        for j,(start,end,name) in enumerate(CHAPTERS):
+            x,y=.55+6.2*(j//6),1.60+.78*(j%6)
+            s.text(x,y,1.0,.68,f"{start}–{end}",14,WHITE,True,"c",NAVY if name.startswith("Ek ") else TEAL)
+            s.jump(start)
+            s.text(x+1.01,y,5.0,.68,"  "+name,17,NAVY,True,"l","EFF5F7")
+            s.jump(start)
+        s.footer(takeaway)
+    elif label in LAYER_COLORS:
+        layer_flow(s,label,rows)
+        s.footer(takeaway)
+    elif label=="Event sequence":
+        event_sequence(s,rows)
+        s.footer(takeaway)
     elif label in ("System design","Simulation topology"):
         picture(s,"mec_semantik_mimari.png" if label=="System design" else "mec_topoloji_50_5_1.png")
+        s.footer(takeaway)
+    elif label in ("Final groups","Runtime ablation","Uncertainty"):
+        plot_results(s,label,rows)
         s.footer(takeaway)
     elif label=="Workload analysis":
         chart(s,rows)
         s.footer(takeaway)
     elif label=="Curriculum Learning":
         s.text(.55,1.62,12.2,.65,lines[0],19,TEAL,True)
-        s.table(.55,2.42,WIDTHS[label],rows,.92,16)
+        s.table(.55,2.42,WIDTHS[label],rows,.94,15)
         s.footer(takeaway)
     elif label=="Curriculum results":
-        s.table(.55,1.74,WIDTHS[label],rows,.80,16)
+        s.table(.55,1.74,WIDTHS[label],rows,.80,14)
         s.text(.62,5.14,12.0,.42,"PPO: ilk aşamada +31,24 puan, eğitim sonunda −0,02 puan",19,NAVY,True)
         s.text(.62,5.65,12.0,.42,"DQN: eğitim sonunda −5,36 puan",18,GRAY)
         s.footer(takeaway)
@@ -414,29 +642,31 @@ for i,(label,title,lines,rows,takeaway,notes) in enumerate(parse_sections()):
         s.table(.55,1.74,WIDTHS[label],rows,1.20,17)
         s.footer(takeaway)
     elif label=="Training variants":
-        s.table(.55,1.74,WIDTHS[label],rows,.76,14)
+        s.table(.55,1.70,WIDTHS[label],rows,.77,14)
         s.footer(takeaway)
     elif label=="Training ablation":
         display = [rows[0]] + [[row[0]] + [cell.replace(" (Δ ", "\nΔ ").rstrip(")") for cell in row[1:]] for row in rows[1:]]
-        s.table(.55,1.69,WIDTHS[label],display,.62,13)
-        s.text(.62,6.13,12.0,.30,"Energy Greedy + Wait: %70,40 başarı · %36,22 zor görev · 85,01 mJ · 186,61 ms",12,GRAY)
+        s.table(.55,1.62,WIDTHS[label],display,.63,13)
+        s.text(.62,6.05,12.0,.30,"Energy Greedy + Wait: %70,40 başarı · %36,22 zor görev · 85,01 mJ · 186,61 ms",12,GRAY)
         s.footer(takeaway)
     elif rows:
         widths=WIDTHS.get(label,WIDTHS.get(title))
-        if i==1:
-            s.text(.55,1.6,12.18,.62,lines[0],18,TEAL,True)
-            s.table(.55,2.35,widths,rows,.66,17)
+        if label=="Problem":
+            s.text(.55,1.54,12.18,.71,lines[0],17,TEAL,True)
+            s.table(.55,2.35,widths,rows,3.90/len(rows),15)
         else:
             count=len(rows)
-            height=min(.93 if label in ("Related work","Araştırma planı","Danışman görüşmesi") else .78,4.55/count)
-            size=17 if count<=5 else 15
+            height=min(1.08, (3.96 if label in METHOD_LINKS or label in ("Semantic extraction","Contract validation") else 3.22 if label=="Experiment design" else 4.54)/count)
+            size=16 if count<=5 else 15
             if label in ("Preview results","Evaluation sets"):
                 size=13
             if label=="Related work":
                 height=1.05
                 size=17
-            s.table(.55,1.74,widths,rows,height,size)
-        if label=="Experiment design":
+            s.table(.55,1.70,widths,rows,height,size)
+        if label=="Pilot lesson":
+            s.text(.58,5.13,12.1,.8,"İkinci deneyde her metne, simülatördeki görevin kendi süre sınırını ve izinlerini ekledim.",17,NAVY,True)
+        elif label=="Experiment design":
             s.text(.62,5.05,12.0,.45,"Common decision setting",18,NAVY,True)
             s.text(.62,5.53,12.0,.55,"Wait • Device energy • Deadline • Permission constraints • Dynamic CPU allocation",17,GRAY)
         elif label=="Scheduling results":
@@ -537,6 +767,7 @@ with ZipFile(OUT,'w',ZIP_DEFLATED) as z:
         if slide.media:
             z.write(slide.media, f'ppt/media/{slide.media.name}')
             relations.append(('rIdImage', office_rel('image'), f'../media/{slide.media.name}'))
+        relations.extend((rid,office_rel("slide"),f"slide{target}.xml") for rid,target in slide.jumps)
         relations.extend((rid, office_rel('hyperlink'), url) for rid,url in slide.links)
         z.writestr(f'ppt/slides/_rels/slide{i}.xml.rels',rels(relations))
 
